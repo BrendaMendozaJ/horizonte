@@ -38,6 +38,7 @@ export default function HojaCasa({ perfil, rutas, modo, onVolver }) {
             <p>
               Costo referencial: S/ {r.catalogo.costoMin} a S/ {r.catalogo.costoMax} al mes (no es tarifa oficial).
             </p>
+            {r.catalogo.costoMin === 0 && <p>Existe oferta pública sin pensión. No asegura ingreso ni que todo sea gratis.</p>}
           </div>
         ))}
         <div className="ruta-hoja">
@@ -60,6 +61,8 @@ export default function HojaCasa({ perfil, rutas, modo, onVolver }) {
       <div className="bloque">
         <h3>Lo que piensa mi familia</h3>
         <div className="renglones" aria-hidden="true">
+          <span />
+          <span />
           <span />
           <span />
           <span />

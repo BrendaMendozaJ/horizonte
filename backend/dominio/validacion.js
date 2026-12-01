@@ -1,6 +1,7 @@
 // Validación de todo lo que llega de fuera (navegador o modelo). Nada se da por bueno sin pasar por aquí.
 // Cada función devuelve { ok:true, valor } o { ok:false, errores:[texto claro en español] }.
 import { CURSOS, etiquetaCanonica } from './catalogo.js';
+import { nombresDeTipos, detectarDatosPersonales } from './privacidad.js';
 import { normalizarTexto } from './texto.js';
 
 export const LIMITES = {
@@ -155,6 +156,10 @@ function textoIA(valor, nombre, errores, max = LIMITES.textoIACaracteres) {
   }
   const t = valor.trim();
   if (t.length > max) errores.push(`El texto «${nombre}» es muy largo (máximo ${max} caracteres).`);
+  // Reglas de CLAUDE.md que el código sí puede vigilar: sin datos personales y sin porcentajes de "afinidad".
+  const datos = detectarDatosPersonales(t);
+  if (datos.length) errores.push(`El texto «${nombre}» contiene ${nombresDeTipos(datos)}: no incluyas datos personales.`);
+  if (/\d\s*%|\bpor ciento\b/i.test(t)) errores.push(`El texto «${nombre}» usa un porcentaje: no uses porcentajes ni puntajes.`);
   return t;
 }
 

@@ -31,6 +31,7 @@ export function Etiqueta({ texto, onQuitar, suave = false }) {
   return (
     <li className={suave ? 'etiqueta suave-etiqueta' : 'etiqueta'}>
       <span>{texto}</span>
+      {suave && <span className="solo-lector"> (con tus palabras)</span>}
       {onQuitar && (
         <button type="button" className="quitar" onClick={onQuitar} aria-label={`Quitar ${texto}`}>
           <span aria-hidden="true">×</span>

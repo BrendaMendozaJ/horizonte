@@ -25,7 +25,7 @@ export async function crearClienteBedrock({ region, modelId, cliente }) {
   const sdk = await import('@aws-sdk/client-bedrock-runtime');
   const clienteSdk = cliente ?? new sdk.BedrockRuntimeClient({ region });
   return {
-    async converse({ system, messages, toolConfig, maxTokens, temperature }) {
+    async converse({ system, messages, toolConfig, maxTokens, temperature, timeoutMs }) {
       const input = {
         modelId,
         system: [{ text: system }],
@@ -33,7 +33,30 @@ export async function crearClienteBedrock({ region, modelId, cliente }) {
         ...(toolConfig ? { toolConfig } : {}),
         inferenceConfig: { maxTokens, ...(temperature === undefined ? {} : { temperature }) },
       };
-      return clienteSdk.send(new sdk.ConverseCommand(input), { abortSignal: AbortSignal.timeout(ESPERA_MAXIMA_MS) });
+      return clienteSdk.send(new sdk.ConverseCommand(input), { abortSignal: AbortSignal.timeout(Math.min(timeoutMs ?? ESPERA_MAXIMA_MS, ESPERA_MAXIMA_MS)) });
     },
   };
+}
+
+const PISTAS = {
+  CredentialsProviderError: 'No se encontraron credenciales. Revisa AWS_PROFILE y que el perfil exista (paso 4 de docs/PRUEBA_BEDROCK.md).',
+  AccessDeniedException: 'AWS reconoce al usuario pero no le permite esta acción o este modelo. Revisa la política mínima (paso 3) y que el modelo esté disponible para tu cuenta.',
+  ResourceNotFoundException: 'El ID del modelo no existe en esta región, o hay que usar el ID de un perfil de inferencia. Cópialo de la consola (paso 2).',
+  ValidationException: 'El ID del modelo o la solicitud no son válidos para ese modelo. Revisa el ID copiado de la consola.',
+  ThrottlingException: 'Demasiadas solicitudes o cuota agotada. Espera unos minutos y vuelve a intentar una vez.',
+  ModelNotReadyException: 'El modelo aún no está listo. Vuelve a intentar en unos minutos.',
+  TimeoutError: 'La respuesta tardó demasiado. Revisa tu conexión y la región.',
+  AbortError: 'La respuesta tardó demasiado. Revisa tu conexión y la región.',
+};
+
+/**
+ * Describe un error de AWS usando SOLO datos permitidos: nombre, código HTTP y requestId.
+ * El mensaje del proveedor NUNCA se imprime: puede traer ARN, nombres de usuario o direcciones de SSO.
+ */
+export function describirErrorBedrock(e) {
+  const nombre = typeof e?.name === 'string' && /^[A-Za-z0-9_.]{1,60}$/.test(e.name) ? e.name : 'Error';
+  const http = Number.isInteger(e?.$metadata?.httpStatusCode) ? e.$metadata.httpStatusCode : null;
+  const id = e?.$metadata?.requestId;
+  const requestId = typeof id === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(id) ? id : null;
+  return { nombre, http, requestId, pista: PISTAS[nombre] ?? 'Error no reconocido. Copia el nombre, el código HTTP y el requestId (no contienen claves) para pedir ayuda.' };
 }

@@ -1,6 +1,6 @@
 // bedrock.js solo llama al modelo. Aquí se prueba SIN red: con un cliente falso y sin variables de AWS.
 import { describe, expect, it } from 'vitest';
-import { crearClienteBedrock, leerConfiguracion } from '../backend/modelo/bedrock.js';
+import { crearClienteBedrock, describirErrorBedrock, leerConfiguracion } from '../backend/modelo/bedrock.js';
 import { crearModelo } from '../backend/modelo/index.js';
 import { catalogo } from './ayudas.js';
 
@@ -74,5 +74,29 @@ describe('crearModelo', () => {
     expect(typeof m.presentarRutas).toBe('function');
     const r = await m.conversar({ mensajes: [], perfil: { intereses: [], interesesLibres: [], fortalezas: [], notas: {}, presupuesto: null, preferencia: null, preocupacion: null, confirmado: false } });
     expect(r.texto).toBe('¿Qué te gusta?');
+  });
+});
+
+describe('describirErrorBedrock: solo datos permitidos, nunca el mensaje del proveedor', () => {
+  it('devuelve nombre, código HTTP, requestId y una pista; descarta el mensaje con datos de la cuenta', () => {
+    const e = Object.assign(new Error('User: arn:aws:iam::123456789012:user/ana is not authorized; AIDAEXAMPLE; https://miorg.awsapps.com/start'), {
+      name: 'AccessDeniedException',
+      $metadata: { httpStatusCode: 403, requestId: 'abc-123' },
+    });
+    const d = describirErrorBedrock(e);
+    expect(d).toMatchObject({ nombre: 'AccessDeniedException', http: 403, requestId: 'abc-123' });
+    expect(d.pista).toMatch(/permite|permiso/i);
+    expect(JSON.stringify(d)).not.toMatch(/arn:|123456789012|AIDA|awsapps|ana/);
+  });
+  it('con un error raro no inventa nada ni revienta', () => {
+    expect(describirErrorBedrock(null)).toMatchObject({ nombre: 'Error' });
+    expect(describirErrorBedrock({ name: 'X'.repeat(500) }).nombre.length).toBeLessThanOrEqual(60);
+    expect(describirErrorBedrock({ name: 'Raro', $metadata: { requestId: '<script>' } }).requestId).toBeNull();
+  });
+  it('el script de prueba usa esa función y no imprime el mensaje del error', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('scripts/probar-bedrock.mjs', 'utf8');
+    expect(src).toContain('describirErrorBedrock');
+    expect(src).not.toMatch(/e\??\.message\)/); // ni limpiado ni sin limpiar
   });
 });

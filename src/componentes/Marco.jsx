@@ -20,6 +20,8 @@ function Pasos({ actual }) {
       {PASOS.map((nombre, i) => (
         <li key={nombre} className={i < actual ? 'hecho' : i > actual ? 'pendiente' : undefined} aria-current={i === actual ? 'step' : undefined}>
           {nombre}
+          {i < actual && <span className="solo-lector"> (hecho)</span>}
+          {i > actual && <span className="solo-lector"> (pendiente)</span>}
         </li>
       ))}
     </ol>
@@ -30,7 +32,8 @@ function Pasos({ actual }) {
 export default function Marco({ modo, titulo, paso, children }) {
   const encabezado = useRef(null);
   useEffect(() => {
-    encabezado.current?.focus(); // al cambiar de pantalla, el lector de pantalla empieza por el título
+    window.scrollTo?.(0, 0); // la pantalla nueva empieza arriba, no a media altura de la anterior
+    encabezado.current?.focus(); // y el lector de pantalla empieza por el título
   }, []);
   return (
     <div className="pantalla">

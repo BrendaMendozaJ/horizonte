@@ -77,6 +77,36 @@ describe('detectarDatosPersonales: NO confunde presupuestos ni otros números', 
   });
 });
 
+describe('formatos que antes se escapaban (hallazgo del revisor de seguridad)', () => {
+  it.each([
+    '987 65 43 21',
+    '9 8765 4321',
+    '987/654/321',
+    '987,654,321',
+    '9 8 7 6 5 4 3 2 1',
+    '９８７６５４３２１', // dígitos de ancho completo
+    '987\u200b654\u200b321', // caracteres invisibles entre dígitos
+    '987\ufeff654321',
+  ])('detecta un celular en «%s»', (texto) => {
+    expect(tipos(texto)).toEqual(['celular']);
+  });
+  it.each(['７２３４５６７８', '7234\u200b5678', '72\u200d345\u200d678'])('detecta un DNI en «%s»', (texto) => {
+    expect(tipos(texto)).toEqual(['dni']);
+  });
+  it.each([
+    'entre 1500-2500', // rangos de presupuesto con 8 dígitos NO son un DNI
+    '1500 2500',
+    '900 - 1200',
+    'S/ 9,500',
+    'de 1,200 a 1,800',
+    'S/ 9 000',
+    '3 de 9 materias',
+    'tengo 9 años de inglés',
+  ])('«%s» sigue sin ser un dato personal', (texto) => {
+    expect(tipos(texto)).toEqual([]);
+  });
+});
+
 describe('estabilidad', () => {
   it('da el mismo resultado al repetir la misma consulta (sin estado oculto)', () => {
     for (let i = 0; i < 4; i++) {

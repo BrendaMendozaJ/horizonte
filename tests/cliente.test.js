@@ -105,7 +105,7 @@ describe('errores honestos', () => {
     globalThis.fetch = () => Promise.reject(new TypeError('fetch failed'));
     await n.c.cargar();
     expect(n.e.paso).toBe('sin_servidor');
-    expect(n.e.error.mensaje).toMatch(/No pude conectar/);
+    expect(n.e.error.mensaje).toMatch(/No pude conectarme/);
     globalThis.fetch = roto;
     await n.c.reintentar();
     expect(n.e.paso).toBe('portada');

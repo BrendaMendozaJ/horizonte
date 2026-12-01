@@ -6,11 +6,14 @@
 
 export const MAX_LLAMADAS = 5;
 export const MAX_CORRECCIONES = 1;
+// Plazo total por solicitud (el navegador espera más que esto: ver src/api.js). Cada llamada recibe como tope lo que queda.
+export const PLAZO_TOTAL_MS = 45000;
 const MAX_TEXTO = 1000;
 
 const MENSAJES = {
   modelo: 'No pude hablar con el modelo de IA.',
   limite: 'El agente usó demasiadas llamadas sin terminar.',
+  plazo: 'El agente tardó demasiado.',
   salida_invalida: 'El modelo devolvió una respuesta que no se puede usar.',
 };
 
@@ -30,9 +33,10 @@ const textoDe = (mensaje) => mensaje.content.filter((b) => typeof b?.text === 's
  *                     herramienta que devuelva `fin` (presentar_rutas).
  * @returns { texto } o { fin }, más las métricas
  */
-export async function ejecutarBucle({ tarea, converse, system, mensajes, herramientas, maxTokens, temperature, aceptaTexto, registrar = () => {} }) {
+export async function ejecutarBucle({ tarea, converse, system, mensajes, herramientas, maxTokens, temperature, aceptaTexto, registrar = () => {}, plazoMs = PLAZO_TOTAL_MS, ahora = Date.now }) {
   const m = { tarea, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, codigoError: null };
   const inicio = Date.now();
+  const t0 = ahora();
   const conversacion = [...mensajes];
   let correcciones = 0;
 
@@ -45,10 +49,12 @@ export async function ejecutarBucle({ tarea, converse, system, mensajes, herrami
   try {
     for (;;) {
       if (m.llamadas >= MAX_LLAMADAS) throw new ErrorAgente('limite');
+      const restante = plazoMs - (ahora() - t0);
+      if (restante <= 0) throw new ErrorAgente('plazo');
       m.llamadas++;
       let respuesta;
       try {
-        respuesta = await converse({ system, messages: conversacion, toolConfig: herramientas.toolConfig(), maxTokens, temperature });
+        respuesta = await converse({ system, messages: conversacion, toolConfig: herramientas.toolConfig(), maxTokens, temperature, timeoutMs: restante });
       } catch {
         throw new ErrorAgente('modelo'); // el mensaje original puede traer ARN o datos de la cuenta: no se propaga
       }

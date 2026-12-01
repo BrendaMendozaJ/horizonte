@@ -31,7 +31,7 @@ describe('chat con datos personales', () => {
     expect(r.status).toBe(200);
     expect(r.cuerpo.tipo).toBe('privacidad');
     expect(r.cuerpo.descartar).toEqual([0]);
-    expect(r.cuerpo.texto).toMatch(/no lo envié/i);
+    expect(r.cuerpo.texto).toMatch(/no lo usé ni lo guardé/i); // lo detectó el servidor: no dice "no lo envié"
     expect(llamadas).toEqual([]); // el modelo nunca los recibe
     const todo = JSON.stringify(r.cuerpo) + lineas.join('\n');
     expect(todo).not.toMatch(/72345678|987 ?654 ?321|ana\.perez/); // ni se repiten ni se registran

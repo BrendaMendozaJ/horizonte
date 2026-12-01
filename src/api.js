@@ -1,7 +1,8 @@
 // Cliente de la API. Solo habla con el propio servidor (/api/...), nunca con otros.
 // Si algo falla, lanza un error con un mensaje honesto en español: nunca se inventa una respuesta.
 
-const ESPERA_MAXIMA_MS = 30000;
+// Más que el plazo total del agente en el servidor (45 s): si no, el navegador se rinde mientras el servidor sigue gastando.
+export const ESPERA_MAXIMA_MS = 60000;
 
 export class ErrorApi extends Error {}
 
@@ -12,13 +13,13 @@ async function pedir(ruta, opciones = {}) {
     const respuesta = await fetch(ruta, { ...opciones, signal: control.signal });
     const cuerpo = await respuesta.json().catch(() => null);
     if (!respuesta.ok || !cuerpo || cuerpo.tipo === 'error') {
-      throw new ErrorApi(cuerpo?.mensaje ?? 'El servidor respondió algo que no entendí. Inténtalo de nuevo.');
+      throw new ErrorApi(cuerpo?.mensaje ?? 'No pude entender la respuesta. Inténtalo de nuevo.');
     }
     return cuerpo;
   } catch (e) {
     if (e instanceof ErrorApi) throw e;
     if (e?.name === 'AbortError') throw new ErrorApi('La respuesta tardó demasiado. Inténtalo de nuevo.');
-    throw new ErrorApi('No pude conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.');
+    throw new ErrorApi('No pude conectarme. Revisa tu conexión a internet e inténtalo de nuevo.');
   } finally {
     clearTimeout(reloj);
   }

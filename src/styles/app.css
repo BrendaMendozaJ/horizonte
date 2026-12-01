@@ -9,7 +9,7 @@
 .banda-prueba { margin: 0; padding: var(--espacio-2) var(--espacio-3); background: var(--crema); color: var(--sobre-crema); text-align: center; font-size: 0.9rem; border-bottom: 2px solid var(--borde); }
 
 /* Cabecera corta con paisaje (las demás pantallas) */
-.cabecera { position: relative; height: 150px; overflow: hidden; background: var(--cielo-corto); color: var(--sobre-cielo); }
+.cabecera { position: relative; min-height: 150px; overflow: hidden; background: var(--cielo-corto); color: var(--sobre-cielo); }
 .cabecera .paisaje { height: 90px; }
 .cabecera-texto { position: relative; max-width: 720px; margin: 0 auto; padding: var(--espacio-3); }
 .cabecera h1 { margin: var(--espacio-1) 0 0; font-size: 1.6rem; line-height: 1.15; font-weight: 600; }
@@ -26,6 +26,9 @@
 .pasos li { border-top: 4px solid var(--paso-pendiente); padding-top: 6px; color: var(--texto-suave); }
 .pasos li.hecho { border-color: var(--acento); color: var(--texto); }
 .pasos li[aria-current] { border-color: var(--acento); color: var(--texto); font-weight: 700; }
+
+/* El panel crema de la portada vive dentro del cielo: ahí el foco dorado casi no se ve (1,3:1) */
+.panel :focus-visible { outline-color: var(--foco); }
 
 /* Botones */
 .boton { min-height: 48px; border: 2px solid transparent; border-radius: var(--radio-pildora); padding: 0 22px; font: 700 1rem var(--fuente-texto); cursor: pointer; }

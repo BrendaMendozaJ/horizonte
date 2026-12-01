@@ -34,7 +34,7 @@ export default function App() {
       );
     case 'sin_servidor':
       return (
-        <Marco modo={modo} titulo="No pude conectar" paso={null}>
+        <Marco key={paso} modo={modo} titulo="No pude conectar" paso={null}>
           <ErrorHonesto error={error} onReintentar={reintentar} />
         </Marco>
       );
@@ -42,19 +42,20 @@ export default function App() {
       return <Portada modo={modo} ejemplos={estado.ejemplos} ocupado={ocupado} error={error} onEmpezar={empezar} onEjemplo={(e) => dispatch({ tipo: 'usar_ejemplo', perfil: e.perfil })} onReintentar={reintentar} />;
     case 'chat':
       return (
-        <Marco modo={modo} titulo="Cuéntame de ti" paso={0}>
+        <Marco key={paso} modo={modo} titulo="Cuéntame de ti" paso={0}>
           <Chat modo={modo} mensajes={estado.mensajes} sugerencias={estado.sugerencias} ocupado={ocupado} error={error} aviso={estado.aviso} desdeConfirmacion={estado.desdeConfirmacion} onEnviar={enviar} onReintentar={reintentar} onReiniciar={reiniciar} />
         </Marco>
       );
     case 'confirmar':
       return (
-        <Marco modo={modo} titulo="Cuéntame de ti" paso={0}>
+        <Marco key={paso} modo={modo} titulo="Cuéntame de ti" paso={0}>
           <Confirmacion modo={modo} etiquetas={estado.etiquetas} perfil={perfil} ocupado={ocupado} error={error} aviso={estado.aviso} onCambiar={(p) => dispatch({ tipo: 'editar_perfil', perfil: p })} onConfirmar={confirmar} onCorregir={() => dispatch({ tipo: 'corregir_en_chat' })} onReintentar={reintentar} />
         </Marco>
       );
     case 'rutas':
       return (
         <Marco
+          key={paso}
           modo={modo}
           titulo={
             <>
@@ -71,6 +72,7 @@ export default function App() {
       if (!ruta) return null;
       return (
         <Marco
+          key={paso}
           modo={modo}
           titulo={
             <>
@@ -86,6 +88,7 @@ export default function App() {
     case 'casa':
       return (
         <Marco
+          key={paso}
           modo={modo}
           titulo={
             <>

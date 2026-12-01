@@ -11,9 +11,15 @@
 
 const CORREO = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 // Celular peruano: 9 dígitos que empiezan con 9, con o sin separadores y con o sin prefijo +51 / 0051 / 51.
-const CELULAR = /(?<!\d)(?:(?:\+|00)?51[\s.-]?|\(\+51\)\s?)?9\d{2}[\s.-]?\d{3}[\s.-]?\d{3}(?!\d)/g;
+// Entre dígitos se admite UN separador (espacio, punto, guion, barra o coma): "987 65 43 21", "987/654/321".
+const CELULAR = /(?<!\d)(?:(?:\+|00)?51[\s.-]?|\(\+51\)\s?)?9(?:[\s.\-/,]?\d){8}(?!\d)/g;
 // DNI: 8 dígitos seguidos, o formateados 12.345.678 / 12 345 678 (con o sin "-dígito verificador").
 const DNI = /(?<!\d)(?:\d{8}|\d{2}[.\s]\d{3}[.\s]\d{3})(?!\d)/g;
+
+// Se normaliza antes de buscar: dígitos de ancho completo (９８７) pasan a normales y se quitan los
+// caracteres invisibles que alguien podría poner entre dígitos.
+const INVISIBLES = /[\u200B-\u200D\u2060\uFEFF\u00AD]/g;
+const normalizar = (t) => t.normalize('NFKC').replace(INVISIBLES, '');
 
 const NOMBRES = { dni: 'un DNI', celular: 'un número de celular', correo: 'un correo electrónico' };
 
@@ -21,7 +27,7 @@ const NOMBRES = { dni: 'un DNI', celular: 'un número de celular', correo: 'un c
 export function detectarDatosPersonales(texto) {
   if (typeof texto !== 'string' || !texto) return [];
   const tipos = new Set();
-  let resto = texto;
+  let resto = normalizar(texto);
   // Se quitan en orden (correo, celular) para que un dato no se cuente también como otro.
   if (resto.search(CORREO) !== -1) tipos.add('correo');
   resto = resto.replace(CORREO, ' ');
@@ -43,9 +49,21 @@ export function tiposEnPerfil(perfil) {
   return [...tipos].sort();
 }
 
-/** Aviso para la persona. Nombra el TIPO de dato; nunca lo repite. */
-export function avisoDatosPersonales(tipos) {
+/** "un DNI y un correo electrónico". Nombra el TIPO de dato; nunca lo repite. */
+export function nombresDeTipos(tipos) {
   const nombres = tipos.map((t) => NOMBRES[t]).filter(Boolean);
-  const lista = nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : nombres[0] ?? 'un dato personal';
-  return `Parece que escribiste ${lista}. No lo envié ni lo guardé. Cuéntame lo mismo sin ese dato.`;
+  return nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : nombres[0] ?? 'un dato personal';
+}
+
+/**
+ * Aviso para la persona. `origen` dice quién lo detectó, para no decir algo inexacto:
+ *  - 'navegador': se detectó antes de enviar ("No lo envié");
+ *  - 'servidor': llegó al servidor, que no lo usa ni lo guarda;
+ *  - 'campo': está en un campo de la pantalla "Esto entendí", que se corrige ahí mismo.
+ */
+export function avisoDatosPersonales(tipos, origen = 'navegador') {
+  const lista = nombresDeTipos(tipos);
+  if (origen === 'campo') return `Parece que en tus respuestas hay ${lista}. Bórralo del campo y vuelve a intentarlo. No lo guardé.`;
+  const hecho = origen === 'servidor' ? 'No lo usé ni lo guardé.' : 'No lo envié ni lo guardé.';
+  return `Parece que escribiste ${lista}. ${hecho} Cuéntame lo mismo sin ese dato.`;
 }

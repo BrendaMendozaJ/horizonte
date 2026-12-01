@@ -177,3 +177,27 @@ describe('validarPresentarRutas (la herramienta presentar_rutas)', () => {
     expect(r.valor[0]).not.toHaveProperty('sueldo');
   });
 });
+
+describe('textos de la IA: datos personales y cifras de afinidad', () => {
+  const { candidatas } = buscarCandidatas(catalogo, ejemplo('P01'));
+  const ids = candidatas.map((c) => c.carrera.id).slice(0, 3);
+  const con = (campo, valor) => ({ rutas: ids.map((id, i) => ({ ...textoRuta(id), ...(i === 0 ? { [campo]: valor } : {}) })) });
+
+  it.each(['porque', 'ojo', 'siguientePaso'])('rechaza datos personales en «%s»', (campo) => {
+    for (const texto of ['Llama al 987654321', 'escribe a ana@gmail.com', 'tu DNI 72345678']) {
+      const r = validarPresentarRutas(con(campo, texto), candidatas);
+      expect(r.ok, texto).toBe(false);
+      expect(r.errores.join(' ')).not.toMatch(/987654321|ana@gmail|72345678/); // el error no repite el dato
+    }
+  });
+  it('rechaza datos personales en las preguntas para casa', () => {
+    const e = con('preguntasParaCasa', ['Escríbeme al 987 654 321']);
+    expect(validarPresentarRutas(e, candidatas).ok).toBe(false);
+  });
+  it.each(['Tiene 95% de afinidad contigo', 'Afinidad: 95 %', 'encaja en un 80 por ciento'])('rechaza porcentajes de afinidad: «%s»', (t) => {
+    expect(validarPresentarRutas(con('porque', t), candidatas).ok).toBe(false);
+  });
+  it('un texto normal sigue pasando', () => {
+    expect(validarPresentarRutas(con('porque', 'Dijiste que te gusta programar y te va bien en Matemática.'), candidatas).ok).toBe(true);
+  });
+});

@@ -1,6 +1,6 @@
 // Herramientas del agente. Cada una VALIDA lo que manda el modelo: el modelo propone, el código decide.
 import { hechosDeCarrera } from '../dominio/catalogo.js';
-import { detectarDatosPersonales, tiposEnPerfil, avisoDatosPersonales } from '../dominio/privacidad.js';
+import { detectarDatosPersonales, nombresDeTipos, tiposEnPerfil } from '../dominio/privacidad.js';
 import { validarPerfil, validarPresentarRutas } from '../dominio/validacion.js';
 
 const CAMPOS_PERFIL = ['intereses', 'interesesLibres', 'fortalezas', 'notas', 'presupuesto', 'preferencia', 'preocupacion', 'sugerencias'];
@@ -100,7 +100,7 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     const valido = validarPerfil({ ...nuevo, confirmado: false }, catalogo);
     if (!valido.ok) return mal(valido.errores.join(' '), { sin_cambios: true });
     const datos = tiposEnPerfil(valido.valor);
-    if (datos.length) return mal(`${avisoDatosPersonales(datos)} No guardes datos personales.`.replace('No lo envié ni lo guardé. ', ''));
+    if (datos.length) return mal(`Hay ${nombresDeTipos(datos)} en lo que quieres guardar. No guardes datos personales.`);
 
     let propuestas = [];
     if ('sugerencias' in entrada) {

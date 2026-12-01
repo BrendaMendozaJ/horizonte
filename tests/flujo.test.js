@@ -16,9 +16,9 @@ describe('flujo de pantallas', () => {
   });
 
   it('si el servidor no responde, muestra un error honesto con opción de reintentar', () => {
-    const e = aplicar(estadoInicial, { tipo: 'inicio_error', mensaje: 'No pude conectar' });
+    const e = aplicar(estadoInicial, { tipo: 'inicio_error', mensaje: 'No pude conectarme' });
     expect(e.paso).toBe('sin_servidor');
-    expect(e.error).toEqual({ mensaje: 'No pude conectar', reintento: 'inicio' });
+    expect(e.error).toEqual({ mensaje: 'No pude conectarme', reintento: 'inicio' });
   });
 
   it('empezar abre el chat con el historial vacío', () => {

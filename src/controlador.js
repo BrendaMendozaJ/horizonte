@@ -39,7 +39,7 @@ export function crearControlador({ dispatch, leer, api = API }) {
       const r = await api.pedirRutas({ ...perfil, confirmado: true });
       if (r.tipo === 'rutas') dispatch({ tipo: 'rutas_ok', rutas: r.rutas });
       else if (r.tipo === 'pregunta') dispatch({ tipo: 'rutas_pregunta', respuesta: r });
-      else throw new ErrorApi('El servidor respondió algo que no entendí. Inténtalo de nuevo.');
+      else throw new ErrorApi('No pude entender la respuesta. Inténtalo de nuevo.');
     } catch (e) {
       dispatch({ tipo: 'falla', mensaje: e.message, reintento: 'rutas' });
     }
@@ -67,7 +67,7 @@ export function crearControlador({ dispatch, leer, api = API }) {
     const { perfil } = leer();
     const tipos = tiposEnPerfil(perfil);
     if (tipos.length) {
-      dispatch({ tipo: 'aviso_privacidad', texto: avisoDatosPersonales(tipos) });
+      dispatch({ tipo: 'aviso_privacidad', texto: avisoDatosPersonales(tipos, 'campo') });
       return Promise.resolve();
     }
     dispatch({ tipo: 'confirmar' });

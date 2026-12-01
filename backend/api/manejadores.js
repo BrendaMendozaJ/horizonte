@@ -49,7 +49,7 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
       const enPerfil = tiposEnPerfil(perfil.valor);
       if (enPerfil.length) {
         log({ evento: 'privacidad', donde: 'perfil', tipos: enPerfil });
-        return error(400, avisoDatosPersonales(enPerfil));
+        return error(400, avisoDatosPersonales(enPerfil, 'campo'));
       }
       const descartar = [];
       const tiposMensajes = new Set();
@@ -65,7 +65,7 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         log({ evento: 'privacidad', donde: 'mensajes', tipos });
         return {
           status: 200,
-          cuerpo: { tipo: 'privacidad', texto: avisoDatosPersonales(tipos), descartar, perfil: { ...perfil.valor, confirmado: false }, modo: modelo.modo },
+          cuerpo: { tipo: 'privacidad', texto: avisoDatosPersonales(tipos, 'servidor'), descartar, perfil: { ...perfil.valor, confirmado: false }, modo: modelo.modo },
         };
       }
 
@@ -118,7 +118,7 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
       const enPerfil = tiposEnPerfil(perfil.valor);
       if (enPerfil.length) {
         log({ evento: 'privacidad', donde: 'perfil', tipos: enPerfil });
-        return error(400, avisoDatosPersonales(enPerfil));
+        return error(400, avisoDatosPersonales(enPerfil, 'campo'));
       }
       if (perfil.valor.confirmado !== true) {
         return error(400, 'Primero confirma «Esto entendí» para ver tus rutas.');

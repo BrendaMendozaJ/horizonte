@@ -1,9 +1,9 @@
 import { rotuloIA, esSimulado } from '../textos.js';
 
 const ESTADO_PRESUPUESTO = {
-  entra: (p) => `Entra en lo que dijiste (S/ ${p} al mes).`,
+  entra: (p) => `El costo referencial máximo está dentro de lo que dijiste (S/ ${p} al mes).`,
   'algunas opciones': (p) => `Algunas opciones podrían entrar en lo que dijiste (S/ ${p} al mes) y otras no.`,
-  supera: (p) => `Supera lo que dijiste (S/ ${p} al mes). Puede haber otras opciones: hay que averiguarlo.`,
+  supera: (p) => `El costo referencial es más alto que lo que dijiste (S/ ${p} al mes). Puede haber otras opciones: hay que averiguarlo.`,
 };
 
 function Bloque({ rotulo, clase = '', children }) {
@@ -94,7 +94,7 @@ export default function ListaRutas({ rutas, modo, presupuesto, onNinguna, onRein
     <section aria-label="Tus rutas">
       <p>No hay un orden de mejor a peor. Son ideas para explorar con calma.</p>
       <p className="suave">
-        Cada bloque dice de dónde sale: de lo que tú contaste, del catálogo de carreras o {esSimulado(modo) ? 'de un texto de prueba (sin IA)' : 'de la IA'}.
+        Una ruta es una carrera o un programa que podrías explorar. Cada bloque dice de dónde sale: de lo que tú contaste, del catálogo de Horizonte (una lista fija de carreras y programas con sus datos) o {esSimulado(modo) ? 'de un texto de prueba (sin IA)' : 'de la IA'}.
       </p>
       <div className="rutas">
         {rutas.map((r) => (

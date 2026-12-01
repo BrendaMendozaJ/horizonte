@@ -52,7 +52,7 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
           ))}
         </ul>
         {perfil.interesesLibres.length > 0 && (
-          <p className="suave">Las etiquetas claras son las que coinciden con el catálogo. Las otras las dijiste con tus palabras y no cuentan para buscar rutas.</p>
+          <p className="suave">Las que tienen borde punteado las escribiste con tus palabras: no se usan para buscar rutas, pero sí salen en tu hoja para casa.</p>
         )}
         <div className="agregar">
           <label htmlFor="nuevo-interes">Agregar un interés</label>
@@ -96,7 +96,7 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
           <input id="presupuesto" type="number" inputMode="numeric" min="0" max={MAX_PRESUPUESTO} step="50" value={perfil.presupuesto ?? ''} onChange={(e) => cambiarPresupuesto(e.target.value)} />
         </div>
         <div className="campo">
-          <label htmlFor="preferencia">Qué prefieres (opcional)</label>
+          <label htmlFor="preferencia">Qué prefieres (opcional). Por ejemplo: universidad o programa técnico.</label>
           <input id="preferencia" type="text" maxLength={120} value={perfil.preferencia ?? ''} onChange={(e) => cambiarTexto('preferencia', e.target.value)} />
         </div>
         <div className="campo">

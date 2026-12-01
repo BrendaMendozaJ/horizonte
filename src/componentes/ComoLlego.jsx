@@ -31,7 +31,7 @@ export default function ComoLlego({ ruta, modo, glosario, glosarioPendiente, onV
 
       <div className="bloque ojo">
         <span className="rotulo">Qué te falta averiguar</span>
-        <p>Horizonte no tiene estas respuestas: no están en sus datos. Pregunta y compara en fuentes oficiales.</p>
+        <p>Horizonte no tiene estas respuestas: no están en sus datos. Pregunta en la página o la oficina de admisión de cada institución, o a tu docente o tutor.</p>
         <Lista items={PARA_AVERIGUAR} />
       </div>
 
@@ -61,7 +61,7 @@ export default function ComoLlego({ ruta, modo, glosario, glosarioPendiente, onV
           </dl>
         ) : (
           <p className="suave">
-            Una persona del equipo está revisando las definiciones{glosarioPendiente > 0 ? ` (${glosarioPendiente} palabras)` : ''}. Todavía no las mostramos.
+            Una persona del equipo está revisando las definiciones{glosarioPendiente > 0 ? ` (${glosarioPendiente} palabras)` : ''} y todavía no podemos mostrarlas. Mientras tanto, pregunta a un docente o a un familiar qué significan «pensión», «beca» y «examen de admisión».
           </p>
         )}
       </div>

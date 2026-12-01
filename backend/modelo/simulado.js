@@ -196,9 +196,9 @@ export function crearModeloSimulado({ catalogo }) {
           ojo.push(`Dijiste que preferías ${tipo === 'Programa técnico' ? 'un programa técnico' : 'una universidad'}; esta ruta es de otro tipo y la mostramos para que compares.`);
         }
         for (const x of cursosRelacionados.filter((y) => y.nota === 'C')) {
-          ojo.push(`Tu nota en ${x.curso} es C: eso no la descarta, pero conviene tenerlo presente.`);
+          ojo.push(`Tu nota en ${x.curso} es C. No significa que no puedas explorar esta ruta, pero conviene tenerlo presente.`);
         }
-        if (perfil.preocupacion) ojo.push(`Mencionaste esta preocupación: «${perfil.preocupacion}». Conviene hablarla en casa antes de decidir.`);
+        if (perfil.preocupacion) ojo.push(`Mencionaste esta preocupación: «${perfil.preocupacion}». Es un buen tema para hablar en casa.`);
         ojo.push('Las salidas laborales del catálogo no dicen cuánta demanda hay.');
 
         return {

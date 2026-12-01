@@ -58,9 +58,9 @@ describe('tarjeta de ruta (recibo de evidencia)', () => {
 
   it('muestra el estado del presupuesto con palabras, y nada si no dijo presupuesto', () => {
     const supera = { ...p09[0], presupuesto: 'supera' };
-    expect(renderToStaticMarkup(<TarjetaRuta ruta={supera} modo="simulado" presupuesto={300} />)).toMatch(/supera/i);
+    expect(renderToStaticMarkup(<TarjetaRuta ruta={supera} modo="simulado" presupuesto={300} />)).toMatch(/más alto que lo que dijiste/);
     const entra = { ...p09[0], presupuesto: 'entra' };
-    expect(renderToStaticMarkup(<TarjetaRuta ruta={entra} modo="simulado" presupuesto={3000} />)).toMatch(/entra/i);
+    expect(renderToStaticMarkup(<TarjetaRuta ruta={entra} modo="simulado" presupuesto={3000} />)).toMatch(/dentro de lo que dijiste/);
     const sin = { ...p09[0], presupuesto: null };
     const html = renderToStaticMarkup(<TarjetaRuta ruta={sin} modo="simulado" presupuesto={null} />);
     expect(html).not.toMatch(/Con lo que dijiste/);

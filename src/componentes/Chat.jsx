@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { detectarDatosPersonales } from '../../backend/dominio/privacidad.js';
 import { ROTULO_PRUEBA, esSimulado } from '../textos.js';
 import { AvisoDato, AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
 
@@ -16,7 +17,8 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
     const limpio = texto.trim();
     if (!limpio || ocupado) return;
     onEnviar(limpio);
-    setTexto('');
+    // Si traía un dato personal, no se envió: el texto queda en el cuadro para que lo corrija en vez de reescribirlo todo.
+    if (!detectarDatosPersonales(limpio).length) setTexto('');
   }
 
   return (

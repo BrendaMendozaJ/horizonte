@@ -1,8 +1,8 @@
 // El agente: un solo modelo con herramientas. Tiene la misma interfaz que el modelo simulado
 // (conversar y presentarRutas), así la API no sabe cuál de los dos usa.
-import { ejecutarBucle } from './bucle.js';
+import { PLAZO_TOTAL_MS, ejecutarBucle } from './bucle.js';
 import { crearHerramientas } from './herramientas.js';
-import { TEXTO_CONFIRMAR, contextoRutas, promptConversar, promptRutas } from './prompt.js';
+import { TEXTO_CONFIRMAR, contextoConversar, contextoRutas, promptConversar, promptRutas } from './prompt.js';
 
 const MAX_TOKENS_CONVERSAR = 700;
 const MAX_TOKENS_RUTAS = 2000;
@@ -26,22 +26,27 @@ export function aMensajesConverse(mensajes) {
   return salida;
 }
 
-export function crearAgente({ converse, catalogo, registrar = () => {} }) {
+export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs = PLAZO_TOTAL_MS, ahora = Date.now }) {
   return {
     modo: 'bedrock',
 
     async conversar({ mensajes, perfil }) {
       const herramientas = crearHerramientas({ catalogo, perfil, fase: 'conversar' });
+      const mensajesConverse = aMensajesConverse(mensajes);
+      // El perfil guardado trae texto libre del estudiante: va como DATO en el primer mensaje de usuario, nunca en `system`.
+      mensajesConverse[0].content[0].text = `${contextoConversar(herramientas.perfilActual())}\n\n${mensajesConverse[0].content[0].text}`;
       const r = await ejecutarBucle({
         tarea: 'conversar',
         converse,
-        system: promptConversar({ catalogo, perfil: herramientas.perfilActual() }),
-        mensajes: aMensajesConverse(mensajes),
+        system: promptConversar({ catalogo }),
+        mensajes: mensajesConverse,
         herramientas,
         maxTokens: MAX_TOKENS_CONVERSAR,
         temperature: TEMPERATURA,
         aceptaTexto: true,
         registrar,
+        plazoMs,
+        ahora,
       });
       const nuevo = herramientas.perfilActual();
       if (r.fin?.tipo === 'confirmar') return { accion: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: nuevo };
@@ -60,6 +65,8 @@ export function crearAgente({ converse, catalogo, registrar = () => {} }) {
         temperature: TEMPERATURA,
         aceptaTexto: false,
         registrar,
+        plazoMs,
+        ahora,
       });
       return { rutas: r.fin.valor };
     },

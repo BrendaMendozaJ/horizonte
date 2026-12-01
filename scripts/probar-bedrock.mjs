@@ -4,9 +4,9 @@
 //   AWS_PROFILE=<tu-perfil> AWS_REGION=<región> BEDROCK_MODEL_ID=<id del modelo> node scripts/probar-bedrock.mjs
 //
 // - Región e ID del modelo salen SOLO del entorno: no hay valores por defecto ni inventados.
-// - No muestra credenciales ni el contenido del entorno. Los mensajes de error se limpian antes de imprimirse.
+// - No muestra credenciales ni el contenido del entorno. De un error solo imprime nombre, código HTTP y requestId.
 // - No lee archivos .env: si quieres usar uno, hazlo tú con `node --env-file=...` (ver la guía).
-import { crearClienteBedrock, leerConfiguracion } from '../backend/modelo/bedrock.js';
+import { crearClienteBedrock, describirErrorBedrock, leerConfiguracion } from '../backend/modelo/bedrock.js';
 
 const PREGUNTA = 'Responde solo con la palabra: listo';
 const MAX_TOKENS = 20;
@@ -18,16 +18,6 @@ const limpiar = (t) =>
     .replace(/\b\d{12}\b/g, '«cuenta»')
     .replace(/\b(AKIA|ASIA)[A-Z0-9]{12,}\b/g, '«clave»')
     .slice(0, 300);
-
-const PISTAS = {
-  CredentialsProviderError: 'No se encontraron credenciales. Revisa AWS_PROFILE y que el perfil exista (paso 4 de la guía).',
-  AccessDeniedException: 'AWS reconoce al usuario pero no le permite esta acción o este modelo. Revisa la política mínima (paso 3) y que el modelo esté disponible para tu cuenta.',
-  ResourceNotFoundException: 'El ID del modelo no existe en esta región, o hay que usar el ID de un perfil de inferencia. Cópialo de la consola (paso 2).',
-  ValidationException: 'El ID del modelo o la solicitud no son válidos para ese modelo. Revisa el ID copiado de la consola.',
-  ThrottlingException: 'Demasiadas solicitudes o cuota agotada. Espera unos minutos y vuelve a intentar una vez.',
-  ModelNotReadyException: 'El modelo aún no está listo. Vuelve a intentar en unos minutos.',
-  TimeoutError: 'La respuesta tardó demasiado. Revisa tu conexión y la región.',
-};
 
 let configuracion;
 try {
@@ -66,9 +56,9 @@ try {
   console.log(`  texto: «${limpiar(texto)}»${texto ? '' : ' (vacío: algunos modelos devuelven primero un bloque de razonamiento; no es un error de acceso)'}`);
   console.log('Acceso a Bedrock: OK. Anota los tokens: sirven para estimar el costo (docs/PRUEBA_BEDROCK.md, paso 7).');
 } catch (e) {
-  const nombre = e?.name ?? 'Error';
-  console.error(`✗ La llamada falló: ${nombre}${e?.$metadata?.httpStatusCode ? ` (HTTP ${e.$metadata.httpStatusCode})` : ''}`);
-  console.error(`  ${PISTAS[nombre] ?? 'Error no reconocido. Copia el nombre del error y el código HTTP (sin claves) para pedir ayuda.'}`);
-  console.error(`  Detalle limpio: ${limpiar(e?.message)}`);
+  // Solo se imprimen datos permitidos (nombre, HTTP, requestId, pista). El mensaje del proveedor no se muestra.
+  const d = describirErrorBedrock(e);
+  console.error(`✗ La llamada falló: ${d.nombre}${d.http ? ` (HTTP ${d.http})` : ''}${d.requestId ? ` · requestId ${d.requestId}` : ''}`);
+  console.error(`  ${d.pista}`);
   process.exit(1);
 }
