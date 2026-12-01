@@ -167,6 +167,17 @@ Ver `docs/PRUEBAS.md`. Usa `crearApi` y `crearModelo` tal cual; mide llamadas y 
 **configurable y no confirmada**; se detiene ante un error de acceso (el agente ahora guarda en las métricas el **nombre** del error del proveedor, solo si está en una lista conocida:
 `errorProveedor`, nunca el mensaje) o si pasa el tope. Los resultados se guardan en `eval/salidas/` (ignorada por git), sin variables de entorno ni claves.
 
+## Cuándo se deja de preguntar (`dominio/entrevista.js`, `/api/chat`): lo decide el código
+Antes de mostrar una pregunta, la API comprueba (en este orden) y, si algo se cumple, pasa a "Esto entendí" y registra `{evento:'entrevista_fin', motivo}`:
+1. `perfil_suficiente`: al menos **2 intereses que son etiquetas del catálogo** (los libres no cuentan) y **un presupuesto** (0 también vale). Aquí no se hace ninguna pregunta más.
+2. `sin_respuestas`: **dos** respuestas "no lo sé" (vacías) del estudiante: no se insiste.
+3. `tras_no_se`: la última respuesta fue "no lo sé" y la pregunta que viene sería de **seguimiento**: tras un "no sé" solo cabe UNA pregunta más y de un tema nuevo.
+4. Topes absolutos: 7 preguntas y 2 seguimientos.
+
+**Cómo se cuentan los seguimientos** (`contarSeguimientos`): sobre lo que **se mostró en el chat de la entrevista**; una pregunta es de seguimiento si declara "seguimiento", repite un tema ya preguntado o no declara tema. El chequeo "a lo sumo 2 seguimientos"
+de la evaluación mide **la entrevista**. La pregunta que `/api/rutas` hacía después de confirmar ("Todavía sé muy poco…") se marcaba "seguimiento" pero la API no ve el historial y no podía toparla: por eso en P10 el informe decía 3 en total y el chequeo (2 en la entrevista) pasaba.
+Ese camino desaparece con el BLOQUE 4 (nunca cero rutas).
+
 ## Los datos no se borran (`dominio/respuestaVacia.js`, `dominio/fusion.js`)
 Regla: una respuesta **vacía** ("", "—", null, "no sé", "no lo sé", "no lo sé aún", "prefiero no decirlo"…) **nunca** sobrescribe un campo ya guardado (intereses, presupuesto, preferencia, preocupación, notas, fortalezas); solo una respuesta con contenido lo reemplaza o lo amplía.
 Se aplica en dos lugares: `guardar_perfil` (ignora el campo vacío y avisa `ignorados_por_vacios`) y la API (`fusionarSinBorrar` sobre lo que devuelve el modelo, aunque no pase por la herramienta).

@@ -48,7 +48,7 @@ describe('flujo completo del navegador contra el servidor', () => {
     expect(n.e.paso).toBe('chat');
     expect(n.e.mensajes).toHaveLength(1);
     for (const respuesta of ['programar y tecnología', 'Matemática AD', 'lógica', 'Hasta S/ 800', 'Programa técnico', 'El costo']) {
-      expect(n.e.paso).toBe('chat');
+      if (n.e.paso !== 'chat') break; // con 2 intereses del catálogo y presupuesto la entrevista termina sola
       await n.c.enviar(respuesta);
     }
     expect(n.e.paso).toBe('confirmar');

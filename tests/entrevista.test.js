@@ -76,7 +76,7 @@ function modeloQuePregunta(tema) {
 }
 
 describe('la API garantiza máximo 2 preguntas de seguimiento', () => {
-  /** Simula la conversación como el navegador: guarda lo mostrado (con su tema) y responde "no lo sé aún". */
+  /** Simula la conversación como el navegador: guarda lo mostrado (con su tema) y responde con algo que tiene contenido (con "no lo sé" la entrevista termina antes: ver BLOQUE 2). */
   async function conversar(modelo, turnos = 8) {
     const api = crearApi({ catalogo, ejemplos, modelo, log: () => {} });
     const mensajes = [];
@@ -85,7 +85,7 @@ describe('la API garantiza máximo 2 preguntas de seguimiento', () => {
     mensajes.push(asi(r.cuerpo.texto, r.cuerpo.tema));
     mostradas.push(r.cuerpo);
     for (let i = 0; i < turnos && r.cuerpo.tipo === 'pregunta'; i++) {
-      mensajes.push(est('no lo sé aún'));
+      mensajes.push(est('a veces dibujo'));
       r = await api.chat({ mensajes: mensajes.slice(-20), perfil: r.cuerpo.perfil });
       if (r.cuerpo.tipo === 'pregunta') {
         mensajes.push(asi(r.cuerpo.texto, r.cuerpo.tema));
@@ -189,7 +189,7 @@ describe('el agente declara el tema con una herramienta', () => {
     let perfil = { ...perfilVacio(), intereses: ['dibujar'] };
     const mostradas = [];
     for (let i = 0; i < 4; i++) {
-      mensajes.push(est('no lo sé aún'));
+      mensajes.push(est('sigo pensando'));
       const r = await api.chat({ mensajes, perfil });
       if (r.cuerpo.tipo !== 'pregunta') {
         mostradas.push(r.cuerpo.tipo);
@@ -200,5 +200,128 @@ describe('el agente declara el tema con una herramienta', () => {
       perfil = r.cuerpo.perfil;
     }
     expect(mostradas).toEqual(['seguimiento', 'seguimiento', 'confirmar']);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// BLOQUE 2: parar de preguntar a tiempo
+// ---------------------------------------------------------------------------------------------------------------
+import { contarVacias, motivoParaConfirmar, perfilSuficiente } from '../backend/dominio/entrevista.js';
+
+describe('perfilSuficiente: al menos 2 intereses del catálogo y un presupuesto', () => {
+  const base = perfilVacio();
+  it('sí con 2 etiquetas y presupuesto (también presupuesto 0)', () => {
+    expect(perfilSuficiente({ ...base, intereses: ['dibujar', 'diseño'], presupuesto: 600 })).toBe(true);
+    expect(perfilSuficiente({ ...base, intereses: ['dibujar', 'diseño', 'redes sociales'], presupuesto: 0 })).toBe(true);
+  });
+  it.each([
+    ['solo 1 etiqueta', { intereses: ['dibujar'], presupuesto: 600 }],
+    ['sin presupuesto', { intereses: ['dibujar', 'diseño'], presupuesto: null }],
+    ['los intereses libres no cuentan (no son etiquetas del catálogo)', { intereses: [], interesesLibres: ['música', 'videos', 'varias cosas'], presupuesto: 1000 }],
+    ['vacío', {}],
+  ])('no: %s', (_n, p) => {
+    expect(perfilSuficiente({ ...base, ...p })).toBe(false);
+  });
+});
+
+describe('contarVacias: respuestas "no lo sé" del estudiante', () => {
+  it('cuenta solo mensajes del estudiante que son vacíos', () => {
+    expect(contarVacias([asi('a'), est('no lo sé aún'), asi('b'), est('dibujar'), asi('c'), est('—')])).toBe(2);
+    expect(contarVacias([asi('no sé', 'cursos'), est('hola')])).toBe(0);
+  });
+});
+
+describe('motivoParaConfirmar: cuándo se deja de preguntar', () => {
+  const suficiente = { ...perfilVacio(), intereses: ['dibujar', 'diseño'], presupuesto: 600 };
+  const incompleto = { ...perfilVacio(), intereses: ['dibujar'] };
+  it('perfil suficiente → confirmar, sin ninguna pregunta de seguimiento ni de otro tipo', () => {
+    expect(motivoParaConfirmar({ mensajes: [asi('hola', 'intereses'), est('x')], perfil: suficiente, seriaSeguimiento: true })).toBe('perfil_suficiente');
+    expect(motivoParaConfirmar({ mensajes: [asi('hola', 'intereses'), est('x')], perfil: suficiente, seriaSeguimiento: false })).toBe('perfil_suficiente');
+  });
+  it('dos respuestas "no lo sé" → confirmar', () => {
+    const m = [asi('a', 'intereses'), est('no lo sé aún'), asi('b', 'cursos'), est('no lo sé')];
+    expect(motivoParaConfirmar({ mensajes: m, perfil: incompleto, seriaSeguimiento: false })).toBe('sin_respuestas');
+  });
+  it('tras UNA respuesta "no lo sé" puede venir UNA pregunta más si es de un tema nuevo; si sería de seguimiento, no', () => {
+    const m = [asi('a', 'intereses'), est('x'), asi('b', 'cursos'), est('no lo sé aún')];
+    expect(motivoParaConfirmar({ mensajes: m, perfil: incompleto, seriaSeguimiento: false })).toBe(null);
+    expect(motivoParaConfirmar({ mensajes: m, perfil: incompleto, seriaSeguimiento: true })).toBe('tras_no_se');
+  });
+  it('una respuesta "no lo sé" que NO es la última no impide un seguimiento (el estudiante ya volvió a responder)', () => {
+    const m = [asi('a', 'intereses'), est('no lo sé'), asi('b', 'cursos'), est('dibujar')];
+    expect(motivoParaConfirmar({ mensajes: m, perfil: incompleto, seriaSeguimiento: true })).toBe(null);
+  });
+  it('sin motivos → null (se puede preguntar)', () => {
+    expect(motivoParaConfirmar({ mensajes: [asi('a', 'intereses'), est('dibujar')], perfil: incompleto, seriaSeguimiento: false })).toBe(null);
+  });
+});
+
+describe('la API deja de preguntar a tiempo', () => {
+  const crear = (respuesta, lineas = []) => ({
+    api: crearApi({ catalogo, ejemplos, modelo: { modo: 'bedrock', conversar: async () => respuesta }, log: (x) => lineas.push(x) }),
+    lineas,
+  });
+  const suficiente = { ...perfilVacio(), intereses: ['dibujar', 'diseño'], presupuesto: 600 };
+
+  it('con 2 intereses del catálogo y presupuesto: "Esto entendí" directo, aunque el modelo quiera preguntar (incluso un tema nuevo)', async () => {
+    for (const tema of ['cursos', 'seguimiento', undefined]) {
+      const { api, lineas } = crear({ accion: 'pregunta', texto: '¿Y los cursos?', ...(tema ? { tema } : {}), perfil: suficiente });
+      const r = await api.chat({ mensajes: [asi('Hola', 'intereses'), est('me interesa dibujar y diseño, hasta S/ 600')], perfil: perfilVacio() });
+      expect(r.cuerpo.tipo, String(tema)).toBe('confirmar');
+      expect(lineas).toContainEqual({ evento: 'entrevista_fin', motivo: 'perfil_suficiente' });
+    }
+  });
+
+  it('el perfil suficiente se completa DENTRO de la conversación (aunque el cliente mande un perfil vacío)', async () => {
+    const { api } = crear({ accion: 'pregunta', texto: '¿Y?', tema: 'cursos', perfil: suficiente });
+    const r = await api.chat({ mensajes: [asi('Hola', 'intereses'), est('x')], perfil: perfilVacio() });
+    expect(r.cuerpo.perfil).toMatchObject({ intereses: ['dibujar', 'diseño'], presupuesto: 600 });
+  });
+
+  it('tras DOS "no lo sé aún" confirma, y no hace una pregunta más', async () => {
+    const parcial = { ...perfilVacio(), intereses: ['dibujar'] };
+    const { api, lineas } = crear({ accion: 'pregunta', texto: '¿Y?', tema: 'fortalezas', perfil: parcial });
+    const m = [asi('a', 'intereses'), est('no lo sé aún'), asi('b', 'cursos'), est('no lo sé aún')];
+    const r = await api.chat({ mensajes: m, perfil: parcial });
+    expect(r.cuerpo.tipo).toBe('confirmar');
+    expect(lineas).toContainEqual({ evento: 'entrevista_fin', motivo: 'sin_respuestas' });
+  });
+
+  it('tras UNA "no lo sé aún": una pregunta de un tema NUEVO sí; una de seguimiento no', async () => {
+    const parcial = { ...perfilVacio(), intereses: ['dibujar'] };
+    const m = [asi('a', 'intereses'), est('dibujar'), asi('b', 'cursos'), est('no lo sé aún')];
+    const nueva = crear({ accion: 'pregunta', texto: '¿Qué se te da bien?', tema: 'fortalezas', perfil: parcial });
+    expect((await nueva.api.chat({ mensajes: m, perfil: parcial })).cuerpo).toMatchObject({ tipo: 'pregunta', tema: 'fortalezas' });
+    for (const tema of ['seguimiento', 'cursos', 'intereses']) {
+      const seg = crear({ accion: 'pregunta', texto: '¿Seguro?', tema, perfil: parcial });
+      expect((await seg.api.chat({ mensajes: m, perfil: parcial })).cuerpo.tipo, tema).toBe('confirmar');
+    }
+  });
+
+  it('una conversación completa de "no lo sé aún": el modelo siempre quiere seguir y la entrevista termina sola', async () => {
+    const temas = ['cursos', 'fortalezas', 'presupuesto', 'preferencia', 'preocupacion'];
+    let i = 0;
+    const modelo = { modo: 'bedrock', conversar: async ({ perfil }) => ({ accion: 'pregunta', texto: `P${i}`, tema: temas[i++ % temas.length], perfil }) };
+    const api = crearApi({ catalogo, ejemplos, modelo, log: () => {} });
+    const mensajes = [asi('Hola', 'intereses'), est('me interesa dibujar')];
+    let perfil = { ...perfilVacio(), intereses: ['dibujar'] };
+    const mostradas = [];
+    for (let turno = 0; turno < 10; turno++) {
+      const r = await api.chat({ mensajes: mensajes.slice(-20), perfil });
+      if (r.cuerpo.tipo !== 'pregunta') {
+        mostradas.push(r.cuerpo.tipo);
+        break;
+      }
+      mostradas.push(r.cuerpo.tema);
+      mensajes.push(asi(r.cuerpo.texto, r.cuerpo.tema), est('no lo sé aún'));
+      perfil = r.cuerpo.perfil;
+    }
+    expect(mostradas).toEqual(['cursos', 'fortalezas', 'confirmar']); // 1.ª pregunta, "no sé", 2.ª pregunta, "no sé" → Esto entendí
+  });
+
+  it('los topes absolutos siguen: nunca 3 seguimientos ni más de 7 preguntas', async () => {
+    const { api } = crear({ accion: 'pregunta', texto: '¿?', tema: 'seguimiento', perfil: { ...perfilVacio(), intereses: ['dibujar'] } });
+    const r = await api.chat({ mensajes: [asi('a', 'seguimiento'), est('x'), asi('b', 'seguimiento'), est('y')], perfil: perfilVacio() });
+    expect(r.cuerpo.tipo).toBe('confirmar');
   });
 });

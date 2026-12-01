@@ -55,7 +55,7 @@ describe('GET inicio y salud', () => {
 });
 
 describe('chat: de cero a "Esto entendí"', () => {
-  it('recorre la conversación completa con 4 a 7 preguntas y termina pidiendo confirmación', async () => {
+  it('recorre la conversación y termina pidiendo confirmación en cuanto el perfil basta (2 intereses del catálogo y presupuesto)', async () => {
     const api = crear();
     const e = estudiante(api);
     const primera = await e.empezar();
@@ -64,20 +64,16 @@ describe('chat: de cero a "Esto entendí"', () => {
     await e.decir('Me gustan la tecnología y programar');
     await e.decir('Matemática AD, Inglés A');
     await e.decir('lógica, paciencia');
-    await e.decir('Hasta S/ 800');
-    await e.decir('Programa técnico');
-    const fin = await e.decir('El costo');
+    const fin = await e.decir('Hasta S/ 800'); // ya hay 2 intereses del catálogo y un presupuesto: no se pregunta nada más
 
     expect(fin.cuerpo.tipo).toBe('confirmar');
-    expect(e.estado.preguntas).toBeGreaterThanOrEqual(4);
+    expect(e.estado.preguntas).toBeGreaterThanOrEqual(3);
     expect(e.estado.preguntas).toBeLessThanOrEqual(7);
     expect(fin.cuerpo.perfil).toMatchObject({
       intereses: ['tecnología', 'programar'],
       notas: { Matemática: 'AD', Inglés: 'A' },
       fortalezas: ['lógica', 'paciencia'],
       presupuesto: 800,
-      preferencia: 'Programa técnico',
-      preocupacion: 'El costo',
       confirmado: false, // la confirmación la da el estudiante, nunca el modelo
     });
   });

@@ -2,7 +2,7 @@
 // No saben nada de HTTP, así pueden moverse a Lambda sin cambios (ARQUITECTURA).
 import { seleccionarRutas } from '../dominio/coincidencias.js';
 import { GLOSARIO, terminosPublicables } from '../dominio/glosario.js';
-import { MAX_SEGUIMIENTOS, TEXTO_CONFIRMAR, contarSeguimientos, esTemaValido, seriaSeguimiento } from '../dominio/entrevista.js';
+import { MAX_SEGUIMIENTOS, TEXTO_CONFIRMAR, contarSeguimientos, esTemaValido, motivoParaConfirmar, seriaSeguimiento } from '../dominio/entrevista.js';
 import { fusionarSinBorrar } from '../dominio/fusion.js';
 import { hayTextoNoMostrableEnPerfil, motivoDeTextoNoMostrable } from '../dominio/textoVisible.js';
 import { hayRiesgoEnMensajes, hayRiesgoEnPerfil } from '../dominio/riesgo.js';
@@ -153,6 +153,16 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         log({ evento: 'texto_descartado', donde: 'chat', motivo: motivoTexto });
         if (hayEvidenciaMinima(perfilNuevo)) return confirmar();
         return sinCupo ? forzarConfirmar() : preguntaDeRespaldo();
+      }
+
+      // CUÁNDO PARAR DE PREGUNTAR (lo decide el código): perfil suficiente, dos "no lo sé", o un seguimiento justo después de un "no lo sé".
+      if (salida.accion === 'pregunta') {
+        const temaPropuesto = esTemaValido(salida.tema) ? salida.tema : 'seguimiento';
+        const motivoFin = motivoParaConfirmar({ mensajes: mensajes.valor, perfil: perfilNuevo, seriaSeguimiento: seriaSeguimiento(temaPropuesto, vistos) });
+        if (motivoFin) {
+          log({ evento: 'entrevista_fin', motivo: motivoFin });
+          return confirmar();
+        }
       }
 
       // La puerta "Esto entendí" solo se abre si hay evidencia mínima (regla del código, no del modelo).
