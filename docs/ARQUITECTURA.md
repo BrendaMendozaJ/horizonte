@@ -98,7 +98,7 @@ Lo que no necesita juicio (datos, filtros, presupuesto, validación) es código.
   (700 al conversar, 2000 al presentar rutas).
 - No depender de tool choice forzado ni de salidas estructuradas: **validar** y reintentar **una** vez
   indicando el error. Si vuelve a fallar, error honesto.
-- El saludo inicial es **texto fijo del código** (`SALUDO_INICIAL`): `/api/chat` con mensajes vacíos no llama al modelo y la pantalla lo rotula "Saludo fijo de Horizonte (no es de la IA)".
+- El saludo inicial es **texto fijo del código** (`SALUDO_INICIAL`): `/api/chat` con mensajes vacíos no llama al modelo y la pantalla lo rotula "Pregunta fija de Horizonte (no es de la IA)" (igual que todas las preguntas del banco).
   Cuenta como la primera pregunta.
 - **Máximo 2 preguntas de seguimiento, garantizado por el código** (`dominio/entrevista.js` + `/api/chat`): una pregunta cuenta como seguimiento si el modelo la declara así,
   si repite un tema ya preguntado o si no declara tema. Con 2 ya mostradas, la 3.ª **no se muestra**: se pasa a "Esto entendí" (aunque aún no haya intereses: ahí se agregan
@@ -166,6 +166,15 @@ esqueleto genérico del primer prompt (`frase_modelo`). El servidor registra por
 Ver `docs/PRUEBAS.md`. Usa `crearApi` y `crearModelo` tal cual; mide llamadas y tokens con los mismos eventos del servidor (`modelo`, `porque_origen`); suma el costo con una tarifa
 **configurable y no confirmada**; se detiene ante un error de acceso (el agente ahora guarda en las métricas el **nombre** del error del proveedor, solo si está en una lista conocida:
 `errorProveedor`, nunca el mensaje) o si pasa el tope. Los resultados se guardan en `eval/salidas/` (ignorada por git), sin variables de entorno ni claves.
+
+## Banco fijo de preguntas (`dominio/banco.js`): el modelo elige el TEMA, el código pone el texto
+- **Qué hace el modelo:** guarda el perfil (`guardar_perfil`) y termina su turno con `tema_de_la_pregunta` (uno de 6 temas: intereses, cursos, fortalezas, presupuesto, preferencia, preocupacion) o con `pedir_confirmacion`. **No escribe preguntas ni botones**; si escribe texto, se ignora (ni se valida ni se reintenta).
+- **Qué hace el código** (`elegirPregunta`): toma el tema propuesto (o sigue `ORDEN_DE_TEMAS`: primero lo que falta para que el perfil baste), salta los temas que el perfil ya cubre, y saca el texto del banco: la **primera variante que aún no se mostró**.
+  El saludo cuenta SIEMPRE como ya mostrado: **nunca se repite una pregunta ni el saludo**. Si no queda ninguna, "Esto entendí".
+- **Seguimiento = otra variante de un tema ya preguntado** (hoy solo "intereses" tiene 3 variantes: saludo + 2). Por construcción caben a lo sumo 2; además el tope de 2 se aplica en el código y ninguno viene justo después de un "no lo sé".
+- **Texto y botones:** del banco, marcados `origen: 'fijo'` (la pantalla y el informe de la evaluación dicen "Pregunta fija de Horizonte (no es de la IA)" / "pregunta · texto fijo"). Sin preguntas cerradas que sugieran una opción, salvo la de tipo de estudio, que ofrece solo
+  "carrera universitaria" y "programa técnico" (y "todavía no lo sabes"); sin instituciones ni tipos que no estén en el catálogo.
+- ⚠️ **Los textos del banco son un BORRADOR escrito por Claude, PENDIENTE de revisión por una persona del equipo** (no están marcados como revisados).
 
 ## Cuándo se deja de preguntar (`dominio/entrevista.js`, `/api/chat`): lo decide el código
 Antes de mostrar una pregunta, la API comprueba (en este orden) y, si algo se cumple, pasa a "Esto entendí" y registra `{evento:'entrevista_fin', motivo}`:

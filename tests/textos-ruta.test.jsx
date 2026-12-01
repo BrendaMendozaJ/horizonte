@@ -311,10 +311,11 @@ describe('saludo inicial fijo', () => {
     expect(cliente.solicitudes).toHaveLength(0);
   });
 
-  it('desde el segundo mensaje sí se usa el modelo', async () => {
+  it('desde el segundo mensaje sí se usa el modelo (para guardar el perfil), pero la pregunta sigue siendo del banco fijo', async () => {
     const { r, modelo } = await llamarChat([{ rol: 'asistente', texto: SALUDO_INICIAL }, { rol: 'estudiante', texto: 'dibujar' }]);
     expect(modelo.llamadas.conversar).toBe(1);
-    expect(r.cuerpo.origen).toBeUndefined();
+    expect(r.cuerpo.origen).toBe('fijo');
+    expect(r.cuerpo.texto).not.toBe('¿Y los cursos?'); // lo que "escribió" el modelo no se muestra
   });
 
   it('el saludo cuenta como la primera pregunta del tope de 7', async () => {
@@ -330,7 +331,7 @@ describe('saludo inicial fijo', () => {
     expect(mensajesParaEnviar(e)).toEqual([{ rol: 'asistente', texto: SALUDO_INICIAL }, { rol: 'estudiante', texto: 'dibujar' }]);
     for (const modo of ['bedrock', 'simulado']) {
       const h = renderToStaticMarkup(<Chat modo={modo} mensajes={e.mensajes} sugerencias={[]} ocupado={false} error={null} aviso={null} desdeConfirmacion={false} onEnviar={nada} onReintentar={nada} onReiniciar={nada} />);
-      expect(h).toContain('Saludo fijo de Horizonte (no es de la IA)');
+      expect(h).toContain('Pregunta fija de Horizonte (no es de la IA)');
       expect(h).not.toContain('Interpretación de la IA');
       expect(h).not.toContain('Texto de prueba (sin IA)'); // el único mensaje del asistente es el fijo
     }

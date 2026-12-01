@@ -90,7 +90,8 @@ describe('modelo simulado: conversar', () => {
 
   it('no repite tu texto como si fuera una recomendación: no decide', async () => {
     const r = await modelo.conversar({ mensajes: [dice('Quiero estudiar Astronomía')], perfil: perfilVacio() });
-    expect(r.texto).not.toMatch(/astronom/i);
+    expect(JSON.stringify(r)).not.toMatch(/astronom/i); // ni siquiera propone el tema: solo devuelve un tema del banco y el perfil
+    expect(r.texto).toBeUndefined();
   });
 });
 

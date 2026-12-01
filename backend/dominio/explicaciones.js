@@ -119,9 +119,7 @@ export function plantillaPorqueHoja({ candidata }) {
   return 'Todavía se sabe poco de lo que me interesa. Es una idea para explorar.';
 }
 
-/** Saludo inicial: texto FIJO del código (no llama al modelo y no se presenta como texto de la IA). */
-export const SALUDO_INICIAL =
-  '¡Hola! Soy Horizonte. Te voy a hacer unas preguntas para conocerte. Para empezar: ¿qué actividades disfrutas o harías aunque nadie te las pida?';
+export { SALUDO_INICIAL } from './banco.js'; // el saludo inicial es la 1.ª pregunta del banco fijo (ver banco.js)
 
 /**
  * Siguiente paso de UNA ruta. Distinto por ruta porque usa solo campos del catálogo (el nombre y los requisitos): nada inventado,

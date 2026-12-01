@@ -3,7 +3,7 @@
 import { PLAZO_TOTAL_MS, ejecutarBucle } from './bucle.js';
 import { crearHerramientas } from './herramientas.js';
 import { contarSeguimientos } from '../dominio/entrevista.js';
-import { MAX_PREGUNTAS, TEXTO_CONFIRMAR, contextoConversar, contextoRutas, promptConversar, promptRutas } from './prompt.js';
+import { TEXTO_CONFIRMAR, contextoConversar, contextoRutas, promptConversar, promptRutas } from './prompt.js';
 
 const MAX_TOKENS_CONVERSAR = 700;
 const MAX_TOKENS_RUTAS = 2000;
@@ -31,6 +31,10 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
   return {
     modo: 'bedrock',
 
+    /**
+     * El modelo guarda el perfil y propone un TEMA (o pide confirmar). NO escribe preguntas: si escribe texto, se ignora; la pregunta la saca la API del banco fijo.
+     * @returns { accion: 'pregunta', tema?, perfil } | { accion: 'confirmar', texto, perfil } | { accion: 'riesgo' }
+     */
     async conversar({ mensajes, perfil }) {
       const herramientas = crearHerramientas({ catalogo, perfil, fase: 'conversar' });
       const mensajesConverse = aMensajesConverse(mensajes);
@@ -46,6 +50,7 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
         maxTokens: MAX_TOKENS_CONVERSAR,
         temperature: TEMPERATURA,
         aceptaTexto: true,
+        ignorarTexto: true,
         registrar,
         plazoMs,
         ahora,
@@ -53,16 +58,8 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
       // Señal de riesgo: solo eso. Se descarta lo que el modelo haya escrito o guardado en esta llamada.
       if (r.fin?.tipo === 'riesgo') return { accion: 'riesgo' };
       const nuevo = herramientas.perfilActual();
-      // Texto inválido dos veces: se devuelve sin texto. La API decide (pregunta de respaldo o "Esto entendí").
-      if (r.descartado) return { accion: 'invalida', perfil: nuevo, motivo: r.descartado };
       if (r.fin?.tipo === 'confirmar') return { accion: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: nuevo };
-      // Tope en el código (no solo en el prompt): con 7 preguntas hechas no se hace otra, se pasa a "Esto entendí".
-      // El estudiante puede corregir todo en esa pantalla. Sin ningún interés no se fuerza: la API pedirá más.
-      if (preguntasHechas >= MAX_PREGUNTAS && nuevo.intereses.length + nuevo.interesesLibres.length > 0) {
-        return { accion: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: nuevo };
-      }
-      const tema = herramientas.temaDeclarado();
-      return { accion: 'pregunta', texto: r.texto, sugerencias: herramientas.sugerencias(), perfil: nuevo, ...(tema ? { tema } : {}) };
+      return { accion: 'pregunta', perfil: nuevo, ...(r.fin?.tema ? { tema: r.fin.tema } : {}) };
     },
 
     async presentarRutas({ perfil, candidatas }) {

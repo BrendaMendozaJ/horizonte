@@ -6,7 +6,7 @@ import { crearHerramientas } from '../backend/agente/herramientas.js';
 import { promptConversar } from '../backend/agente/prompt.js';
 import { crearApi } from '../backend/api/manejadores.js';
 import { MAX_SEGUIMIENTOS, TEMAS, contarSeguimientos } from '../backend/dominio/entrevista.js';
-import { SALUDO_INICIAL } from '../backend/dominio/explicaciones.js';
+import { BANCO, SALUDO_INICIAL, TEMAS_PREGUNTA, TEXTOS_DEL_BANCO } from '../backend/dominio/banco.js';
 import { perfilVacio, validarMensajes } from '../backend/dominio/validacion.js';
 import { crearModeloSimulado } from '../backend/modelo/simulado.js';
 import { estadoInicial, mensajesParaEnviar, reducir } from '../src/flujo.js';
@@ -60,24 +60,24 @@ describe('el tema viaja con el mensaje del asistente y no con el del estudiante'
   });
 });
 
-/** Modelo falso que siempre pregunta con el tema que se le diga (o sin tema). */
-function modeloQuePregunta(tema) {
+/** Modelo falso que siempre propone el mismo tema (o ninguno) y guarda un solo interés. */
+function modeloQuePropone(tema, perfilDelModelo = { ...perfilVacio(), intereses: ['dibujar'] }) {
   let llamadas = 0;
   return {
     modo: 'bedrock',
     get llamadas() {
       return llamadas;
     },
-    conversar: async () => {
+    conversar: async ({ perfil }) => {
       llamadas++;
-      return { accion: 'pregunta', texto: `Pregunta ${llamadas}`, ...(tema ? { tema } : {}), perfil: { ...perfilVacio(), intereses: ['dibujar'] } };
+      return { accion: 'pregunta', texto: `TEXTO-DEL-MODELO-${llamadas}`, ...(tema ? { tema } : {}), perfil: { ...perfil, ...perfilDelModelo } };
     },
   };
 }
 
-describe('la API garantiza máximo 2 preguntas de seguimiento', () => {
+describe('la API garantiza máximo 2 preguntas de seguimiento (el texto sale del banco fijo)', () => {
   /** Simula la conversación como el navegador: guarda lo mostrado (con su tema) y responde con algo que tiene contenido (con "no lo sé" la entrevista termina antes: ver BLOQUE 2). */
-  async function conversar(modelo, turnos = 8) {
+  async function conversar(modelo, turnos = 12) {
     const api = crearApi({ catalogo, ejemplos, modelo, log: () => {} });
     const mensajes = [];
     const mostradas = [];
@@ -95,111 +95,123 @@ describe('la API garantiza máximo 2 preguntas de seguimiento', () => {
     return { final: r.cuerpo, mensajes, mostradas };
   }
 
-  it('si el modelo declara "seguimiento" siempre, la 3.ª pregunta de seguimiento NO se muestra: se pasa a "Esto entendí"', async () => {
-    const modelo = modeloQuePregunta('seguimiento');
-    const { final, mensajes } = await conversar(modelo);
-    expect(final.tipo).toBe('confirmar');
-    expect(contarSeguimientos(mensajes).seguimientos).toBe(2);
-    expect(modelo.llamadas).toBe(3); // 2 preguntas mostradas + la que se descartó
-  });
-
-  it('si repite el mismo tema, también cuenta (aunque lo declare como tema normal)', async () => {
-    const { final, mensajes } = await conversar(modeloQuePregunta('cursos'));
-    // 1.ª vez "cursos" es base; las siguientes repiten → seguimiento
+  it.each([['intereses'], ['seguimiento'], [undefined], ['chismes']])('si el modelo propone siempre «%s»: nunca más de 2 seguimientos, nunca un texto repetido y termina en "Esto entendí"', async (tema) => {
+    const modelo = modeloQuePropone(tema);
+    const { final, mensajes, mostradas } = await conversar(modelo);
     expect(final.tipo).toBe('confirmar');
     expect(contarSeguimientos(mensajes).seguimientos).toBeLessThanOrEqual(2);
+    const textos = mostradas.map((m) => m.texto);
+    expect(new Set(textos).size).toBe(textos.length); // ninguna pregunta se repite
+    expect(textos.slice(1)).not.toContain(SALUDO_INICIAL); // y el saludo no vuelve
+    expect(textos.every((t) => TEXTOS_DEL_BANCO.includes(t))).toBe(true); // todas del banco
+    expect(JSON.stringify(mostradas)).not.toContain('TEXTO-DEL-MODELO'); // nada de lo que escribió el modelo
+    expect(textos.length).toBeLessThanOrEqual(7);
   });
 
-  it('si NO declara tema (un modelo que se olvida), cada pregunta cuenta como seguimiento', async () => {
-    const { final, mensajes } = await conversar(modeloQuePregunta(undefined));
-    expect(final.tipo).toBe('confirmar');
-    expect(contarSeguimientos(mensajes).seguimientos).toBeLessThanOrEqual(2);
+  it('la 3.ª pregunta de seguimiento no existe: con el cupo agotado, la pregunta que sale es de un tema NUEVO (o se pasa a "Esto entendí")', async () => {
+    const api = crearApi({ catalogo, ejemplos, modelo: modeloQuePropone('intereses'), log: () => {} });
+    const historial = [asi(SALUDO_INICIAL, 'intereses'), est('x'), asi(BANCO.intereses.variantes[1], 'intereses'), est('y'), asi(BANCO.intereses.variantes[2], 'intereses'), est('z')];
+    expect(contarSeguimientos(historial).seguimientos).toBe(2);
+    const r = await api.chat({ mensajes: historial, perfil: { ...perfilVacio(), intereses: ['dibujar'] } });
+    expect(r.cuerpo.tipo).toBe('pregunta');
+    expect(r.cuerpo.tema).not.toBe('intereses'); // ya no hay variantes de "intereses" ni cupo para seguimientos
+    expect(contarSeguimientos([...historial, asi(r.cuerpo.texto, r.cuerpo.tema)]).seguimientos).toBe(2);
+  });
+
+  it('un cliente que borra los temas del historial no consigue más seguimientos: lo sin tema cuenta como seguimiento', async () => {
+    const api = crearApi({ catalogo, ejemplos, modelo: modeloQuePropone('intereses'), log: () => {} });
+    const sinTemas = [asi('uno'), est('a'), asi('dos'), est('b')]; // 2 asistentes sin tema = 2 seguimientos
+    const r = await api.chat({ mensajes: sinTemas, perfil: { ...perfilVacio(), intereses: ['dibujar'] } });
+    expect(r.cuerpo.tema).not.toBe('intereses');
   });
 
   it('la 4.ª petición con modelo (caso del P03 real) no puede producir 3 seguimientos', async () => {
-    const modelo = modeloQuePregunta('seguimiento');
-    const { mostradas } = await conversar(modelo, 4);
-    const seguimientos = mostradas.filter((m) => m.tema === 'seguimiento').length;
-    expect(seguimientos).toBeLessThanOrEqual(2);
+    const { mostradas, mensajes } = await conversar(modeloQuePropone('seguimiento'), 4);
+    expect(contarSeguimientos([...mensajes]).seguimientos).toBeLessThanOrEqual(2);
+    expect(mostradas.length).toBeLessThanOrEqual(5);
   });
 
   it('el tope también se cumple SIN ningún interés: se muestra "Esto entendí" y el estudiante agrega uno ahí', async () => {
-    const sinInteres = { modo: 'bedrock', conversar: async () => ({ accion: 'pregunta', texto: '¿Y?', tema: 'seguimiento', perfil: perfilVacio() }) };
-    const { final } = await conversar(sinInteres);
+    const { final, mensajes } = await conversar(modeloQuePropone('intereses', perfilVacio()));
     expect(final.tipo).toBe('confirmar');
     expect(final.perfil.intereses).toEqual([]);
+    expect(contarSeguimientos(mensajes).seguimientos).toBeLessThanOrEqual(2);
   });
 
-  it('con temas distintos (el caso normal) no se corta antes de tiempo', async () => {
+  it('con temas distintos (el caso normal) se recorren los temas del banco, sin cortar antes de tiempo', async () => {
     const orden = ['cursos', 'fortalezas', 'presupuesto', 'preferencia', 'preocupacion'];
     let i = 0;
-    const modelo = { modo: 'bedrock', conversar: async () => ({ accion: 'pregunta', texto: `P${i}`, tema: orden[i++ % orden.length], perfil: { ...perfilVacio(), intereses: ['dibujar'] } }) };
+    const modelo = { modo: 'bedrock', conversar: async ({ perfil }) => ({ accion: 'pregunta', tema: orden[i++ % orden.length], perfil: { ...perfil, intereses: ['dibujar'] } }) };
     const { mostradas } = await conversar(modelo, 5);
     expect(mostradas.map((m) => m.tema)).toEqual(['intereses', 'cursos', 'fortalezas', 'presupuesto', 'preferencia', 'preocupacion']);
-  });
-
-  it('un cliente que borra los temas del historial solo consigue que se corte antes', async () => {
-    const api = crearApi({ catalogo, ejemplos, modelo: modeloQuePregunta('seguimiento'), log: () => {} });
-    const sinTemas = [asi('uno'), est('a'), asi('dos'), est('b')]; // 2 asistentes sin tema = 2 seguimientos; la 3.ª no se muestra
-    const r = await api.chat({ mensajes: sinTemas, perfil: perfilVacio() });
-    expect(r.cuerpo.tipo).toBe('confirmar');
+    expect(mostradas.map((m) => m.origen)).toEqual(Array(6).fill('fijo'));
   });
 
   it('lo mostrado lleva su tema; el texto de "Esto entendí" no lo lleva', async () => {
-    const { mostradas, final } = await conversar(modeloQuePregunta('seguimiento'));
+    const { mostradas, final } = await conversar(modeloQuePropone('intereses'));
     expect(mostradas.every((m) => TEMAS.includes(m.tema))).toBe(true);
     expect(final.tema).toBeUndefined();
   });
 });
 
-describe('el agente declara el tema con una herramienta', () => {
+describe('el agente propone el tema con una herramienta que termina su turno', () => {
   const h = () => crearHerramientas({ catalogo, perfil: perfilVacio(), fase: 'conversar' });
-  it('existe al conversar, acepta solo los temas conocidos y guarda el último', () => {
+  it('existe al conversar, acepta solo los 6 temas del banco y termina el turno con ese tema', () => {
     const t = h();
     expect(t.toolConfig().tools.map((x) => x.toolSpec.name)).toContain('tema_de_la_pregunta');
-    expect(t.ejecutar('tema_de_la_pregunta', { tema: 'cursos' }).estado).toBe('success');
-    expect(t.temaDeclarado()).toBe('cursos');
-    expect(t.ejecutar('tema_de_la_pregunta', { tema: 'chismes' }).estado).toBe('error');
+    expect(t.toolConfig().tools.find((x) => x.toolSpec.name === 'tema_de_la_pregunta').toolSpec.inputSchema.json.properties.tema.enum).toEqual(TEMAS_PREGUNTA);
+    expect(t.ejecutar('tema_de_la_pregunta', { tema: 'cursos' })).toMatchObject({ estado: 'success', fin: { tipo: 'pregunta', tema: 'cursos' } });
+    for (const malo of ['chismes', 'seguimiento', '', undefined]) expect(t.ejecutar('tema_de_la_pregunta', { tema: malo }).estado, String(malo)).toBe('error');
     expect(t.ejecutar('tema_de_la_pregunta', {}).estado).toBe('error');
-    expect(t.temaDeclarado()).toBe('cursos');
   });
   it('no existe al presentar rutas', () => {
     expect(crearHerramientas({ catalogo, perfil: perfilVacio(), fase: 'rutas', candidatas: [] }).toolConfig().tools.map((x) => x.toolSpec.name)).not.toContain('tema_de_la_pregunta');
   });
-  it('el agente devuelve el tema declarado junto con la pregunta; sin declarar, no devuelve tema', async () => {
-    const con = clienteFalso([usar('tema_de_la_pregunta', { tema: 'cursos' }), decir('¿En qué cursos te va mejor?')]);
+  it('el agente devuelve el tema que propuso; si no propuso ninguno, no devuelve tema; y nunca el texto', async () => {
+    const con = clienteFalso([usar('tema_de_la_pregunta', { tema: 'cursos' })]);
     const r1 = await crearAgente({ converse: con.converse, catalogo }).conversar({ mensajes: [est('dibujar')], perfil: perfilVacio() });
     expect(r1).toMatchObject({ accion: 'pregunta', tema: 'cursos' });
+    expect(r1.texto).toBeUndefined();
     const sin = clienteFalso([decir('¿En qué cursos te va mejor?')]);
     const r2 = await crearAgente({ converse: sin.converse, catalogo }).conversar({ mensajes: [est('dibujar')], perfil: perfilVacio() });
     expect(r2.tema).toBeUndefined();
+    expect(r2.texto).toBeUndefined();
   });
-  it('el prompt pide declarar el tema y avisa que el sistema cuenta los seguimientos', () => {
+  it('si en un turno terminan varias herramientas, manda la más seria: riesgo > confirmar > pregunta', async () => {
+    const dos = (a, b) => ({ output: { message: { role: 'assistant', content: [{ toolUse: { toolUseId: 'a', name: a[0], input: a[1] } }, { toolUse: { toolUseId: 'b', name: b[0], input: b[1] } }] } }, stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 } });
+    const correr = (r) => crearAgente({ converse: clienteFalso([r]).converse, catalogo }).conversar({ mensajes: [est('hola')], perfil: { ...perfilVacio(), intereses: ['dibujar'] } });
+    expect((await correr(dos(['tema_de_la_pregunta', { tema: 'cursos' }], ['pedir_confirmacion', {}]))).accion).toBe('confirmar');
+    expect((await correr(dos(['pedir_confirmacion', {}], ['tema_de_la_pregunta', { tema: 'cursos' }]))).accion).toBe('confirmar');
+    expect((await correr(dos(['tema_de_la_pregunta', { tema: 'cursos' }], ['senalar_riesgo', {}]))).accion).toBe('riesgo');
+  });
+  it('el prompt explica que el modelo NO escribe preguntas y que el sistema cuenta los seguimientos', () => {
     const p = promptConversar({ catalogo });
     expect(p).toContain('tema_de_la_pregunta');
+    expect(p).toMatch(/TÚ NO ESCRIBES PREGUNTAS/);
     expect(p).toMatch(/máximo 2 en TODA la conversación/);
     expect(p).toMatch(/[Ee]l sistema (las |los )?cuenta/);
-    expect(p).toMatch(/seguimiento/);
+    expect(p).toMatch(/NO guardes nada/);
   });
-  it('con agente y cliente Converse falso, 4 turnos que preguntan "seguimiento" no producen 3', async () => {
-    const preguntar = (n) => [usar('tema_de_la_pregunta', { tema: 'seguimiento' }), decir(`Seguimiento ${n}`)];
-    const cliente = clienteFalso([...preguntar(1), ...preguntar(2), ...preguntar(3), ...preguntar(4)]);
+  it('con agente y cliente Converse falso, 4 turnos que piden siempre "intereses" no producen un 3.er seguimiento', async () => {
+    const turno = () => usar('tema_de_la_pregunta', { tema: 'intereses' });
+    const cliente = clienteFalso([turno(), turno(), turno(), turno(), turno(), turno()]);
     const api = crearApi({ catalogo, ejemplos, modelo: crearAgente({ converse: cliente.converse, catalogo }), log: () => {} });
     const mensajes = [asi(SALUDO_INICIAL, 'intereses')];
-    let perfil = { ...perfilVacio(), intereses: ['dibujar'] };
-    const mostradas = [];
-    for (let i = 0; i < 4; i++) {
-      mensajes.push(est('sigo pensando'));
+    const perfil = { ...perfilVacio(), intereses: ['dibujar'] };
+    const temas = [];
+    for (let i = 0; i < 5; i++) {
+      mensajes.push(est('a veces dibujo'));
       const r = await api.chat({ mensajes, perfil });
       if (r.cuerpo.tipo !== 'pregunta') {
-        mostradas.push(r.cuerpo.tipo);
+        temas.push(r.cuerpo.tipo);
         break;
       }
-      mostradas.push(r.cuerpo.tema);
+      temas.push(r.cuerpo.tema);
       mensajes.push(asi(r.cuerpo.texto, r.cuerpo.tema));
-      perfil = r.cuerpo.perfil;
     }
-    expect(mostradas).toEqual(['seguimiento', 'seguimiento', 'confirmar']);
+    expect(temas.slice(0, 2)).toEqual(['intereses', 'intereses']); // las 2 variantes que quedan del banco: los 2 únicos seguimientos posibles
+    expect(temas[2]).not.toBe('intereses');
+    expect(contarSeguimientos(mensajes).seguimientos).toBeLessThanOrEqual(2);
   });
 });
 
@@ -287,14 +299,15 @@ describe('la API deja de preguntar a tiempo', () => {
     expect(lineas).toContainEqual({ evento: 'entrevista_fin', motivo: 'sin_respuestas' });
   });
 
-  it('tras UNA "no lo sé aún": una pregunta de un tema NUEVO sí; una de seguimiento no', async () => {
+  it('tras UNA "no lo sé aún": solo cabe una pregunta de un tema NUEVO; nunca un seguimiento (aunque el modelo lo pida)', async () => {
     const parcial = { ...perfilVacio(), intereses: ['dibujar'] };
-    const m = [asi('a', 'intereses'), est('dibujar'), asi('b', 'cursos'), est('no lo sé aún')];
-    const nueva = crear({ accion: 'pregunta', texto: '¿Qué se te da bien?', tema: 'fortalezas', perfil: parcial });
-    expect((await nueva.api.chat({ mensajes: m, perfil: parcial })).cuerpo).toMatchObject({ tipo: 'pregunta', tema: 'fortalezas' });
-    for (const tema of ['seguimiento', 'cursos', 'intereses']) {
-      const seg = crear({ accion: 'pregunta', texto: '¿Seguro?', tema, perfil: parcial });
-      expect((await seg.api.chat({ mensajes: m, perfil: parcial })).cuerpo.tipo, tema).toBe('confirmar');
+    const m = [asi(SALUDO_INICIAL, 'intereses'), est('dibujar'), asi(BANCO.cursos.variantes[0], 'cursos'), est('no lo sé aún')];
+    for (const tema of ['fortalezas', 'cursos', 'intereses', 'seguimiento', undefined]) {
+      const { api } = crear({ accion: 'pregunta', ...(tema ? { tema } : {}), perfil: parcial });
+      const r = (await api.chat({ mensajes: m, perfil: parcial })).cuerpo;
+      expect(r.tipo, String(tema)).toBe('pregunta');
+      expect(['cursos', 'intereses'], String(tema)).not.toContain(r.tema); // esos ya se preguntaron: serían seguimientos
+      expect(contarSeguimientos([...m, asi(r.texto, r.tema)]).seguimientos, String(tema)).toBe(0);
     }
   });
 
@@ -319,9 +332,13 @@ describe('la API deja de preguntar a tiempo', () => {
     expect(mostradas).toEqual(['cursos', 'fortalezas', 'confirmar']); // 1.ª pregunta, "no sé", 2.ª pregunta, "no sé" → Esto entendí
   });
 
-  it('los topes absolutos siguen: nunca 3 seguimientos ni más de 7 preguntas', async () => {
-    const { api } = crear({ accion: 'pregunta', texto: '¿?', tema: 'seguimiento', perfil: { ...perfilVacio(), intereses: ['dibujar'] } });
-    const r = await api.chat({ mensajes: [asi('a', 'seguimiento'), est('x'), asi('b', 'seguimiento'), est('y')], perfil: perfilVacio() });
-    expect(r.cuerpo.tipo).toBe('confirmar');
+  it('los topes absolutos siguen: con 7 preguntas mostradas, "Esto entendí"; y nunca un 3.er seguimiento', async () => {
+    const { api } = crear({ accion: 'pregunta', tema: 'cursos', perfil: { ...perfilVacio(), intereses: ['dibujar'] } });
+    const siete = Array.from({ length: 7 }, (_, i) => [asi(`P${i}`, `tema${i}`), est('algo')]).flat();
+    expect((await api.chat({ mensajes: siete, perfil: perfilVacio() })).cuerpo.tipo).toBe('confirmar');
+    const dos = [asi('a', 'seguimiento'), est('x'), asi('b', 'seguimiento'), est('y')];
+    const r = (await api.chat({ mensajes: dos, perfil: perfilVacio() })).cuerpo;
+    expect(r.tipo === 'confirmar' || r.tema !== 'seguimiento').toBe(true);
+    if (r.tipo === 'pregunta') expect(contarSeguimientos([...dos, asi(r.texto, r.tema)]).seguimientos).toBe(2);
   });
 });

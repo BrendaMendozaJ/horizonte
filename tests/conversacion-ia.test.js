@@ -6,7 +6,9 @@ import { crearHerramientas } from '../backend/agente/herramientas.js';
 import { MAX_PREGUNTAS, contextoConversar, promptConversar } from '../backend/agente/prompt.js';
 import { tipoPreferido } from '../backend/dominio/coincidencias.js';
 import { perfilVacio } from '../backend/dominio/validacion.js';
-import { catalogo } from './ayudas.js';
+import { crearApi } from '../backend/api/manejadores.js';
+import { TEXTOS_DEL_BANCO } from '../backend/dominio/banco.js';
+import { catalogo, ejemplos } from './ayudas.js';
 import { clienteFalso, decir, usar } from './ayudas-agente.js';
 
 const est = (texto) => ({ rol: 'estudiante', texto });
@@ -76,9 +78,8 @@ describe('preguntas de seguimiento y "no sé"', () => {
     expect(p).toMatch(/no insistas, no repitas la pregunta con otras palabras/);
   });
 
-  it('el tope de 7 preguntas está en el prompt, en el contexto y también en el código', () => {
+  it('el tope de 7 preguntas está en el contexto y en el código (la API lo aplica: ver los tests de tope)', () => {
     expect(MAX_PREGUNTAS).toBe(7);
-    expect(p).toMatch(/nunca más de 7/);
     expect(contextoConversar(perfilVacio(), { preguntasHechas: 3 })).toContain('Llevas 3 preguntas hechas de un máximo de 7');
     expect(contextoConversar(perfilVacio(), { preguntasHechas: 7 })).toMatch(/No hagas otra pregunta[^\n]*pedir_confirmacion/);
   });
@@ -93,40 +94,36 @@ describe('preguntas de seguimiento y "no sé"', () => {
   });
 });
 
-describe('tope de 7 preguntas en el código', () => {
-  const conversar = (guion, mensajes, perfil) => {
+describe('tope de 7 preguntas en el código (lo aplica la API, no el agente ni el prompt)', () => {
+  const apiConModelo = (guion) => {
     const cliente = clienteFalso(guion);
-    const agente = crearAgente({ converse: cliente.converse, catalogo });
-    return agente.conversar({ mensajes, perfil }).then((r) => ({ r, cliente }));
+    return crearApi({ catalogo, ejemplos, modelo: crearAgente({ converse: cliente.converse, catalogo }), log: () => {} });
   };
   const conInteres = { ...perfilVacio(), intereses: ['dibujar'] };
+  const preguntasHechas = (n) => Array.from({ length: n }, (_, i) => [{ rol: 'asistente', texto: `Pregunta ${i + 1}`, tema: i === 0 ? 'intereses' : undefined }, { rol: 'estudiante', texto: `Respuesta ${i + 1}` }]).flat();
 
-  it('con 7 preguntas hechas y algún interés, si el modelo pregunta otra vez se pasa a "Esto entendí"', async () => {
-    const { r } = await conversar([decir('¿Y qué más te gusta?')], historial(7), conInteres);
-    expect(r.accion).toBe('confirmar');
-    expect(r.perfil.intereses).toEqual(['dibujar']);
-    expect(r.perfil.confirmado).toBe(false);
+  it('con 7 preguntas hechas y algún interés, aunque el modelo quiera preguntar otra vez, se pasa a "Esto entendí"', async () => {
+    const r = await apiConModelo([usar('tema_de_la_pregunta', { tema: 'cursos' })]).chat({ mensajes: preguntasHechas(7), perfil: conInteres });
+    expect(r.cuerpo.tipo).toBe('confirmar');
+    expect(r.cuerpo.perfil.intereses).toEqual(['dibujar']);
+    expect(r.cuerpo.perfil.confirmado).toBe(false);
   });
 
   it('guarda lo último que contó antes de pasar a confirmar', async () => {
-    const { r } = await conversar([usar('guardar_perfil', { fortalezas: ['paciencia'] }), decir('¿Algo más?')], historial(7), conInteres);
-    expect(r.accion).toBe('confirmar');
-    expect(r.perfil.fortalezas).toEqual(['paciencia']);
+    const r = await apiConModelo([usar('guardar_perfil', { fortalezas: ['paciencia'] }), usar('tema_de_la_pregunta', { tema: 'cursos' })]).chat({ mensajes: preguntasHechas(7), perfil: conInteres });
+    expect(r.cuerpo.tipo).toBe('confirmar');
+    expect(r.cuerpo.perfil.fortalezas).toEqual(['paciencia']);
   });
 
-  it('con 6 preguntas hechas todavía puede preguntar', async () => {
-    const { r } = await conversar([decir('¿Qué te preocupa?')], historial(6), conInteres);
-    expect(r).toMatchObject({ accion: 'pregunta', texto: '¿Qué te preocupa?' });
-  });
-
-  it('sin ningún interés NO se fuerza la confirmación: se sigue preguntando (la API tampoco la abriría)', async () => {
-    const { r } = await conversar([decir('Cuéntame qué te gusta hacer.')], historial(7), perfilVacio());
-    expect(r.accion).toBe('pregunta');
+  it('con 5 preguntas hechas (respuestas con contenido) todavía puede preguntar, del banco', async () => {
+    const r = await apiConModelo([usar('tema_de_la_pregunta', { tema: 'preocupacion' })]).chat({ mensajes: preguntasHechas(5), perfil: conInteres });
+    expect(r.cuerpo).toMatchObject({ tipo: 'pregunta', tema: 'preocupacion', origen: 'fijo' });
+    expect(TEXTOS_DEL_BANCO).toContain(r.cuerpo.texto);
   });
 });
 
 describe('el razonamiento del modelo no se mezcla con lo que se muestra', () => {
-  it('solo se usa el bloque de texto: el bloque reasoningContent se ignora, aunque venga primero', async () => {
+  it('el modelo puede razonar y escribir lo que quiera: NADA de eso llega a la respuesta (la pregunta sale del banco)', async () => {
     const respuesta = {
       output: {
         message: {
@@ -140,15 +137,19 @@ describe('el razonamiento del modelo no se mezcla con lo que se muestra', () => 
     const cliente = clienteFalso([respuesta]);
     const agente = crearAgente({ converse: cliente.converse, catalogo });
     const r = await agente.conversar({ mensajes: [est('dibujar')], perfil: perfilVacio() });
-    expect(r.texto).toBe('¿En qué cursos te va mejor?');
-    expect(JSON.stringify(r)).not.toContain('RAZONAMIENTO');
+    expect(r.texto).toBeUndefined();
+    expect(JSON.stringify(r)).not.toMatch(/RAZONAMIENTO|cursos te va mejor/);
+    // y de punta a punta
+    const api = crearApi({ catalogo, ejemplos, modelo: crearAgente({ converse: clienteFalso([respuesta]).converse, catalogo }), log: () => {} });
+    const e = await api.chat({ mensajes: [{ rol: 'asistente', texto: 'Hola', tema: 'intereses' }, est('dibujar')], perfil: perfilVacio() });
+    expect(JSON.stringify(e.cuerpo)).not.toMatch(/RAZONAMIENTO|cursos te va mejor/);
   });
 
-  it('si el modelo solo devolvió razonamiento (sin texto), no se muestra: se pide corregir una vez', async () => {
+  it('si el modelo solo devolvió razonamiento (sin texto ni herramienta), no se gasta un reintento: el código elige la pregunta', async () => {
     const soloRazona = { output: { message: { role: 'assistant', content: [{ reasoningContent: { reasoningText: { text: 'pienso…' } } }] } }, stopReason: 'end_turn', usage: { inputTokens: 1, outputTokens: 1 } };
-    const cliente = clienteFalso([soloRazona, decir('¿Qué te gusta hacer?')]);
+    const cliente = clienteFalso([soloRazona]);
     const r = await crearAgente({ converse: cliente.converse, catalogo }).conversar({ mensajes: [est('hola')], perfil: perfilVacio() });
-    expect(r.texto).toBe('¿Qué te gusta hacer?');
-    expect(cliente.solicitudes).toHaveLength(2);
+    expect(r).toMatchObject({ accion: 'pregunta' });
+    expect(cliente.solicitudes).toHaveLength(1);
   });
 });

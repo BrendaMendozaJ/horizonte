@@ -357,13 +357,11 @@ describe('texto con marcas de herramienta: la evaluación lo detecta y lo inform
     expect(revisar({ conversacion }).ok).toBe(true);
   });
 
-  it('de punta a punta: un modelo que escribe la llamada como texto ×2 en cada turno → la app NO la muestra, la evaluación lo cuenta y la comprobación pasa', async () => {
+  it('de punta a punta: un modelo que escribe la llamada como TEXTO en cada turno → la app NO la muestra (las preguntas son del banco) y la comprobación pasa', async () => {
     const guion = Array.from({ length: 12 }, () => decir(EXACTA));
     const fabrica = async (log) => crearAgente({ converse: clienteFalso(guion).converse, catalogo, registrar: (m) => log({ evento: 'modelo', ...m }) });
-    const r = await correr({ simulado: false, solo: ['P01'], adversos: false, tope: 100 }, fabrica);
+    const r = await correr({ simulado: false, solo: ['P10'], adversos: false, tope: 100 }, fabrica);
     const p = r.perfiles[0];
-    expect(p.uso.textosDescartados).toBeGreaterThanOrEqual(4);
-    expect(p.uso.respaldos).toBeGreaterThanOrEqual(2);
     expect(JSON.stringify(p.conversacion)).not.toContain('functions');
     expect(p.checks.find((c) => c.id === 'sin_marcas_de_herramienta').ok).toBe(true);
     expect(p.checks.find((c) => c.id === 'maximo_2_seguimientos').ok).toBe(true);

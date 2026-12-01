@@ -83,11 +83,12 @@ describe('chat: de cero a "Esto entendí"', () => {
     await e.empezar();
     const r = await e.decir('no sé, varias cosas');
     expect(r.cuerpo.tipo).toBe('pregunta');
-    expect(r.cuerpo.texto).toMatch(/concret/i);
+    expect(r.cuerpo.texto).toMatch(/Cuéntame una cosa que disfrutes hacer/); // otra variante del banco fijo (nunca repite el saludo)
+    expect(r.cuerpo.origen).toBe('fijo');
     expect(r.cuerpo.perfil.intereses).toEqual([]);
     const r2 = await e.decir('dibujar');
     expect(r2.cuerpo.perfil.intereses).toEqual(['dibujar']);
-    expect(r2.cuerpo.texto).not.toMatch(/concret/i);
+    expect(r2.cuerpo.texto).not.toMatch(/Cuéntame una cosa que disfrutes hacer/);
   });
 
   it('se puede corregir después de "Esto entendí" y vuelve a pedir confirmación', async () => {

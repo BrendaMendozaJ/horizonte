@@ -111,11 +111,12 @@ describe('agente.presentarRutas: la herramienta solo valida la estructura', () =
 describe('agente.conversar: herramientas y resultado', () => {
   it('guardar_perfil traduce a etiquetas, devuelve el resultado al modelo y luego pregunta', async () => {
     const a = agenteCon([
-      usar('guardar_perfil', { intereses: ['Tecnología'], interesesLibres: ['videojuegos'], sugerencias: ['Matemática AD', 'Inglés A'] }),
+      usar('guardar_perfil', { intereses: ['Tecnología'], interesesLibres: ['videojuegos'] }),
       decir('¿En qué cursos te va mejor?'),
     ]);
     const r = await conversar(a);
-    expect(r).toMatchObject({ accion: 'pregunta', texto: '¿En qué cursos te va mejor?', sugerencias: ['Matemática AD', 'Inglés A'] });
+    expect(r).toMatchObject({ accion: 'pregunta' });
+    expect(r.texto).toBeUndefined(); // el texto del modelo se IGNORA: la pregunta la pone el código desde el banco fijo
     expect(r.perfil.intereses).toEqual(['tecnología']);
     expect(r.perfil.interesesLibres).toEqual(['videojuegos']);
     expect(r.perfil.confirmado).toBe(false);
@@ -209,21 +210,20 @@ describe('agente.conversar: límites y fallas', () => {
     expect(a.metricas.at(-1).codigoError).toBe('modelo');
   });
 
-  it('texto vacío: reintenta UNA vez indicando el error; si repite, error honesto', async () => {
-    const bien = agenteCon([decir('   '), decir('¿Qué te gusta?')]);
-    const r = await conversar(bien);
-    expect(r.texto).toBe('¿Qué te gusta?');
-    expect(bien.cliente.solicitudes).toHaveLength(2);
-    expect(JSON.stringify(bien.cliente.solicitudes[1].messages.at(-1))).toMatch(/vacío|texto/i);
-
-    const mal = agenteCon([decir(''), decir(''), decir('no debería llegar')]);
-    await expect(conversar(mal)).rejects.toMatchObject({ codigo: 'salida_invalida' });
-    expect(mal.cliente.solicitudes).toHaveLength(2);
+  it('el texto del modelo se ignora (vacío, raro o válido): NO se gasta un reintento en corregirlo', async () => {
+    for (const texto of ['   ', '', '¿Qué te gusta?', '<functions.pedir_confirmacion>{}']) {
+      const a = agenteCon([decir(texto)]);
+      const r = await conversar(a);
+      expect(r).toMatchObject({ accion: 'pregunta' });
+      expect(r.texto).toBeUndefined();
+      expect(a.cliente.solicitudes, texto).toHaveLength(1);
+    }
   });
 
   it('una respuesta cortada por maxTokens se trata como inválida (un reintento)', async () => {
     const a = agenteCon([decir('Hola, te voy a pre', { stopReason: 'max_tokens' }), decir('¿Qué te gusta?')]);
-    expect((await conversar(a)).texto).toBe('¿Qué te gusta?');
+    expect((await conversar(a)).accion).toBe('pregunta');
+    expect(a.cliente.solicitudes).toHaveLength(2);
     const b = agenteCon([decir('cortado', { stopReason: 'max_tokens' }), decir('cortado', { stopReason: 'max_tokens' })]);
     await expect(conversar(b)).rejects.toMatchObject({ codigo: 'salida_invalida' });
   });

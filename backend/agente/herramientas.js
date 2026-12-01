@@ -1,15 +1,13 @@
 // Herramientas del agente. Cada una VALIDA lo que manda el modelo: el modelo propone, el código decide.
 import { hechosDeCarrera } from '../dominio/catalogo.js';
-import { TEMAS, esTemaValido } from '../dominio/entrevista.js';
+import { TEMAS_PREGUNTA } from '../dominio/banco.js';
 import { esRespuestaVacia } from '../dominio/respuestaVacia.js';
-import { hayTextoNoMostrableEnPerfil, motivoDeTextoNoMostrable } from '../dominio/textoVisible.js';
-import { detectarDatosPersonales, nombresDeTipos, tiposEnPerfil } from '../dominio/privacidad.js';
+import { hayTextoNoMostrableEnPerfil } from '../dominio/textoVisible.js';
+import { nombresDeTipos, tiposEnPerfil } from '../dominio/privacidad.js';
 import { normalizarTexto } from '../dominio/texto.js';
 import { validarPerfil, validarPresentarRutas } from '../dominio/validacion.js';
 
-const CAMPOS_PERFIL = ['intereses', 'interesesLibres', 'fortalezas', 'notas', 'presupuesto', 'preferencia', 'preocupacion', 'sugerencias'];
-const MAX_SUGERENCIAS = 6;
-const MAX_SUGERENCIA_CARACTERES = 80;
+const CAMPOS_PERFIL = ['intereses', 'interesesLibres', 'fortalezas', 'notas', 'presupuesto', 'preferencia', 'preocupacion'];
 
 /** La preferencia se CONSERVA: lo nuevo se suma a lo que ya dijo (no lo reemplaza). El estudiante puede editarla en "Esto entendí". */
 function unirPreferencia(actual, nueva) {
@@ -41,7 +39,6 @@ const ESPECIFICACIONES = {
         presupuesto: { type: 'number', description: 'Soles al mes, aproximado.' },
         preferencia: { type: 'string', description: 'Lo que prefiere, con SUS palabras. Lo nuevo se suma a lo anterior.' },
         preocupacion: { type: 'string' },
-        sugerencias: { ...lista, description: 'Hasta 6 respuestas cortas para ofrecer en tu siguiente pregunta.' },
       },
       additionalProperties: false,
     },
@@ -51,8 +48,9 @@ const ESPECIFICACIONES = {
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   tema_de_la_pregunta: {
-    description: 'Declara el tema de la pregunta que vas a hacer. Úsala antes de CADA pregunta. "seguimiento" = repreguntar, ampliar o repetir un tema. Sin declararlo, cuenta como seguimiento (máximo 2 en toda la entrevista).',
-    inputSchema: { type: 'object', properties: { tema: { type: 'string', enum: TEMAS } }, required: ['tema'], additionalProperties: false },
+    description:
+      'Propone el TEMA de lo que falta saber. Tú no escribes la pregunta: el sistema la saca de un banco fijo y decide si hace falta preguntar. Termina tu turno con esta herramienta (o con pedir_confirmacion).',
+    inputSchema: { type: 'object', properties: { tema: { type: 'string', enum: TEMAS_PREGUNTA } }, required: ['tema'], additionalProperties: false },
   },
   senalar_riesgo: {
     description:
@@ -99,7 +97,6 @@ const POR_FASE = {
  */
 export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
   let actual = structuredClone({ ...perfil, confirmado: perfil.confirmado === true && fase === 'rutas' });
-  let sugerencias = [];
   const permitidas = POR_FASE[fase];
 
   const guardarPerfil = (entrada) => {
@@ -108,7 +105,7 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     const raros = Object.keys(entrada).filter((k) => !CAMPOS_PERFIL.includes(k));
     if (raros.length) return mal(`Campos que no existen: ${raros.map((k) => k.slice(0, 30)).join(', ')}. Los permitidos son: ${CAMPOS_PERFIL.join(', ')}.`);
 
-    for (const campo of ['intereses', 'interesesLibres', 'fortalezas', 'sugerencias']) {
+    for (const campo of ['intereses', 'interesesLibres', 'fortalezas']) {
       if (campo in entrada && !(Array.isArray(entrada[campo]) && entrada[campo].every((x) => typeof x === 'string'))) {
         return mal(`"${campo}" debe ser una lista de textos.`);
       }
@@ -139,15 +136,7 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     const datos = tiposEnPerfil(valido.valor);
     if (datos.length) return mal(`Hay ${nombresDeTipos(datos)} en lo que quieres guardar. No guardes datos personales.`);
 
-    let propuestas = [];
-    if ('sugerencias' in entrada) {
-      propuestas = entrada.sugerencias.map((s) => s.trim()).filter(Boolean);
-      if (propuestas.length > MAX_SUGERENCIAS || propuestas.some((s) => s.length > MAX_SUGERENCIA_CARACTERES || detectarDatosPersonales(s).length || motivoDeTextoNoMostrable(s))) {
-        return mal(`"sugerencias" admite hasta ${MAX_SUGERENCIAS} textos de máximo ${MAX_SUGERENCIA_CARACTERES} caracteres, en texto simple (sin etiquetas, llaves ni nombres de herramientas) y sin datos personales.`);
-      }
-    }
     actual = valido.valor;
-    if (propuestas.length) sugerencias = propuestas;
     return ok({ guardado: true, perfil: actual, ...(ignorados.length ? { ignorados_por_vacios: ignorados } : {}) });
   };
 
@@ -158,11 +147,10 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     return ok({ mostrando: 'Esto entendí' }, { fin: { tipo: 'confirmar' } });
   };
 
-  let tema = null;
+  // Propone el TEMA de la próxima pregunta y termina el turno: el texto lo pone el código desde el banco fijo (dominio/banco.js).
   const temaDeLaPregunta = (entrada) => {
-    if (!esObjeto(entrada) || !esTemaValido(entrada.tema)) return mal(`El tema debe ser uno de: ${TEMAS.join(', ')}.`);
-    tema = entrada.tema;
-    return ok({ tema });
+    if (!esObjeto(entrada) || !TEMAS_PREGUNTA.includes(entrada.tema)) return mal(`El tema debe ser uno de: ${TEMAS_PREGUNTA.join(', ')}.`);
+    return ok({ tema: entrada.tema }, { fin: { tipo: 'pregunta', tema: entrada.tema } });
   };
 
   // Solo una señal: no recibe datos y no guarda nada. La ayuda la muestra la pantalla con un texto fijo.
@@ -210,8 +198,5 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
       return ejecutores[nombre](entrada);
     },
     perfilActual: () => ({ ...structuredClone(actual), confirmado: false }),
-    sugerencias: () => [...sugerencias],
-    /** Último tema declarado con tema_de_la_pregunta, o null si el modelo no declaró ninguno. */
-    temaDeclarado: () => tema,
   };
 }

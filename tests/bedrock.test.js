@@ -73,7 +73,8 @@ describe('crearModelo', () => {
     expect(typeof m.conversar).toBe('function');
     expect(typeof m.presentarRutas).toBe('function');
     const r = await m.conversar({ mensajes: [], perfil: { intereses: [], interesesLibres: [], fortalezas: [], notas: {}, presupuesto: null, preferencia: null, preocupacion: null, confirmado: false } });
-    expect(r.texto).toBe('¿Qué te gusta?');
+    expect(r.accion).toBe('pregunta'); // el texto del modelo se ignora: la pregunta sale del banco fijo
+    expect(r.texto).toBeUndefined();
   });
 });
 

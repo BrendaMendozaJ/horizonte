@@ -11,6 +11,7 @@ export const MAX_CORRECCIONES = 1;
 // Plazo total por solicitud (el navegador espera más que esto: ver src/api.js). Cada llamada recibe como tope lo que queda.
 export const PLAZO_TOTAL_MS = 45000;
 const MAX_TEXTO = 1000;
+const PRIORIDAD_DE_FIN = { riesgo: 0, confirmar: 1, pregunta: 2, rutas: 3 };
 
 const MENSAJES = {
   modelo: 'No pude hablar con el modelo de IA.',
@@ -44,7 +45,7 @@ const textoDe = (mensaje) => mensaje.content.filter((b) => typeof b?.text === 's
  *                     herramienta que devuelva `fin` (presentar_rutas).
  * @returns { texto } o { fin }, más las métricas
  */
-export async function ejecutarBucle({ tarea, converse, system, mensajes, herramientas, maxTokens, temperature, aceptaTexto, registrar = () => {}, plazoMs = PLAZO_TOTAL_MS, ahora = Date.now }) {
+export async function ejecutarBucle({ tarea, converse, system, mensajes, herramientas, maxTokens, temperature, aceptaTexto, ignorarTexto = false, registrar = () => {}, plazoMs = PLAZO_TOTAL_MS, ahora = Date.now }) {
   const m = { tarea, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, codigoError: null, errorProveedor: null, descartados: 0 };
   const inicio = Date.now();
   const t0 = ahora();
@@ -84,7 +85,8 @@ export async function ejecutarBucle({ tarea, converse, system, mensajes, herrami
         for (const { toolUse } of usos) {
           m.herramientas++;
           const r = herramientas.ejecutar(toolUse.name, toolUse.input);
-          if (r.fin) fin = r.fin;
+          // Si en un mismo turno terminan varias herramientas, manda la más seria: riesgo > confirmar > pregunta > rutas.
+          if (r.fin && (!fin || (PRIORIDAD_DE_FIN[r.fin.tipo] ?? 9) < (PRIORIDAD_DE_FIN[fin.tipo] ?? 9))) fin = r.fin;
           resultados.push({ toolResult: { toolUseId: toolUse.toolUseId, content: [{ text: JSON.stringify(r.datos) }], status: r.estado } });
         }
         if (fin) return { fin, metricas: m };
@@ -95,6 +97,9 @@ export async function ejecutarBucle({ tarea, converse, system, mensajes, herrami
       const texto = textoDe(mensaje);
       if (respuesta.stopReason !== 'end_turn') {
         corregir('Tu respuesta se cortó o no terminó bien. Responde de nuevo, más corto.');
+      } else if (ignorarTexto) {
+        // Fase de conversación: el texto del modelo NO se usa (las preguntas salen del banco fijo). No se valida ni se reintenta: se devuelve y se ignora.
+        return { texto: '', metricas: m };
       } else if (!aceptaTexto) {
         corregir('No uses texto suelto: termina llamando a la herramienta presentar_rutas con tres o más rutas válidas.');
       } else if (!texto || texto.length > MAX_TEXTO) {

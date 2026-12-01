@@ -5,46 +5,31 @@
 //
 // Interfaz de un modelo (la misma que tendrá modelo/bedrock.js en R3):
 //   modelo.modo                                                   'simulado' | 'bedrock'
-//   await modelo.conversar({ mensajes, perfil, catalogo })        → { accion:'pregunta'|'confirmar', texto, sugerencias?, perfil }
+//   await modelo.conversar({ mensajes, perfil, catalogo })        → { accion:'pregunta', tema?, perfil } | { accion:'confirmar', texto, perfil }  (el texto de las preguntas sale del banco fijo)
 //   await modelo.presentarRutas({ perfil, candidatas, catalogo }) → { rutas:[{ id, porque }] }  (lo demás lo arma el código)
 // El modelo propone; el código valida todo lo que devuelve (backend/api/manejadores.js).
 import { CURSOS } from '../dominio/catalogo.js';
 import { TEXTO_CONFIRMAR } from '../dominio/entrevista.js';
-import { SALUDO_INICIAL, plantillaPorque } from '../dominio/explicaciones.js';
+import { BANCO } from '../dominio/banco.js';
+import { plantillaPorque } from '../dominio/explicaciones.js';
 import { normalizarTexto } from '../dominio/texto.js';
 
-const PREGUNTAS = {
-  intereses: {
-    texto: SALUDO_INICIAL,
-    sugerencias: ['tecnología', 'dibujar', 'ayudar a personas', 'negocios', 'medio ambiente', 'máquinas'],
-  },
-  concreto: {
-    texto: 'Gracias. Para entenderte mejor, cuéntame cosas concretas: ¿qué haces en tu tiempo libre o qué te gustaría aprender a hacer?',
-    sugerencias: ['programar', 'dibujar', 'cocinar', 'deporte', 'viajar', 'leer'],
-  },
-  cursos: {
-    texto: '¿En qué cursos te va mejor? Si quieres, agrega tu nota (AD, A, B o C). Por ejemplo: Matemática AD.',
-    sugerencias: ['Matemática AD', 'Comunicación A', 'Ciencia y Tecnología A', 'Arte y Cultura A', 'Prefiero no decirlo'],
-  },
-  fortalezas: {
-    texto: '¿Qué cosas se te dan bien? Pueden ser pequeñas: ordenar, explicar, crear, tener paciencia…',
-    sugerencias: ['creatividad', 'organización', 'paciencia', 'trabajo en equipo'],
-  },
-  presupuesto: {
-    texto: 'Más o menos, ¿cuánto podrían pagar al mes por tus estudios? Es opcional: solo sirve para mostrarte los costos con más claridad.',
-    sugerencias: ['Hasta S/ 500', 'Hasta S/ 1000', 'Hasta S/ 2000', 'Prefiero no decirlo'],
-  },
-  preferencia: {
-    texto: '¿Prefieres una universidad, un programa técnico, o todavía no lo sabes?',
-    sugerencias: ['Universidad', 'Programa técnico', 'Todavía no sé'],
-  },
-  preocupacion: {
-    texto: '¿Qué es lo que más te preocupa al elegir?',
-    sugerencias: ['El costo', 'Elegir mal', 'No saber qué hay', 'La opinión de mi familia'],
-  },
+// Las preguntas ya NO las escribe el modelo (ni el simulado): salen del banco fijo (dominio/banco.js). El simulado solo propone el TEMA.
+// Aquí solo se necesita reconocer a cuál pregunta responde el estudiante, por su texto exacto.
+const TEXTO_DE = {
+  intereses: BANCO.intereses.variantes[0], // el saludo
+  concreto: BANCO.intereses.variantes[1], // repreguntar por una respuesta vaga: otra variante del tema "intereses"
+  cursos: BANCO.cursos.variantes[0],
+  fortalezas: BANCO.fortalezas.variantes[0],
+  presupuesto: BANCO.presupuesto.variantes[0],
+  preferencia: BANCO.preferencia.variantes[0],
+  preocupacion: BANCO.preocupacion.variantes[0],
 };
-// Tema de cada pregunta del guion (para contar seguimientos): repreguntar por una respuesta vaga es un seguimiento.
-const TEMA_DE = { intereses: 'intereses', concreto: 'seguimiento', cursos: 'cursos', fortalezas: 'fortalezas', presupuesto: 'presupuesto', preferencia: 'preferencia', preocupacion: 'preocupacion' };
+// Tema (del banco) de cada paso del guion.
+const TEMA_DE = { intereses: 'intereses', concreto: 'intereses', cursos: 'cursos', fortalezas: 'fortalezas', presupuesto: 'presupuesto', preferencia: 'preferencia', preocupacion: 'preocupacion' };
+
+/** Los textos de las preguntas del guion (para las pruebas): los del banco fijo. */
+export const TEXTOS_DE_PREGUNTA = TEXTO_DE;
 
 const SIGUIENTE = {
   intereses: 'cursos',
@@ -58,15 +43,14 @@ const SIGUIENTE = {
 
 // Cada pregunta del guion es reconocible por su texto exacto: así se sabe a cuál responde el estudiante.
 const CLAVE_POR_TEXTO = new Map([
-  ...Object.entries(PREGUNTAS).map(([clave, p]) => [p.texto, clave]),
+  ...Object.entries(TEXTO_DE).map(([clave, texto]) => [texto, clave]),
+  [BANCO.intereses.variantes[2], 'concreto'],
   [TEXTO_CONFIRMAR, 'confirmar'],
 ]);
 
 // Respuestas que significan "no tengo respuesta" (ya sin tildes ni mayúsculas): "no lo sé aún", "no sé", "prefiero no decirlo"…
 const SIN_RESPUESTA = /^(prefiero no|no lo se\b|no se\b|no quiero|todavia no|ninguno|ninguna)/;
 
-/** Los textos de las preguntas del guion (para las pruebas). */
-export const TEXTOS_DE_PREGUNTA = Object.fromEntries(Object.entries(PREGUNTAS).map(([clave, p]) => [clave, p.texto]));
 const MAX_ITEM = 40;
 
 const sinTildes = (t) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '');
@@ -196,13 +180,8 @@ function aplicarRespuesta(clave, texto, perfil, catalogo) {
   }
 }
 
-const pregunta = (clave, perfil) => ({
-  accion: 'pregunta',
-  texto: PREGUNTAS[clave].texto,
-  sugerencias: PREGUNTAS[clave].sugerencias,
-  tema: TEMA_DE[clave],
-  perfil,
-});
+// Solo el tema: el texto y los botones los pone el código (banco fijo).
+const pregunta = (clave, perfil) => ({ accion: 'pregunta', tema: TEMA_DE[clave], perfil });
 
 export function crearModeloSimulado({ catalogo }) {
   return {

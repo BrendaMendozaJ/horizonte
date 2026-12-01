@@ -4,6 +4,7 @@ import { crearAgente } from '../backend/agente/agente.js';
 import { crearApi } from '../backend/api/manejadores.js';
 import { seleccionarRutas } from '../backend/dominio/coincidencias.js';
 import { diferenciasConCatalogo } from '../backend/dominio/rutas.js';
+import { TEXTOS_DEL_BANCO } from '../backend/dominio/banco.js';
 import { perfilVacio } from '../backend/dominio/validacion.js';
 import { catalogo, ejemplo, ejemplos } from './ayudas.js';
 import { clienteFalso, decir, textoRuta, usar } from './ayudas-agente.js';
@@ -20,7 +21,9 @@ describe('API + agente', () => {
     const { api } = apiCon([usar('guardar_perfil', { intereses: ['dibujar'] }), decir('¿En qué cursos te va mejor?')]);
     const r = await api.chat({ mensajes: [{ rol: 'estudiante', texto: 'me gusta dibujar' }], perfil: perfilVacio() });
     expect(r.status).toBe(200);
-    expect(r.cuerpo).toMatchObject({ tipo: 'pregunta', modo: 'bedrock', texto: '¿En qué cursos te va mejor?' });
+    expect(r.cuerpo).toMatchObject({ tipo: 'pregunta', modo: 'bedrock', origen: 'fijo' });
+    expect(TEXTOS_DEL_BANCO).toContain(r.cuerpo.texto); // la pregunta sale del banco fijo, no de lo que escribió el modelo
+    expect(r.cuerpo.texto).not.toBe('¿En qué cursos te va mejor?');
     expect(r.cuerpo.perfil.intereses).toEqual(['dibujar']);
   });
 
@@ -62,8 +65,8 @@ describe('API + agente', () => {
     const { api } = apiCon(Array.from({ length: 6 }, () => usar('guardar_perfil', { fortalezas: ['a' + Math.random()] })));
     const r = await api.chat({ mensajes: [{ rol: 'estudiante', texto: 'hola' }], perfil: perfilVacio() });
     expect(r.status).toBe(502);
-    const { api: api2 } = apiCon([decir('Estudia medicina'.repeat(100))]);
+    const { api: api2 } = apiCon([{}]); // respuesta mal formada del proveedor
     const r2 = await api2.chat({ mensajes: [{ rol: 'estudiante', texto: 'hola' }], perfil: perfilVacio() });
-    expect(r2.status).toBe(502); // más de 1000 caracteres: la API no lo muestra
+    expect(r2.status).toBe(502);
   });
 });
