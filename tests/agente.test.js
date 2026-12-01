@@ -32,7 +32,7 @@ describe('agente.conversar: la solicitud al modelo', () => {
     expect(s.messages.every((m) => ['user', 'assistant'].includes(m.role))).toBe(true);
     expect(s.maxTokens).toBeGreaterThan(0);
     expect(s.maxTokens).toBeLessThanOrEqual(2500);
-    expect(s.toolConfig.tools.map((t) => t.toolSpec.name).sort()).toEqual(['guardar_perfil', 'pedir_confirmacion']);
+    expect(s.toolConfig.tools.map((t) => t.toolSpec.name).sort()).toEqual(['guardar_perfil', 'pedir_confirmacion', 'senalar_riesgo']);
     expect(s.toolConfig.toolChoice).toBeUndefined(); // no se depende de tool choice forzado
   });
 

@@ -11,6 +11,14 @@ export const ROTULO_REGLAS = 'Reglas de Horizonte (no es de la IA)';
 export const rotuloTexto = (origen, modo, textoIA = 'Interpretación de la IA') =>
   origen === 'plantilla' ? ROTULO_REGLAS : esSimulado(modo) ? ROTULO_PRUEBA : textoIA;
 
+// Texto FIJO ante señales de riesgo (angustia fuerte, ideas de morir o hacerse daño, violencia). No lo escribe la IA ni el servidor:
+// el servidor solo manda la señal { tipo: 'riesgo' } y la pantalla muestra esto. Lo entregó el equipo tal cual.
+// NO está marcado como revisado: falta que una persona del equipo lo revise. ⚠️ El número y la opción de la línea 113 no están confirmados del todo:
+// fuentes oficiales dicen que es gratuita y de 24 horas, pero una guía describe salud mental como subopción de otra opción. Verificar antes de publicar.
+export const ROTULO_REGLA_FIJA = 'Regla fija de Horizonte (no es de la IA)';
+export const TEXTO_AYUDA_RIESGO =
+  'Lo que acabas de contar es importante y no tienes que pasarlo a solas. Horizonte solo orienta sobre estudios y no puede darte la ayuda que necesitas. Habla hoy con una persona adulta de confianza, como alguien de tu familia, tu tutor o un docente. También puedes llamar gratis al 113 y elegir la opción 5, de salud mental del Minsa. Si corres peligro ahora, busca a un adulto que esté cerca y pidan atención de emergencia.';
+
 // Textos fijos del equipo (no los escribe la IA). Escritos el 2 de dic de 2026 por Claude; PENDIENTES de revisión humana.
 /** "Qué te falta averiguar": no se inventan respuestas, solo se dice qué preguntar (ESPEC). */
 export const PARA_AVERIGUAR = [

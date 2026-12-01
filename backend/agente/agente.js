@@ -49,6 +49,8 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
         plazoMs,
         ahora,
       });
+      // Señal de riesgo: solo eso. Se descarta lo que el modelo haya escrito o guardado en esta llamada.
+      if (r.fin?.tipo === 'riesgo') return { accion: 'riesgo' };
       const nuevo = herramientas.perfilActual();
       if (r.fin?.tipo === 'confirmar') return { accion: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: nuevo };
       // Tope en el código (no solo en el prompt): con 7 preguntas hechas no se hace otra, se pasa a "Esto entendí".

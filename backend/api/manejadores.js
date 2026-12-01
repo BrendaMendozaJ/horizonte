@@ -2,6 +2,7 @@
 // No saben nada de HTTP, así pueden moverse a Lambda sin cambios (ARQUITECTURA).
 import { buscarCandidatas } from '../dominio/coincidencias.js';
 import { GLOSARIO, terminosPublicables } from '../dominio/glosario.js';
+import { hayRiesgoEnMensajes, hayRiesgoEnPerfil } from '../dominio/riesgo.js';
 import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../dominio/privacidad.js';
 import { SALUDO_INICIAL, avisosAntesDeElegir } from '../dominio/explicaciones.js';
 import { armarRutas, diferenciasConCatalogo } from '../dominio/rutas.js';
@@ -26,6 +27,15 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
   /** Registra solo el tipo de falla. Nunca el texto del estudiante ni el mensaje del proveedor. */
   const registrarFalla = (donde, e) => log({ evento: 'falla', donde, codigo: String(e?.name ?? 'Error').slice(0, 40) });
 
+  /**
+   * Señal de riesgo: solo { tipo:'riesgo', modo }. El texto de ayuda NO sale del servidor (lo muestra la pantalla desde src/textos.js).
+   * Se registra únicamente que hubo una señal y dónde; nunca el mensaje.
+   */
+  const señalDeRiesgo = (donde) => {
+    log({ evento: 'riesgo', donde });
+    return { status: 200, cuerpo: { tipo: 'riesgo', modo: modelo.modo } };
+  };
+
   return {
     async salud() {
       return { status: 200, cuerpo: { estado: 'ok', modo: modelo.modo } };
@@ -41,6 +51,9 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
 
     async chat(cuerpo) {
       if (!esObjeto(cuerpo)) return error(400, 'La solicitud no tiene el formato esperado.');
+      // Lo primero, sobre el cuerpo SIN validar (un mensaje muy largo no debe esconder la señal): ni modelo, ni rutas, ni otras reglas.
+      if (hayRiesgoEnMensajes(cuerpo.mensajes)) return señalDeRiesgo('mensajes');
+      if (hayRiesgoEnPerfil(cuerpo.perfil)) return señalDeRiesgo('perfil');
       const mensajes = validarMensajes(cuerpo.mensajes ?? []);
       if (!mensajes.ok) return error(400, mensajes.errores[0]);
       const perfil = validarPerfil(cuerpo.perfil ?? {}, catalogo);
@@ -89,6 +102,9 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         return error(502, MENSAJE_FALLA_IA);
       }
 
+      // El modelo puede detectar riesgo con otras palabras: solo manda la señal (accion 'riesgo'); no redacta la ayuda ni se guarda nada.
+      if (salida?.accion === 'riesgo') return señalDeRiesgo('modelo');
+
       // La salida del modelo tampoco es de fiar: se valida igual que lo que llega del navegador.
       const nuevo = esObjeto(salida) ? validarPerfil(salida.perfil ?? {}, catalogo) : { ok: false };
       const sugerencias = Array.isArray(salida?.sugerencias) ? salida.sugerencias : [];
@@ -123,6 +139,7 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
 
     async rutas(cuerpo) {
       if (!esObjeto(cuerpo)) return error(400, 'La solicitud no tiene el formato esperado.');
+      if (hayRiesgoEnPerfil(cuerpo.perfil)) return señalDeRiesgo('perfil'); // antes de confirmar, validar o buscar rutas
       const perfil = validarPerfil(cuerpo.perfil, catalogo);
       if (!perfil.ok) return error(400, perfil.errores[0]);
       const enPerfil = tiposEnPerfil(perfil.valor);

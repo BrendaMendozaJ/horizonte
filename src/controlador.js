@@ -1,4 +1,5 @@
 // Orquesta las llamadas a la API y avisa al reductor (flujo.js). No usa React: se puede probar sin navegador.
+import { hayRiesgoEnMensajes, hayRiesgoEnPerfil } from '../backend/dominio/riesgo.js';
 import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../backend/dominio/privacidad.js';
 import { ErrorApi, enviarChat, obtenerInicio, pedirRutas } from './api.js';
 import { mensajesParaEnviar, perfilVacio } from './flujo.js';
@@ -34,6 +35,10 @@ export function crearControlador({ dispatch, leer, api = API }) {
     try {
       const r = await api.enviarChat(mensajes, perfil);
       if (mia !== generacion) return; // llegó tarde: la conversación ya se cerró
+      if (r.tipo === 'riesgo') {
+        dispatch({ tipo: 'riesgo' });
+        return;
+      }
       if (r.tipo === 'privacidad') {
         // El historial que se envió son los últimos mensajes: se traducen sus posiciones a las del estado completo.
         const desplazamiento = leer().mensajes.length - mensajes.length;
@@ -53,7 +58,8 @@ export function crearControlador({ dispatch, leer, api = API }) {
       // La confirmación la da la persona al pulsar el botón; aquí solo se envía lo que ya confirmó.
       const r = await api.pedirRutas({ ...perfil, confirmado: true });
       if (mia !== generacion) return;
-      if (r.tipo === 'rutas') dispatch({ tipo: 'rutas_ok', rutas: r.rutas, antesDeElegir: r.antesDeElegir });
+      if (r.tipo === 'riesgo') dispatch({ tipo: 'riesgo' });
+      else if (r.tipo === 'rutas') dispatch({ tipo: 'rutas_ok', rutas: r.rutas, antesDeElegir: r.antesDeElegir });
       else if (r.tipo === 'pregunta') dispatch({ tipo: 'rutas_pregunta', respuesta: r });
       else throw new ErrorApi('No pude entender la respuesta. Inténtalo de nuevo.');
     } catch (e) {
@@ -64,13 +70,20 @@ export function crearControlador({ dispatch, leer, api = API }) {
   }
 
   const empezar = () => {
-    if (haySolicitudEnCurso()) return Promise.resolve();
+    if (haySolicitudEnCurso() || enRiesgo()) return Promise.resolve();
     dispatch({ tipo: 'empezar' });
     return llamarChat([], perfilVacio());
   };
 
+  const enRiesgo = () => leer().paso === 'riesgo';
+
   const enviar = (texto) => {
-    if (haySolicitudEnCurso()) return Promise.resolve();
+    if (haySolicitudEnCurso() || enRiesgo()) return Promise.resolve();
+    // Antes que nada: una señal de riesgo ni siquiera sale del navegador. Se muestra la ayuda y no se guarda el mensaje.
+    if (hayRiesgoEnMensajes([{ rol: 'estudiante', texto }])) {
+      dispatch({ tipo: 'riesgo' });
+      return Promise.resolve();
+    }
     // Primera barrera: un dato personal ni siquiera sale del navegador.
     const tipos = detectarDatosPersonales(texto);
     if (tipos.length) {
@@ -84,8 +97,12 @@ export function crearControlador({ dispatch, leer, api = API }) {
   };
 
   const confirmar = () => {
-    if (haySolicitudEnCurso()) return Promise.resolve();
+    if (haySolicitudEnCurso() || enRiesgo()) return Promise.resolve();
     const { perfil } = leer();
+    if (hayRiesgoEnPerfil(perfil)) {
+      dispatch({ tipo: 'riesgo' });
+      return Promise.resolve();
+    }
     const tipos = tiposEnPerfil(perfil);
     if (tipos.length) {
       dispatch({ tipo: 'aviso_privacidad', texto: avisoDatosPersonales(tipos, 'campo') });
@@ -96,7 +113,7 @@ export function crearControlador({ dispatch, leer, api = API }) {
   };
 
   const reintentar = () => {
-    if (haySolicitudEnCurso()) return Promise.resolve();
+    if (haySolicitudEnCurso() || enRiesgo()) return Promise.resolve();
     const estado = leer();
     if (!estado.error) return Promise.resolve();
     if (estado.error.reintento === 'inicio') {

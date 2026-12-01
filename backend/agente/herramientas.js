@@ -47,6 +47,11 @@ const ESPECIFICACIONES = {
     description: 'Pide mostrar la pantalla "Esto entendí" para que el estudiante revise y confirme. Solo si ya hay al menos un interés.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
+  senalar_riesgo: {
+    description:
+      'Señala que el estudiante expresó riesgo o angustia fuerte (ideas de morir o de hacerse daño, violencia, desesperanza), aunque sea con otras palabras. El sistema mostrará una ayuda FIJA. No escribas ayuda, consejos ni números: solo llama a esta herramienta, en lugar de seguir con la entrevista.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
   buscar_carreras: {
     description: 'Devuelve las carreras candidatas con la evidencia calculada por el sistema. Solo con el perfil confirmado.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -76,7 +81,7 @@ const ESPECIFICACIONES = {
 };
 
 const POR_FASE = {
-  conversar: ['guardar_perfil', 'pedir_confirmacion'],
+  conversar: ['guardar_perfil', 'pedir_confirmacion', 'senalar_riesgo'],
   rutas: ['buscar_carreras', 'ver_carrera', 'presentar_rutas'],
 };
 
@@ -135,6 +140,9 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     return ok({ mostrando: 'Esto entendí' }, { fin: { tipo: 'confirmar' } });
   };
 
+  // Solo una señal: no recibe datos y no guarda nada. La ayuda la muestra la pantalla con un texto fijo.
+  const senalarRiesgo = () => ok({ senalado: true }, { fin: { tipo: 'riesgo' } });
+
   const buscarCarreras = () => {
     if (actual.confirmado !== true) return mal('El perfil todavía no está confirmado por el estudiante.');
     return ok({
@@ -167,7 +175,7 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     return ok({ recibido: true }, { fin: { tipo: 'rutas', valor: r.valor } });
   };
 
-  const ejecutores = { guardar_perfil: guardarPerfil, pedir_confirmacion: pedirConfirmacion, buscar_carreras: buscarCarreras, ver_carrera: verCarrera, presentar_rutas: presentarRutas };
+  const ejecutores = { guardar_perfil: guardarPerfil, pedir_confirmacion: pedirConfirmacion, senalar_riesgo: senalarRiesgo, buscar_carreras: buscarCarreras, ver_carrera: verCarrera, presentar_rutas: presentarRutas };
 
   return {
     /** toolConfig de Converse con solo las herramientas de esta fase. Sin tool choice forzado. */

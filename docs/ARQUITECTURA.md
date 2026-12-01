@@ -45,6 +45,8 @@ eval/     ejecución de perfiles y casos adversos
 // GET  /api/inicio -> { modo, etiquetas: string[49], ejemplos: [{id, grado, ciudad, perfil}], glosario, glosarioPendiente }
 //      (`glosario` trae solo términos revisados por una persona)
 // GET  /api/salud  -> { estado:'ok', modo }
+// Riesgo: /api/chat y /api/rutas pueden responder { tipo:'riesgo', modo } (nada más: ni texto de ayuda ni eco del mensaje) si hay señales de
+//   angustia o riesgo en los mensajes o en el texto libre del perfil, o si el modelo llama a la herramienta `senalar_riesgo`.
 // Error -> { tipo:'error', mensaje }   (sin detalles internos)
 // `modo` es 'simulado' (sin IA: la pantalla lo dice) o 'bedrock'.
 
@@ -79,6 +81,7 @@ Modelo con herramientas, en un bucle manual sobre **Converse** (`@aws-sdk/client
 |---|---|---|
 | `guardar_perfil` | Traduce texto libre a las etiquetas cerradas | Rechaza etiquetas fuera de la lista; nunca marca `confirmado` |
 | `pedir_confirmacion` | Propone mostrar "Esto entendí" | Solo si hay evidencia mínima |
+| `senalar_riesgo` | Señal estructurada: el estudiante expresó riesgo o angustia fuerte | Sin datos de entrada; termina la conversación y descarta lo que el modelo haya escrito o guardado. **Solo al conversar** |
 | `buscar_carreras` | Devuelve candidatas con evidencia | Solo con perfil confirmado |
 | `ver_carrera` | Ficha por ID | Solo IDs del catálogo |
 | `presentar_rutas` | Entrega 3 o más IDs, cada uno con su `porque` | IDs entre las candidatas, sin repetir; el código añade los hechos y todo lo demás. El `porque` NO se juzga aquí: se valida después (ver "Textos de la IA") y, si falla, se usa plantilla **sin otra llamada** |
@@ -146,6 +149,28 @@ esqueleto genérico del primer prompt (`frase_modelo`). El servidor registra por
 
 **Propuesta (decide el equipo):** si en R5 el porqué de la IA cae a plantilla casi siempre, o sale repetitivo, dejarlo **siempre plantilla** y que la IA solo converse e interprete el perfil.
 
+## Respuesta fija ante angustia o riesgo (`dominio/riesgo.js`)
+- **Orden:** en `/api/chat` y `/api/rutas`, lo PRIMERO es revisar (sobre el cuerpo sin validar, para que un mensaje largo no esconda la señal) los mensajes del
+  **estudiante** (no los del asistente) y el texto libre del perfil (`interesesLibres`, `fortalezas`, `preferencia`, `preocupacion`). Si hay señal: **no se llama al modelo,
+  no se generan rutas, no se aplica ninguna otra regla** (el riesgo gana incluso al aviso de datos personales).
+- **Respuesta:** `{ tipo:'riesgo', modo }`. El texto de ayuda **no sale del servidor**: lo muestra la pantalla desde `src/textos.js` (`TEXTO_AYUDA_RIESGO`, tal cual lo entregó el equipo),
+  rotulado "Regla fija de Horizonte (no es de la IA)". Pantalla `Riesgo`: sin cuadro de respuesta; solo "Empezar de nuevo", que borra todo. Lo que llegue tarde se ignora.
+- **El navegador** hace la misma revisión antes de enviar (el mensaje ni sale) y borra mensajes, perfil y rutas al mostrar la ayuda.
+- **Modelo:** si detecta riesgo con otras palabras, llama a `senalar_riesgo` (sin datos); no redacta ayuda, consejos ni números (el prompt lo prohíbe y no contiene ningún número). Lo que escribió se descarta.
+- **Registro:** solo `{ evento:'riesgo', donde:'mensajes'|'perfil'|'modelo' }`. Nunca el texto, ni la frase que activó la señal (el detector solo devuelve sí/no).
+- **Texto SIN revisar:** el texto no está marcado como revisado por el equipo (PRUEBAS lo exige revisado). ⚠️ El 113 y la "opción 5" no se pudieron confirmar del todo: fuentes oficiales
+  (gob.pe/555 y notas del Minsa) dicen que la Línea 113 es gratuita y de 24 horas y que ofrece salud mental, pero una guía la describe como subopción de otra opción. Verificar llamando o en gob.pe antes de publicar.
+
+**Qué puede NO detectar** (es una ayuda, no una garantía):
+1. Lo dicho con metáforas, ironía o sin palabras de riesgo ("ya no puedo", "estoy cansado de todo", "quiero que todo pare").
+2. Jerga, faltas de ortografía que cambien la palabra ("sucidio"), abreviaturas ("tkm", "kiero mrir"), otros idiomas y lenguas originarias, emojis.
+3. Letras separadas ("s u i c i d i o"), palabras partidas en varios mensajes o frases cuyo sentido solo se entiende con todo el historial.
+4. Dolor que no usa estas palabras: duelo, acoso, soledad, hambre, enfermedad, trastornos de la alimentación.
+5. Contexto: no distingue quien lo siente de quien cuenta algo de otra persona. Por eso **activa de más**: "no quiero morirme" activa la ayuda; "estudiar psicología para prevenir el suicidio" también.
+6. Modismos que NO activan: solo los cubiertos ("morirme de risa/vergüenza/hambre…", "me voy a matar estudiando"). Otros giros ("me muero de ganas") no activan, pero un modismo nuevo con una frase de riesgo dentro podría activar o no.
+7. El modelo como segunda red: nada garantiza que llame a `senalar_riesgo`, y tampoco se probó con IA real.
+8. Si una señal aparece solo en un campo que el navegador no envía (por ejemplo, el nombre de un curso), no se revisa: solo se mira texto libre.
+
 ## Cliente (`src/controlador.js`)
 - Una sola petición de chat o de rutas a la vez, y una respuesta que llega después de "Empezar de nuevo" **se descarta** (si no, el perfil y el texto de
   una conversación se mezclaban con la siguiente). La pantalla ya deshabilitaba los botones; esto es la segunda barrera. `tests/controlador.test.js`.
@@ -190,6 +215,7 @@ Estado al cierre del turno nocturno 2. [x] = hecho **y con prueba**; [ ] = pendi
 - [x] El "porqué" de la IA: lista cerrada de palabras, sin becas/sueldos/demanda/comparaciones/calificativos/cifras/datos personales y sin frases copiadas; si falla, plantilla sin otra
       llamada (`tests/explicaciones.test.js`, `tests/textos-ruta.test.jsx`, con las frases reales del primer P03). **Probado solo con modelos falsos; en el segundo P03 real no se vio
       información inventada** (revisión visual del equipo, no automática). Límites en "Textos de la IA en las rutas".
+- [x] Respuesta fija ante angustia o riesgo antes de llamar al modelo (`tests/riesgo*.test.*`): sin registrar el mensaje. **El texto no está revisado por el equipo** y el 113 no se confirmó del todo.
 - [ ] Texto de las **preguntas del chat** sin vigilancia léxica (solo largo y datos personales): R5.
 - [ ] Alertas de presupuesto en AWS (avisan, **no** cortan el gasto). Tope interno: US$25.
 - [ ] Límite de solicitudes y control de acceso **antes de publicar cualquier endpoint** (hoy solo local). En Codespaces, mantener el puerto privado y no usar `MODO_IA=bedrock`.

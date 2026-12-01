@@ -9,6 +9,7 @@ inventados pero el porqué salió repetido y rotulado como IA (era la frase mode
 saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y está probado solo con modelos falsos: falta repetir P03 con IA real.** Ver `eval/RESULTADOS.md`.
 
 ## Hecho
+- Respuesta fija ante angustia o riesgo: detector (`dominio/riesgo.js`) en servidor y navegador, señal estructurada del modelo (`senalar_riesgo`), pantalla de ayuda sin IA y sin registrar el mensaje. Texto sin revisar.
 - Kit de planificación e identidad Horizonte.
 - Base React + Vite con portada "En construcción", dependencias fijadas en `package-lock.json`
   y 2 pruebas sobre los CSV.
@@ -24,7 +25,7 @@ saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y est�
 ## Funciona y está comprobado
 - Textos de las rutas con un modelo falso que devuelve lo que inventó la IA real: no llegan a la pantalla (`tests/explicaciones.test.js`, `tests/textos-ruta.test.jsx`).
 - Controlador: una petición a la vez y respuestas tardías descartadas (`tests/controlador.test.js`).
-- `npm ci`, `npm test` (22 archivos, 333 pruebas; **tras los ajustes de P03: 26 archivos, 425 pruebas**) y `npm run build`: comprobados en la Mac con Node 22.22.2 en `noche/r3-r4`. Repetir en cada equipo.
+- `npm ci`, `npm test` (22 archivos, 333 pruebas; **hoy: 29 archivos, 558 pruebas**) y `npm run build`: comprobados en la Mac con Node 22.22.2 en `noche/r3-r4`. Repetir en cada equipo.
 - `npm run dev` abre API (127.0.0.1:8787) y web (127.0.0.1:5173) en modo simulado; el flujo completo se probó contra la API y el servidor HTTP.
 - El agente (bucle, herramientas, límites, errores, salidas inválidas) se probó **solo con un cliente Converse falso**.
 - **No comprobado:** que los cambios de P03 funcionen con la IA real (cuánto cae a plantilla, si el texto sigue siendo útil); Bedrock real con una conversación nueva (R3); la pantalla en un navegador (360 px, teclado, foco, contraste, impresión); revisión humana de textos.
@@ -37,7 +38,8 @@ saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y est�
 - **Ejecutar la prueba de Bedrock** (`docs/PRUEBA_BEDROCK.md`) y cerrar R3 con P03 y una conversación nueva con IA real. Confirmar el tipo de crédito de AWS.
 - Revisar `noche/r3-r4`, abrirla en el navegador (celular 360 px, teclado, imprimir la hoja) y recién entonces unir a `main`.
 - **Revisar y publicar el glosario** (persona responsable: ___): hoy los 7 términos están `revisado: false`. Al publicarlos hay que actualizar `tests/glosario.test.js`.
-- Revisar con una persona los textos fijos de `src/textos.js` ("qué falta averiguar", preguntas para casa y para un profesional) y el texto de angustia (PRUEBAS exige una respuesta fija revisada; hoy solo hay una línea en el prompt).
+- Revisar con una persona los textos fijos de `src/textos.js` ("qué falta averiguar", preguntas para casa y para un profesional) y **el texto de ayuda ante riesgo** (`TEXTO_AYUDA_RIESGO`: ya se muestra, pero NO está marcado como revisado; PRUEBAS lo exige revisado). **Confirmar el 113 y la "opción 5"** llamando o en gob.pe.
+- Probar con IA real si el modelo llama a `senalar_riesgo` con frases indirectas (casos adversos de R5).
 - R5: 10 perfiles y casos adversos con IA real, costo medido, prueba con adultos. R6: README, LICENSE con nombres, láminas, video.
 - Verificar disponibilidad del nombre "Horizonte".
 

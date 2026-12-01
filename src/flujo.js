@@ -15,7 +15,7 @@ export const perfilVacio = () => ({
 });
 
 export const estadoInicial = {
-  paso: 'cargando', // cargando | sin_servidor | portada | chat | confirmar | rutas | como_llego | casa
+  paso: 'cargando', // cargando | sin_servidor | portada | chat | confirmar | rutas | como_llego | casa | riesgo
   modo: null, // 'simulado' mientras no haya IA real
   etiquetas: [],
   ejemplos: [],
@@ -41,8 +41,12 @@ const mensajeAsistente = (r) => (r.origen === 'fijo' ? { rol: 'asistente', texto
 const RESPUESTAS_TARDIAS = ['chat_ok', 'rutas_ok', 'rutas_pregunta', 'falla', 'privacidad'];
 
 export function reducir(estado, accion) {
-  if (estado.paso === 'portada' && RESPUESTAS_TARDIAS.includes(accion.tipo)) return estado;
+  // En la portada (nueva conversación) y en la pantalla de ayuda, lo que llegue tarde se ignora.
+  if ((estado.paso === 'portada' || estado.paso === 'riesgo') && RESPUESTAS_TARDIAS.includes(accion.tipo)) return estado;
   switch (accion.tipo) {
+    case 'riesgo':
+      // Ayuda fija: se borra TODO lo de la conversación (mensajes, perfil, rutas) y solo se puede salir con "Empezar de nuevo".
+      return { ...estadoInicial, paso: 'riesgo', modo: estado.modo, etiquetas: estado.etiquetas, ejemplos: estado.ejemplos, glosario: estado.glosario, glosarioPendiente: estado.glosarioPendiente };
     case 'inicio_ok':
       return { ...estado, paso: 'portada', modo: accion.modo, etiquetas: accion.etiquetas, ejemplos: accion.ejemplos, glosario: accion.glosario ?? [], glosarioPendiente: accion.glosarioPendiente ?? 0, error: null, ocupado: false };
     case 'inicio_error':

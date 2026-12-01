@@ -7,6 +7,7 @@ import ListaRutas from './componentes/ListaRutas.jsx';
 import Marco from './componentes/Marco.jsx';
 import { ErrorHonesto } from './componentes/Piezas.jsx';
 import Portada from './componentes/Portada.jsx';
+import Riesgo from './componentes/Riesgo.jsx';
 import { crearControlador } from './controlador.js';
 import { estadoInicial, reducir } from './flujo.js';
 
@@ -98,6 +99,12 @@ export default function App() {
           paso={3}
         >
           <HojaCasa perfil={perfil} rutas={estado.rutas} modo={modo} onVolver={() => dispatch({ tipo: 'volver_rutas' })} />
+        </Marco>
+      );
+    case 'riesgo':
+      return (
+        <Marco key={paso} modo={modo} titulo="Antes de seguir" paso={null}>
+          <Riesgo onReiniciar={reiniciar} />
         </Marco>
       );
     default:
