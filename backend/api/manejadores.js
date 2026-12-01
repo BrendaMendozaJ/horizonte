@@ -9,6 +9,9 @@ const MAX_TEXTO_MODELO = 1000;
 const MAX_SUGERENCIAS = 6;
 const MAX_SUGERENCIA_CARACTERES = 80;
 
+// Ideas para quien todavía no sabe qué contar. Todas son etiquetas reales del catálogo (lo vigila una prueba).
+export const SUGERENCIAS_BASE = ['tecnología', 'dibujar', 'ayudar a personas', 'negocios', 'medio ambiente', 'máquinas'];
+
 const MENSAJE_FALLA_IA = 'No pude generar la respuesta en este momento. Inténtalo de nuevo en unos segundos.';
 const MENSAJE_FALLA_INTERNA = 'Algo salió mal de nuestro lado. Inténtalo de nuevo.';
 
@@ -66,7 +69,7 @@ export function crearApi({ catalogo, ejemplos, modelo, log = () => {} }) {
           cuerpo: {
             tipo: 'pregunta',
             texto: 'Antes de seguir necesito saber un poco más de ti. ¿Qué cosas te gusta hacer?',
-            sugerencias: catalogo.etiquetas.slice(0, 6),
+            sugerencias: SUGERENCIAS_BASE,
             perfil: perfilNuevo,
             modo: modelo.modo,
           },
@@ -94,7 +97,7 @@ export function crearApi({ catalogo, ejemplos, modelo, log = () => {} }) {
             tipo: 'pregunta',
             texto:
               'Todavía sé muy poco para proponerte rutas con sentido. Sin presión: ¿qué actividades concretas disfrutas, aunque sean pequeñas?',
-            sugerencias: catalogo.etiquetas.slice(0, 6),
+            sugerencias: SUGERENCIAS_BASE,
             perfil: { ...perfil.valor, confirmado: false },
             modo: modelo.modo,
           },

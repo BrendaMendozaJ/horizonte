@@ -1,6 +1,6 @@
 // Flujo completo contra la API (manejadores), con el modelo simulado.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { crearApi } from '../backend/api/manejadores.js';
+import { SUGERENCIAS_BASE, crearApi } from '../backend/api/manejadores.js';
 import { diferenciasConCatalogo } from '../backend/dominio/rutas.js';
 import { perfilVacio } from '../backend/dominio/validacion.js';
 import { crearModeloSimulado } from '../backend/modelo/simulado.js';
@@ -32,6 +32,10 @@ function estudiante(api) {
 }
 
 describe('GET inicio y salud', () => {
+  it('las sugerencias fijas de la API son etiquetas reales del catálogo', () => {
+    for (const s of SUGERENCIAS_BASE) expect(catalogo.etiquetas).toContain(s);
+  });
+
   it('salud dice que está bien y en qué modo corre', async () => {
     const r = await crear().salud();
     expect(r.status).toBe(200);

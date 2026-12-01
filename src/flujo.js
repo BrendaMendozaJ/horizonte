@@ -1,0 +1,107 @@
+// Máquina de estados de la interfaz: una función pura, fácil de probar y de explicar.
+// Pasos: cargando → portada → chat ⇄ confirmar → rutas. Las rutas SOLO se aceptan con el perfil confirmado.
+
+export const LIMITE_MENSAJES = 20; // el servidor no acepta más historial que esto
+
+export const perfilVacio = () => ({
+  intereses: [],
+  interesesLibres: [],
+  fortalezas: [],
+  notas: {},
+  presupuesto: null,
+  preferencia: null,
+  preocupacion: null,
+  confirmado: false,
+});
+
+export const estadoInicial = {
+  paso: 'cargando', // cargando | sin_servidor | portada | chat | confirmar | rutas
+  modo: null, // 'simulado' mientras no haya IA real
+  etiquetas: [],
+  ejemplos: [],
+  mensajes: [], // solo en memoria: nada se guarda en el navegador
+  sugerencias: [],
+  perfil: perfilVacio(),
+  rutas: [],
+  ocupado: false,
+  error: null, // { mensaje, reintento: 'inicio' | 'chat' | 'rutas' }
+  desdeConfirmacion: false,
+};
+
+const sinConfirmar = (perfil) => ({ ...perfil, confirmado: false });
+
+// Respuestas del servidor que pueden llegar tarde: si la persona ya empezó de nuevo, se ignoran.
+const RESPUESTAS_TARDIAS = ['chat_ok', 'rutas_ok', 'rutas_pregunta', 'falla'];
+
+export function reducir(estado, accion) {
+  if (estado.paso === 'portada' && RESPUESTAS_TARDIAS.includes(accion.tipo)) return estado;
+  switch (accion.tipo) {
+    case 'inicio_ok':
+      return { ...estado, paso: 'portada', modo: accion.modo, etiquetas: accion.etiquetas, ejemplos: accion.ejemplos, error: null, ocupado: false };
+    case 'inicio_error':
+      return { ...estado, paso: 'sin_servidor', ocupado: false, error: { mensaje: accion.mensaje, reintento: 'inicio' } };
+    case 'reintentando_inicio':
+      return { ...estado, paso: 'cargando', error: null };
+
+    case 'empezar':
+      return { ...estado, paso: 'chat', mensajes: [], sugerencias: [], perfil: perfilVacio(), rutas: [], ocupado: true, error: null, desdeConfirmacion: false };
+    case 'usar_ejemplo':
+      return { ...estado, paso: 'confirmar', mensajes: [], sugerencias: [], perfil: sinConfirmar(accion.perfil), rutas: [], ocupado: false, error: null, desdeConfirmacion: false };
+
+    case 'estudiante_dice':
+      return { ...estado, mensajes: [...estado.mensajes, { rol: 'estudiante', texto: accion.texto }], sugerencias: [], ocupado: true, error: null };
+    case 'reintentando_chat':
+      return { ...estado, ocupado: true, error: null };
+    case 'chat_ok': {
+      const r = accion.respuesta;
+      return {
+        ...estado,
+        paso: r.tipo === 'confirmar' ? 'confirmar' : 'chat',
+        mensajes: [...estado.mensajes, { rol: 'asistente', texto: r.texto }],
+        sugerencias: r.sugerencias ?? [],
+        perfil: sinConfirmar(r.perfil),
+        ocupado: false,
+        error: null,
+        desdeConfirmacion: false,
+      };
+    }
+
+    case 'editar_perfil':
+      return { ...estado, perfil: sinConfirmar(accion.perfil), error: null };
+    case 'corregir_en_chat':
+      return { ...estado, paso: 'chat', perfil: sinConfirmar(estado.perfil), ocupado: false, error: null, desdeConfirmacion: true };
+
+    case 'confirmar':
+      return { ...estado, perfil: { ...estado.perfil, confirmado: true }, ocupado: true, error: null };
+    case 'rutas_ok':
+      // La puerta de confirmación: sin perfil confirmado, la respuesta se ignora.
+      if (!estado.perfil.confirmado) return estado;
+      return { ...estado, paso: 'rutas', rutas: accion.rutas, ocupado: false, error: null };
+    case 'rutas_pregunta': {
+      const r = accion.respuesta;
+      return {
+        ...estado,
+        paso: 'chat',
+        mensajes: [...estado.mensajes, { rol: 'asistente', texto: r.texto }],
+        sugerencias: r.sugerencias ?? [],
+        perfil: sinConfirmar(r.perfil),
+        ocupado: false,
+        error: null,
+        desdeConfirmacion: false,
+      };
+    }
+
+    case 'falla':
+      return { ...estado, ocupado: false, perfil: sinConfirmar(estado.perfil), error: { mensaje: accion.mensaje, reintento: accion.reintento } };
+
+    case 'ninguna_convence':
+      return { ...estado, paso: 'chat', rutas: [], perfil: sinConfirmar(estado.perfil), ocupado: false, error: null, desdeConfirmacion: true };
+    case 'reiniciar':
+      return { ...estadoInicial, paso: 'portada', modo: estado.modo, etiquetas: estado.etiquetas, ejemplos: estado.ejemplos };
+    default:
+      return estado;
+  }
+}
+
+/** Lo que se manda al servidor: solo los últimos mensajes que él acepta. */
+export const mensajesParaEnviar = (estado) => estado.mensajes.slice(-LIMITE_MENSAJES);

@@ -1,0 +1,51 @@
+import { useState } from 'react';
+import paisaje from '../assets/horizonte.svg';
+import { esSimulado } from '../textos.js';
+import { BandaModo } from './Marco.jsx';
+import { AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
+
+export default function Portada({ modo, ejemplos, ocupado, error, onEmpezar, onEjemplo, onReintentar }) {
+  const [elegido, setElegido] = useState(ejemplos[0]?.id ?? '');
+  return (
+    <div className="pantalla">
+      <BandaModo modo={modo} />
+      <main className="cielo">
+        <div className="cielo-contenido">
+          <p>
+            <strong>Horizonte</strong>
+          </p>
+          <h1>
+            Tu camino empieza <em>con una pregunta.</em>
+          </h1>
+          <p>Aunque en casa nadie conozca el proceso: explora al menos 3 rutas y entiende por qué aparece cada una.</p>
+
+          <section className="panel" aria-label="Empezar">
+            <AvisoPrivacidad simulado={esSimulado(modo)} />
+            <ErrorHonesto error={error} onReintentar={onReintentar} />
+            <button type="button" className="boton principal ancho" onClick={onEmpezar} disabled={ocupado}>
+              Empezar
+            </button>
+
+            {ejemplos.length > 0 && (
+              <div className="ejemplo">
+                <label htmlFor="ejemplo">¿Solo quieres ver cómo funciona? Usa un perfil de ejemplo.</label>
+                <select id="ejemplo" value={elegido} onChange={(e) => setElegido(e.target.value)}>
+                  {ejemplos.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.id} · {e.grado} · {e.ciudad} (ficticio)
+                    </option>
+                  ))}
+                </select>
+                <button type="button" className="boton secundario ancho" disabled={ocupado} onClick={() => onEjemplo(ejemplos.find((e) => e.id === elegido))}>
+                  Usar este perfil de ejemplo
+                </button>
+                <p className="suave">Son personas inventadas. No hay datos reales de nadie.</p>
+              </div>
+            )}
+          </section>
+        </div>
+        <img className="paisaje" src={paisaje} alt="" />
+      </main>
+    </div>
+  );
+}

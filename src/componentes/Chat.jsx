@@ -1,0 +1,83 @@
+import { useEffect, useRef, useState } from 'react';
+import { ROTULO_PRUEBA, esSimulado } from '../textos.js';
+import { AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
+
+export const MAX_CARACTERES = 1000;
+
+export default function Chat({ modo, mensajes, sugerencias, ocupado, error, desdeConfirmacion, onEnviar, onReintentar, onReiniciar }) {
+  const [texto, setTexto] = useState('');
+  const fin = useRef(null);
+  useEffect(() => {
+    fin.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [mensajes.length, ocupado]);
+
+  function enviar(e) {
+    e.preventDefault();
+    const limpio = texto.trim();
+    if (!limpio || ocupado) return;
+    onEnviar(limpio);
+    setTexto('');
+  }
+
+  return (
+    <section aria-label="Conversación">
+      <AvisoPrivacidad simulado={esSimulado(modo)} />
+      {desdeConfirmacion && <p className="nota">Cuéntame qué quieres corregir o agregar.</p>}
+
+      <div className="mensajes" role="log" aria-live="polite" aria-label="Mensajes">
+        {mensajes.map((m, i) => (
+          <div key={i} className={`mensaje ${m.rol}`}>
+            <span className="solo-lector">{m.rol === 'estudiante' ? 'Tú: ' : 'Horizonte: '}</span>
+            <p>{m.texto}</p>
+            {m.rol === 'asistente' && esSimulado(modo) && <span className="rotulo">{ROTULO_PRUEBA}</span>}
+          </div>
+        ))}
+        {ocupado && (
+          <p className="pensando" role="status">
+            Pensando…
+          </p>
+        )}
+        <div ref={fin} />
+      </div>
+
+      <ErrorHonesto error={error} onReintentar={onReintentar} />
+
+      {!ocupado && sugerencias.length > 0 && (
+        <ul className="sugerencias" aria-label="Respuestas sugeridas">
+          {sugerencias.map((s) => (
+            <li key={s}>
+              <button type="button" className="boton sugerencia" onClick={() => onEnviar(s)}>
+                {s}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form onSubmit={enviar} className="formulario">
+        <label htmlFor="respuesta">Tu respuesta</label>
+        <textarea
+          id="respuesta"
+          rows={2}
+          maxLength={MAX_CARACTERES}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          placeholder="Escribe con tus palabras"
+          autoComplete="off"
+        />
+        {texto.length > MAX_CARACTERES - 150 && (
+          <p className="suave">
+            {texto.length} de {MAX_CARACTERES} caracteres
+          </p>
+        )}
+        <button type="submit" className="boton principal ancho" disabled={ocupado || !texto.trim()}>
+          Enviar
+        </button>
+      </form>
+
+      <button type="button" className="boton enlace" onClick={onReiniciar}>
+        Empezar de nuevo
+      </button>
+    </section>
+  );
+}
