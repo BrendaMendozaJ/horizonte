@@ -15,7 +15,7 @@ export function armarRutas(catalogo, candidatas, presentadas) {
       catalogo: hechosDeCarrera(carrera), // CÓDIGO
       evidencia: structuredClone(candidata.evidencia), // CÓDIGO
       presupuesto: candidata.presupuesto, // CÓDIGO
-      cumplePreferencia: candidata.cumplePreferencia, // CÓDIGO (se agrega al contrato; ver INFORME_NOCHE)
+      cumplePreferencia: candidata.cumplePreferencia, // CÓDIGO (contrato aprobado: ver ARQUITECTURA)
       porque: p.porque, // IA
       ojo: p.ojo, // IA
       siguientePaso: p.siguientePaso, // IA

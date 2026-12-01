@@ -45,6 +45,7 @@ eval/     ejecución de perfiles y casos adversos
   catalogo: { nombre, tipo, area, duracionAnios, costoMin, costoMax, requisitos[], salidas[] }, // CÓDIGO
   evidencia: { interesesCoinciden[], cursosRelacionados:[{curso,nota|null}], nivel:'con evidencia'|'para explorar' }, // CÓDIGO
   presupuesto: 'entra'|'algunas opciones'|'supera'|null, // CÓDIGO
+  cumplePreferencia: true|false|null,                    // CÓDIGO: null si no dijo un tipo (universidad o técnico) con claridad
   porque, ojo, siguientePaso,                            // IA
   preguntasParaCasa: string[] }                          // IA
 ```
@@ -80,6 +81,9 @@ Lo que no necesita juicio (datos, filtros, presupuesto, validación) es código.
 - Devuelve hasta 8. Los empates no se presentan como ranking.
 - Si hay menos de 3 con interés exacto, completa con opciones "para explorar" (por cursos o área) e indícalo.
 - Las notas apoyan o advierten; **no excluyen**. El presupuesto **no excluye**.
+- `cumplePreferencia` compara el tipo de la carrera con lo que dijo el estudiante: "universidad" → Carrera
+  universitaria; "técnico" → Programa técnico. "Corta" por sí sola **no** significa técnico, y "cerca de casa" o
+  "pública" no se interpretan (no hay datos). Si dice ambas o ninguna, es `null`.
 - Lo ya analizado con los perfiles: P04 y P08 tienen solo 2 carreras con interés exacto; P10 ninguna,
   así que el agente debe preguntarle más; en P01, 7 carreras empatan con un interés exacto cada una. Etiquetas sin equivalencia exacta:
   videojuegos, música, videos, "varias cosas". Cualquier equivalencia la propone el modelo y

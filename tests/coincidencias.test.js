@@ -133,7 +133,10 @@ describe('preferencia', () => {
     expect(tipoPreferido('universidad')).toBe('Carrera universitaria');
     expect(tipoPreferido('universidad pública')).toBe('Carrera universitaria');
     expect(tipoPreferido('programa técnico')).toBe('Programa técnico');
-    expect(tipoPreferido('Carrera corta para trabajar pronto')).toBe('Programa técnico');
+    // "corta" por sí sola NO significa programa técnico (decisión del equipo): no se decide por él o ella
+    expect(tipoPreferido('Carrera corta para trabajar pronto')).toBeNull();
+    expect(tipoPreferido('carrera corta')).toBeNull();
+    expect(tipoPreferido('algo corto y técnico')).toBe('Programa técnico');
     expect(tipoPreferido('todavía no sabe')).toBeNull();
     expect(tipoPreferido('estudiar cerca de casa')).toBeNull();
     expect(tipoPreferido(null)).toBeNull();

@@ -15,7 +15,7 @@ const NOTA_NEUTRA = 2.5; // una carrera sin notas conocidas no sube ni baja
 export function tipoPreferido(preferencia) {
   if (typeof preferencia !== 'string') return null;
   const t = normalizarTexto(preferencia);
-  const tecnico = /\b(tecnic[oa]s?|cortas?)\b/.test(t);
+  const tecnico = /\btecnic[oa]s?\b/.test(t); // "corta" sola no significa técnico
   const universidad = /\b(universidad(es)?|universitari[oa]s?)\b/.test(t);
   if (tecnico === universidad) return null; // ninguno, o ambos: no se decide por él
   return tecnico ? 'Programa técnico' : 'Carrera universitaria';
