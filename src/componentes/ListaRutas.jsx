@@ -24,7 +24,7 @@ const Lista = ({ items }) => (
 );
 
 /** Recibo de evidencia: cada bloque dice de dónde sale (catálogo, tú, o IA). Los hechos vienen del código. */
-export function TarjetaRuta({ ruta, modo, presupuesto }) {
+export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
   const c = ruta.catalogo;
   const idTitulo = `ruta-${ruta.id}`;
   const ev = ruta.evidencia;
@@ -37,7 +37,7 @@ export function TarjetaRuta({ ruta, modo, presupuesto }) {
       {ev.nivel === 'para explorar' && <p className="insignia">Para explorar: todavía sabemos poco</p>}
       {ruta.cumplePreferencia === false && <p className="insignia aviso-insignia">No es el tipo de estudio que preferías</p>}
 
-      <Bloque rotulo="Tú dijiste">
+      <Bloque rotulo="Tú dijiste · de tu perfil">
         {ev.interesesCoinciden.length > 0 ? (
           <p>Dijiste que te interesa: {ev.interesesCoinciden.join(', ')}.</p>
         ) : (
@@ -45,7 +45,7 @@ export function TarjetaRuta({ ruta, modo, presupuesto }) {
         )}
       </Bloque>
 
-      <Bloque rotulo="Tus notas relacionadas · de lo que contaste">
+      <Bloque rotulo="Tus notas relacionadas · de tu perfil y del catálogo">
         <ul className="lista">
           {ev.cursosRelacionados.map((x) => (
             <li key={x.curso}>
@@ -76,24 +76,38 @@ export function TarjetaRuta({ ruta, modo, presupuesto }) {
         <p>{ruta.porque}</p>
       </Bloque>
 
-      <Bloque rotulo={esSimulado(modo) ? 'Ojo · Texto de prueba (sin IA)' : 'Ojo'} clase="ojo">
+      <Bloque rotulo={esSimulado(modo) ? 'Ojo · Texto de prueba (sin IA)' : 'Ojo · IA y reglas'} clase="ojo">
         <p>{ruta.ojo}</p>
       </Bloque>
+
+      {onComoLlego && (
+        <button type="button" className="boton principal ancho separado" aria-label={`Cómo llego a ${c.nombre}`} onClick={() => onComoLlego(ruta.id)}>
+          Cómo llego
+        </button>
+      )}
     </article>
   );
 }
 
-export default function ListaRutas({ rutas, modo, presupuesto, onNinguna, onReiniciar }) {
+export default function ListaRutas({ rutas, modo, presupuesto, onNinguna, onReiniciar, onComoLlego, onHoja }) {
   return (
     <section aria-label="Tus rutas">
       <p>No hay un orden de mejor a peor. Son ideas para explorar con calma.</p>
+      <p className="suave">
+        Cada bloque dice de dónde sale: de lo que tú contaste, del catálogo de carreras o {esSimulado(modo) ? 'de un texto de prueba (sin IA)' : 'de la IA'}.
+      </p>
       <div className="rutas">
         {rutas.map((r) => (
-          <TarjetaRuta key={r.id} ruta={r} modo={modo} presupuesto={presupuesto} />
+          <TarjetaRuta key={r.id} ruta={r} modo={modo} presupuesto={presupuesto} onComoLlego={onComoLlego} />
         ))}
       </div>
       <p className="frase-final">Es una guía para conversar, no una decisión.</p>
       <div className="acciones">
+        {onHoja && (
+          <button type="button" className="boton principal ancho" onClick={onHoja}>
+            Hoja para conversar en casa
+          </button>
+        )}
         <button type="button" className="boton secundario ancho" onClick={onNinguna}>
           Ninguna me convence
         </button>

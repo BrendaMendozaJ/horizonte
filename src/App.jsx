@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 import Chat from './componentes/Chat.jsx';
 import Confirmacion from './componentes/Confirmacion.jsx';
+import ComoLlego from './componentes/ComoLlego.jsx';
+import HojaCasa from './componentes/HojaCasa.jsx';
 import ListaRutas from './componentes/ListaRutas.jsx';
 import Marco from './componentes/Marco.jsx';
 import { ErrorHonesto } from './componentes/Piezas.jsx';
@@ -61,7 +63,38 @@ export default function App() {
           }
           paso={1}
         >
-          <ListaRutas rutas={estado.rutas} modo={modo} presupuesto={perfil.presupuesto} onNinguna={() => dispatch({ tipo: 'ninguna_convence' })} onReiniciar={reiniciar} />
+          <ListaRutas rutas={estado.rutas} modo={modo} presupuesto={perfil.presupuesto} onNinguna={() => dispatch({ tipo: 'ninguna_convence' })} onReiniciar={reiniciar} onComoLlego={(id) => dispatch({ tipo: 'ver_como_llego', id })} onHoja={() => dispatch({ tipo: 'ver_hoja' })} />
+        </Marco>
+      );
+    case 'como_llego': {
+      const ruta = estado.rutas.find((r) => r.id === estado.rutaId);
+      if (!ruta) return null;
+      return (
+        <Marco
+          modo={modo}
+          titulo={
+            <>
+              Cómo <em>llego</em>
+            </>
+          }
+          paso={2}
+        >
+          <ComoLlego ruta={ruta} modo={modo} glosario={estado.glosario} glosarioPendiente={estado.glosarioPendiente} onVolver={() => dispatch({ tipo: 'volver_rutas' })} onHoja={() => dispatch({ tipo: 'ver_hoja' })} />
+        </Marco>
+      );
+    }
+    case 'casa':
+      return (
+        <Marco
+          modo={modo}
+          titulo={
+            <>
+              Para conversar <em>en casa</em>
+            </>
+          }
+          paso={3}
+        >
+          <HojaCasa perfil={perfil} rutas={estado.rutas} modo={modo} onVolver={() => dispatch({ tipo: 'volver_rutas' })} />
         </Marco>
       );
     default:

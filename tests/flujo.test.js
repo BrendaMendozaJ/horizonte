@@ -148,3 +148,40 @@ describe('avisos de privacidad en el flujo', () => {
     expect(aplicar(e, { tipo: 'estudiante_dice', texto: 'dibujar' }).aviso).toBeNull();
   });
 });
+
+describe('R4: "Cómo llego" y hoja para casa', () => {
+  const rutas = [{ id: 'C01' }, { id: 'C02' }, { id: 'C03' }];
+  const enRutas = aplicar(listo, { tipo: 'usar_ejemplo', perfil: ejemploPerfil }, { tipo: 'confirmar' }, { tipo: 'rutas_ok', rutas });
+
+  it('desde las rutas se puede ver "Cómo llego" de una ruta y volver', () => {
+    const e = aplicar(enRutas, { tipo: 'ver_como_llego', id: 'C02' });
+    expect(e.paso).toBe('como_llego');
+    expect(e.rutaId).toBe('C02');
+    const v = aplicar(e, { tipo: 'volver_rutas' });
+    expect(v.paso).toBe('rutas');
+    expect(v.rutas).toHaveLength(3);
+  });
+
+  it('no se puede abrir una ruta que no está en la lista', () => {
+    expect(aplicar(enRutas, { tipo: 'ver_como_llego', id: 'C99' })).toEqual(enRutas);
+  });
+
+  it('sin rutas (perfil sin confirmar) no hay "Cómo llego" ni hoja', () => {
+    const sinRutas = aplicar(listo, { tipo: 'usar_ejemplo', perfil: ejemploPerfil });
+    expect(aplicar(sinRutas, { tipo: 'ver_como_llego', id: 'C01' }).paso).toBe('confirmar');
+    expect(aplicar(sinRutas, { tipo: 'ver_hoja' }).paso).toBe('confirmar');
+  });
+
+  it('la hoja para casa se abre desde las rutas y vuelve a ellas', () => {
+    const e = aplicar(enRutas, { tipo: 'ver_hoja' });
+    expect(e.paso).toBe('casa');
+    expect(aplicar(e, { tipo: 'volver_rutas' }).paso).toBe('rutas');
+  });
+
+  it('"Ninguna me convence" desde la hoja o desde "Cómo llego" limpia todo y vuelve al chat', () => {
+    const e = aplicar(enRutas, { tipo: 'ver_como_llego', id: 'C01' }, { tipo: 'ninguna_convence' });
+    expect(e.paso).toBe('chat');
+    expect(e.rutas).toEqual([]);
+    expect(e.rutaId).toBeNull();
+  });
+});

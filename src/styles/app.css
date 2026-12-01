@@ -96,3 +96,26 @@ textarea { resize: vertical; }
   .acciones { grid-template-columns: 1fr 1fr; }
   .acciones .enlace { grid-column: 1 / -1; }
 }
+
+/* R4: separación, glosario y hoja para casa */
+.separado { margin-top: var(--espacio-3); }
+.glosario { margin: var(--espacio-2) 0 0; }
+.glosario dt { font-weight: 700; margin-top: var(--espacio-2); }
+.glosario dd { margin: 0; }
+.hoja { background: var(--superficie); border-radius: var(--radio); padding: var(--espacio-3) var(--espacio-3) var(--espacio-4); }
+.hoja h3 { margin: 0 0 var(--espacio-1); font-size: 1.15rem; }
+.hoja h4 { margin: 0; font-size: 1.05rem; }
+.hoja .lista { margin: var(--espacio-1) 0 0; padding-left: var(--espacio-4); }
+.ruta-hoja { margin-top: var(--espacio-3); padding-top: var(--espacio-2); border-top: 1px solid var(--borde-suave); }
+.ruta-hoja p { margin: var(--espacio-1) 0 0; }
+.renglones span { display: block; height: 2.2rem; border-bottom: 1px solid var(--borde); }
+
+/* La hoja para casa se imprime clara, sin paisaje ni botones (los colores vienen de las variables de impresión). */
+@media print {
+  .noprint, .cabecera, .pasos, .banda-prueba, .paisaje { display: none; }
+  body { background: var(--fondo); font-size: 12pt; }
+  .pantalla { min-height: 0; display: block; }
+  .cuerpo { max-width: none; padding: 0; }
+  .hoja { border-radius: 0; padding: 0; background: var(--fondo); }
+  .ruta-hoja, .bloque { break-inside: avoid; }
+}

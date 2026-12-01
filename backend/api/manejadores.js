@@ -1,6 +1,7 @@
 // Funciones puras de la API: reciben el cuerpo ya leído y devuelven { status, cuerpo }.
 // No saben nada de HTTP, así pueden moverse a Lambda sin cambios (ARQUITECTURA).
 import { buscarCandidatas } from '../dominio/coincidencias.js';
+import { GLOSARIO, terminosPublicables } from '../dominio/glosario.js';
 import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../dominio/privacidad.js';
 import { armarRutas, diferenciasConCatalogo } from '../dominio/rutas.js';
 import { validarMensajes, validarPerfil, validarPresentarRutas } from '../dominio/validacion.js';
@@ -20,7 +21,7 @@ const error = (status, mensaje) => ({ status, cuerpo: { tipo: 'error', mensaje }
 const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const hayEvidenciaMinima = (perfil) => perfil.intereses.length + perfil.interesesLibres.length > 0;
 
-export function crearApi({ catalogo, ejemplos, modelo, log = () => {} }) {
+export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log = () => {} }) {
   /** Registra solo el tipo de falla. Nunca el texto del estudiante ni el mensaje del proveedor. */
   const registrarFalla = (donde, e) => log({ evento: 'falla', donde, codigo: String(e?.name ?? 'Error').slice(0, 40) });
 
@@ -30,7 +31,11 @@ export function crearApi({ catalogo, ejemplos, modelo, log = () => {} }) {
     },
 
     async inicio() {
-      return { status: 200, cuerpo: { modo: modelo.modo, etiquetas: catalogo.etiquetas, ejemplos } };
+      const publicables = terminosPublicables(glosario);
+      return {
+        status: 200,
+        cuerpo: { modo: modelo.modo, etiquetas: catalogo.etiquetas, ejemplos, glosario: publicables, glosarioPendiente: glosario.length - publicables.length },
+      };
     },
 
     async chat(cuerpo) {

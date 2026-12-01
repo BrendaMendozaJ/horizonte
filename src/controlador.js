@@ -14,7 +14,7 @@ export function crearControlador({ dispatch, leer, api = API }) {
   async function cargar() {
     try {
       const d = await api.obtenerInicio();
-      dispatch({ tipo: 'inicio_ok', modo: d.modo, etiquetas: d.etiquetas, ejemplos: d.ejemplos });
+      dispatch({ tipo: 'inicio_ok', modo: d.modo, etiquetas: d.etiquetas, ejemplos: d.ejemplos, glosario: d.glosario, glosarioPendiente: d.glosarioPendiente });
     } catch (e) {
       dispatch({ tipo: 'inicio_error', mensaje: e.message });
     }

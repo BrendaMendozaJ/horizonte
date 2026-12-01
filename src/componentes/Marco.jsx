@@ -3,7 +3,6 @@ import paisaje from '../assets/horizonte.svg';
 import { esSimulado } from '../textos.js';
 
 const PASOS = ['Cuéntame', 'Rutas', 'Cómo llego', 'En casa'];
-const PRIMER_PASO_SIN_CONSTRUIR = 2; // "Cómo llego" y "En casa" llegan en R4
 
 /** Banda que avisa que no hay IA real. Se muestra en TODAS las pantallas mientras el modo sea simulado. */
 export function BandaModo({ modo }) {
@@ -21,7 +20,6 @@ function Pasos({ actual }) {
       {PASOS.map((nombre, i) => (
         <li key={nombre} className={i < actual ? 'hecho' : i > actual ? 'pendiente' : undefined} aria-current={i === actual ? 'step' : undefined}>
           {nombre}
-          {i >= PRIMER_PASO_SIN_CONSTRUIR && <span className="solo-lector"> (todavía no disponible)</span>}
         </li>
       ))}
     </ol>

@@ -15,14 +15,17 @@ export const perfilVacio = () => ({
 });
 
 export const estadoInicial = {
-  paso: 'cargando', // cargando | sin_servidor | portada | chat | confirmar | rutas
+  paso: 'cargando', // cargando | sin_servidor | portada | chat | confirmar | rutas | como_llego | casa
   modo: null, // 'simulado' mientras no haya IA real
   etiquetas: [],
   ejemplos: [],
+  glosario: [], // solo términos revisados por una persona (los filtra el servidor)
+  glosarioPendiente: 0,
   mensajes: [], // solo en memoria: nada se guarda en el navegador
   sugerencias: [],
   perfil: perfilVacio(),
   rutas: [],
+  rutaId: null, // ruta abierta en "Cómo llego"
   ocupado: false,
   error: null, // { mensaje, reintento: 'inicio' | 'chat' | 'rutas' }
   desdeConfirmacion: false,
@@ -38,7 +41,7 @@ export function reducir(estado, accion) {
   if (estado.paso === 'portada' && RESPUESTAS_TARDIAS.includes(accion.tipo)) return estado;
   switch (accion.tipo) {
     case 'inicio_ok':
-      return { ...estado, paso: 'portada', modo: accion.modo, etiquetas: accion.etiquetas, ejemplos: accion.ejemplos, error: null, ocupado: false };
+      return { ...estado, paso: 'portada', modo: accion.modo, etiquetas: accion.etiquetas, ejemplos: accion.ejemplos, glosario: accion.glosario ?? [], glosarioPendiente: accion.glosarioPendiente ?? 0, error: null, ocupado: false };
     case 'inicio_error':
       return { ...estado, paso: 'sin_servidor', ocupado: false, error: { mensaje: accion.mensaje, reintento: 'inicio' } };
     case 'reintentando_inicio':
@@ -103,10 +106,20 @@ export function reducir(estado, accion) {
     case 'falla':
       return { ...estado, ocupado: false, perfil: sinConfirmar(estado.perfil), error: { mensaje: accion.mensaje, reintento: accion.reintento } };
 
+    case 'ver_como_llego':
+      if (estado.paso !== 'rutas' || !estado.rutas.some((r) => r.id === accion.id)) return estado;
+      return { ...estado, paso: 'como_llego', rutaId: accion.id };
+    case 'ver_hoja':
+      if ((estado.paso !== 'rutas' && estado.paso !== 'como_llego') || estado.rutas.length === 0 || !estado.perfil.confirmado) return estado;
+      return { ...estado, paso: 'casa' };
+    case 'volver_rutas':
+      if (estado.paso !== 'como_llego' && estado.paso !== 'casa') return estado;
+      return { ...estado, paso: 'rutas', rutaId: null };
+
     case 'ninguna_convence':
-      return { ...estado, paso: 'chat', rutas: [], perfil: sinConfirmar(estado.perfil), ocupado: false, error: null, desdeConfirmacion: true };
+      return { ...estado, paso: 'chat', rutas: [], rutaId: null, perfil: sinConfirmar(estado.perfil), ocupado: false, error: null, desdeConfirmacion: true };
     case 'reiniciar':
-      return { ...estadoInicial, paso: 'portada', modo: estado.modo, etiquetas: estado.etiquetas, ejemplos: estado.ejemplos };
+      return { ...estadoInicial, paso: 'portada', modo: estado.modo, etiquetas: estado.etiquetas, ejemplos: estado.ejemplos, glosario: estado.glosario, glosarioPendiente: estado.glosarioPendiente };
     default:
       return estado;
   }

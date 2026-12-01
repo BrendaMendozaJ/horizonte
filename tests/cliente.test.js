@@ -198,3 +198,22 @@ describe('datos personales en el navegador', () => {
     expect(n.e.aviso).toMatch(/celular/);
   });
 });
+
+describe('R4 en el navegador contra el servidor', () => {
+  it('rutas → "Cómo llego" → hoja para casa → volver, con el glosario sin revisar oculto', async () => {
+    const n = navegador();
+    await n.c.cargar();
+    expect(n.e.glosario).toEqual([]); // el borrador del repositorio no está revisado
+    expect(n.e.glosarioPendiente).toBe(7);
+    n.dispatch({ tipo: 'usar_ejemplo', perfil: n.e.ejemplos[2].perfil });
+    await n.c.confirmar();
+    const id = n.e.rutas[0].id;
+    n.dispatch({ tipo: 'ver_como_llego', id });
+    expect(n.e.paso).toBe('como_llego');
+    expect(n.e.rutaId).toBe(id);
+    n.dispatch({ tipo: 'ver_hoja' });
+    expect(n.e.paso).toBe('casa');
+    n.dispatch({ tipo: 'volver_rutas' });
+    expect(n.e.paso).toBe('rutas');
+  });
+});
