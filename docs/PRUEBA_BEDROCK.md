@@ -51,6 +51,22 @@ Notas:
   ([guía](https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html)). ⚠️ No armé ese
   caso porque depende del modelo que elijas; si te sale `AccessDeniedException`, empieza por aquí.
 - Ponle un nombre claro, por ejemplo `horizonte-invocar-modelo`.
+- Plantilla para un **perfil de inferencia** (⚠️ no verificada con tu cuenta: es la estructura que describe la guía enlazada; confirma los ARN en la consola).
+  El perfil se escribe en la región de origen y el modelo en cada región de destino que muestre la consola:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "Perfil", "Effect": "Allow", "Action": "bedrock:InvokeModel",
+      "Resource": "arn:aws:bedrock:REGION:CUENTA:inference-profile/ID_DEL_PERFIL" },
+    { "Sid": "ModeloEnLasRegionesDelPerfil", "Effect": "Allow", "Action": "bedrock:InvokeModel",
+      "Resource": "arn:aws:bedrock:*::foundation-model/ID_DEL_MODELO_BASE",
+      "Condition": { "StringLike": { "bedrock:InferenceProfileArn": "arn:aws:bedrock:REGION:CUENTA:inference-profile/ID_DEL_PERFIL" } } }
+  ]
+}
+```
+  No pongas `"Resource": "*"` para salir del paso.
 
 ## 4. Credenciales: solo en tu máquina, nunca en el repo
 Elige **una** opción y crea un perfil local llamado `horizonte`:
@@ -84,7 +100,7 @@ node --env-file=.env scripts/probar-bedrock.mjs
 
 Qué hace el script: lee región y modelo **solo** del entorno (si falta alguno, se detiene y te dice cuál), envía un mensaje
 de prueba con `maxTokens` 20, e imprime región, modelo, tiempo, `stopReason`, tokens usados y la respuesta.
-No imprime credenciales; los errores se limpian (se ocultan ARN y números de cuenta).
+No imprime credenciales. Si algo falla, imprime solo el **nombre** del error, el **código HTTP** y el **requestId**, nunca el mensaje de AWS (puede traer ARN, usuarios o direcciones de SSO).
 
 ## 7. Cómo leer el resultado
 | Resultado | Qué significa | Qué hacer |
@@ -114,7 +130,12 @@ El agente ya está escrito y probado **con un cliente falso**. Falta probarlo co
    [ficha de gpt-oss-120b](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-120b.html) lista Converse y
    herramientas, pero la mención de herramientas aparece junto a otros endpoints. Si con gpt-oss no llegan las herramientas,
    prueba el respaldo (Nova 2 Lite) cambiando solo `BEDROCK_MODEL_ID`, y avisa al equipo antes de cambiar de proveedor.
-6. ⚠️ También sin verificar: cómo se comporta el modelo con los prompts de `backend/agente/prompt.js` (nunca se probó con IA real).
+6. ⚠️ También sin verificar: cómo se comporta el modelo con los prompts de `backend/agente/prompt.js` (nunca se probó con IA real),
+   si `maxTokens` (700 al conversar, 2000 al presentar) alcanza con un modelo que "razona" antes de responder, y si Bedrock acepta que se
+   reenvíen los bloques de razonamiento del modelo dentro del historial del bucle.
+7. ⚠️ Tiempos: el agente corta a los 45 s por solicitud y el navegador espera 60 s. Mira el campo `ms` de cada línea del registro; si el modelo
+   real tarda más, hay que ajustar `PLAZO_TOTAL_MS` (`backend/agente/bucle.js`) y `ESPERA_MAXIMA_MS` (`src/api.js`) **juntos**.
+   ⚠️ No verifiqué si el SDK de AWS reintenta por su cuenta ante errores transitorios (cada reintento sería una llamada facturable más); revísalo antes de medir costos.
 
 ## 9. Al terminar
 - Elimina o desactiva la clave de acceso si usaste un usuario IAM.

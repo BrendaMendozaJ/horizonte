@@ -15,7 +15,9 @@ Navegador (React) ──POST /api/chat, /api/rutas──> Backend Node ──Con
 
 ## Carpetas
 ```
-backend/  server.js · agente/ (bucle, prompt, herramientas) · dominio/ (catalogo, coincidencias, validacion) · modelo/ (bedrock.js, simulado.js)
+backend/  server.js · api/ (manejadores: funciones puras) · agente/ (bucle, prompt, herramientas, agente) · dominio/ (catalogo, coincidencias,
+          presupuesto, validacion, rutas, perfiles, privacidad, glosario) · modelo/ (index.js, bedrock.js, simulado.js)
+scripts/  dev.mjs (npm run dev) · probar-bedrock.mjs (prueba de acceso; la ejecuta una persona)
 src/      componentes y pantallas
 data/     CSV del reto (no se editan)
 tests/    Vitest
@@ -35,10 +37,16 @@ eval/     ejecución de perfiles y casos adversos
   confirmado: boolean }
 
 // POST /api/chat   { mensajes: [{rol:'estudiante'|'asistente', texto}], perfil }
-//   -> { tipo:'pregunta'|'confirmar', texto, sugerencias?: string[], perfil }
+//   -> { tipo:'pregunta'|'confirmar', texto, sugerencias?: string[], perfil, modo }
+//   -> { tipo:'privacidad', texto, descartar: number[], perfil, modo }   si algún mensaje trae DNI, celular o correo:
+//      no llega al modelo ni se registra; `descartar` son las posiciones que el navegador debe quitar del historial
 // POST /api/rutas  { perfil }   // exige perfil.confirmado === true
-//   -> { tipo:'rutas', rutas: Ruta[] }  o  { tipo:'pregunta', texto, perfil }  si falta evidencia
+//   -> { tipo:'rutas', rutas: Ruta[], modo }  o  { tipo:'pregunta', texto, perfil, modo }  si falta evidencia
+// GET  /api/inicio -> { modo, etiquetas: string[49], ejemplos: [{id, grado, ciudad, perfil}], glosario, glosarioPendiente }
+//      (`glosario` trae solo términos revisados por una persona)
+// GET  /api/salud  -> { estado:'ok', modo }
 // Error -> { tipo:'error', mensaje }   (sin detalles internos)
+// `modo` es 'simulado' (sin IA: la pantalla lo dice) o 'bedrock'.
 
 // Ruta
 { id,
@@ -48,6 +56,13 @@ eval/     ejecución de perfiles y casos adversos
   cumplePreferencia: true|false|null,                    // CÓDIGO: null si no dijo un tipo (universidad o técnico) con claridad
   porque, ojo, siguientePaso,                            // IA
   preguntasParaCasa: string[] }                          // IA
+
+// Interfaz de un modelo (la misma en modelo/simulado.js y en agente/agente.js; la API no sabe cuál usa)
+//   modelo.modo
+//   conversar({ mensajes, perfil })            -> { accion:'pregunta'|'confirmar', texto, sugerencias?, perfil }
+//   presentarRutas({ perfil, candidatas })     -> { rutas: [{ id, porque, ojo, siguientePaso, preguntasParaCasa }] }
+// modelo/bedrock.js solo llama a Converse: converse({ system, messages, toolConfig, maxTokens, temperature, timeoutMs }).
+// El bucle y las herramientas viven en agente/.
 ```
 
 ## Agente (uno solo)
@@ -66,7 +81,8 @@ pide más información si la evidencia es débil y consulta el catálogo antes d
 Lo que no necesita juicio (datos, filtros, presupuesto, validación) es código.
 
 ### Bucle y límites
-- Máximo 5 llamadas al modelo por solicitud y `maxTokens` definido.
+- Máximo 5 llamadas al modelo por solicitud, plazo total de 45 s (el navegador espera 60 s) y `maxTokens` definido
+  (700 al conversar, 2000 al presentar rutas).
 - No depender de tool choice forzado ni de salidas estructuradas: **validar** y reintentar **una** vez
   indicando el error. Si vuelve a fallar, error honesto.
 - Máximo 1000 caracteres por mensaje y 20 mensajes de historial.
@@ -98,10 +114,18 @@ Lo que no necesita juicio (datos, filtros, presupuesto, validación) es código.
 - Filtros de Bedrock Guardrails: evaluarlos en R5; no reemplazan la validación.
 
 ## Seguridad y privacidad
-- [ ] Validar entradas (tamaño, tipo) en el servidor.
-- [ ] La salida del modelo se muestra como texto plano (sin `dangerouslySetInnerHTML`).
-- [ ] Casos de inyección de instrucciones en las pruebas.
-- [ ] IAM: solo invocar el modelo elegido (y aplicar el guardrail si se usa).
-- [ ] CORS restringido y backend escuchando en `127.0.0.1` en local.
-- [ ] Sin conversaciones ni datos personales en logs; sin `localStorage` del chat.
+Estado al cierre del turno nocturno 2. [x] = hecho **y con prueba**; [ ] = pendiente.
+- [x] Validar entradas (tamaño, tipo, roles) en el servidor: `dominio/validacion.js`, `server.js` (64 KB, JSON obligatorio).
+- [x] La salida del modelo se muestra como texto plano (sin `dangerouslySetInnerHTML`): `tests/seguridad-ui.test.js`.
+- [ ] Casos de inyección de instrucciones **contra el modelo real** (R5). Hoy: el texto del estudiante y su perfil viajan solo en mensajes de usuario, nunca en `system`.
+- [ ] IAM: solo invocar el modelo elegido (plantilla en `docs/PRUEBA_BEDROCK.md`; falta crearla en AWS) y aplicar el guardrail si se usa.
+- [x] CORS restringido (sin cabeceras CORS), Host local y backend en `127.0.0.1`: `tests/servidor.test.js`.
+- [x] Sin conversaciones ni datos personales en logs; sin `localStorage`: `tests/privacidad-api.test.js`, `tests/seguridad-ui.test.js`.
+- [x] Datos personales (DNI, celular peruano, correo): detectados en navegador y servidor, no llegan al modelo ni al registro.
+      **No se detectan:** nombres, direcciones, colegio, teléfonos fijos, dígitos de otros alfabetos, números con letras
+      o partidos en varios mensajes, ni correos "disfrazados". Un rango de presupuesto como "1500-2500" se deja pasar
+      a propósito (sería indistinguible de un DNI partido en dos).
+- [x] Textos de la IA en las rutas: sin datos personales ni porcentajes. **No se vigila** en código "la mejor"/"te conviene"/sueldos/becas: va en el prompt y en R5.
 - [ ] Alertas de presupuesto en AWS (avisan, **no** cortan el gasto). Tope interno: US$25.
+- [ ] Límite de solicitudes y control de acceso **antes de publicar cualquier endpoint** (hoy solo local). En Codespaces, mantener el puerto privado y no usar `MODO_IA=bedrock`.
+- Nota: la puerta "Esto entendí" del servidor es una bandera que manda el navegador. Protege de errores, no de un cliente hostil (no hay sesión por diseño).

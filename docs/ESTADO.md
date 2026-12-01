@@ -1,6 +1,8 @@
 # Estado (actualizar al cerrar cada rebanada)
 
-**Rebanada actual:** R0 (falta la prueba de Bedrock). R1 y R2 hechas en la rama `noche/r1-r2`, sin unir a `main` y a la espera de revisión del equipo. Ver `docs/INFORME_NOCHE.md`.
+**Rebanada actual:** R3 escrita y probada solo con un cliente Converse **falso**: **NO está terminada** hasta probarla con Bedrock real
+(`docs/PRUEBA_BEDROCK.md`). R0 sin AWS, R1, R2 y R4 hechas en la rama `noche/r3-r4` (sobre `noche/r1-r2`), sin unir a `main` y a la espera de
+revisión del equipo. R5 no empezó. Ver `docs/INFORME_NOCHE.md` y `docs/INFORME_NOCHE_2.md`.
 
 ## Hecho
 - Kit de planificación e identidad Horizonte.
@@ -9,18 +11,24 @@
 - R0 sin AWS: backend local (`/api/salud`) y `npm run dev` que abre API y web.
 - R1: catálogo, coincidencias, presupuesto y validación, sin IA.
 - R2: chat → "Esto entendí" → 3 tarjetas en modo simulado ("Modo de prueba sin IA").
+- Datos personales: detector de DNI, celular y correo en navegador y servidor (con límites declarados en ARQUITECTURA).
+- R3 (preparación): agente con bucle manual de herramientas sobre Converse en `backend/agente/`; `bedrock.js` solo llama al modelo;
+  `scripts/probar-bedrock.mjs` y `docs/PRUEBA_BEDROCK.md` (sin ejecutar).
+- R4: recibo de evidencia, "Cómo llego" por ruta, hoja imprimible para casa y glosario en **borrador sin revisar** (no se muestra).
+- Revisión con 3 subagentes (seguridad, reto, experiencia) y correcciones de lo confirmado (ver INFORME_NOCHE_2).
 
 ## Funciona y está comprobado
-- `npm ci`, `npm test` (14 archivos, 157 pruebas) y `npm run build`: comprobados en la Mac con Node 22.22.2 en `noche/r1-r2`. Repetir en cada equipo.
-- `npm run dev` abre API (127.0.0.1:8787) y web (127.0.0.1:5173); el flujo completo se probó contra la API.
-- **No comprobado:** nadie ha visto la pantalla en un navegador (360 px, teclado, foco, contraste). Es lo primero que falta para cerrar R2.
+- `npm ci`, `npm test` (22 archivos, 333 pruebas) y `npm run build`: comprobados en la Mac con Node 22.22.2 en `noche/r3-r4`. Repetir en cada equipo.
+- `npm run dev` abre API (127.0.0.1:8787) y web (127.0.0.1:5173) en modo simulado; el flujo completo se probó contra la API y el servidor HTTP.
+- El agente (bucle, herramientas, límites, errores, salidas inválidas) se probó **solo con un cliente Converse falso**.
+- **No comprobado:** Bedrock real (R3); la pantalla en un navegador (360 px, teclado, foco, contraste, impresión); revisión humana de textos.
 
 ## Pendiente o bloqueado
-- Confirmar acceso a Bedrock y tipo de crédito de AWS, y hacer la prueba de acceso (resto de R0).
-- Revisar `noche/r1-r2` y recorrer R2 en el navegador antes de unir a `main`.
-- Aprobar el campo `cumplePreferencia` en la Ruta y la interfaz del modelo (decisiones 3 y 4 del informe).
-- Detector de datos personales (nombre, DNI, teléfono): no existe todavía.
-- Revisar el glosario (persona responsable: ___).
+- **Ejecutar la prueba de Bedrock** (`docs/PRUEBA_BEDROCK.md`) y cerrar R3 con P03 y una conversación nueva con IA real. Confirmar el tipo de crédito de AWS.
+- Revisar `noche/r3-r4`, abrirla en el navegador (celular 360 px, teclado, imprimir la hoja) y recién entonces unir a `main`.
+- **Revisar y publicar el glosario** (persona responsable: ___): hoy los 7 términos están `revisado: false`. Al publicarlos hay que actualizar `tests/glosario.test.js`.
+- Revisar con una persona los textos fijos de `src/textos.js` ("qué falta averiguar", preguntas para casa y para un profesional) y el texto de angustia (PRUEBAS exige una respuesta fija revisada; hoy solo hay una línea en el prompt).
+- R5: 10 perfiles y casos adversos con IA real, costo medido, prueba con adultos. R6: README, LICENSE con nombres, láminas, video.
 - Verificar disponibilidad del nombre "Horizonte".
 
 ## Decisiones
@@ -29,13 +37,17 @@
 | Mar 1 dic | Nombre: Horizonte | Va con la idea de ver lo que hay por delante |
 | Mar 1 dic | Web adaptable, no app de tienda | El track admite web; se abre desde cualquier celular sin instalar |
 | Mar 1 dic | Repo privado hasta antes de entregar | Trabajar sin exponerlo; la entrega exige open source MIT |
-| Mar 1 dic | Claude Code en la nube y pruebas en el navegador | La Mac no admite Claude Code local |
+| Mar 1 dic | Claude Code en la nube y pruebas en el navegador | Se creía que la Mac no admitía Claude Code local. **Corregido (2 dic):** la extensión de Claude Code sí funcionó en esta Mac (Node 22.22.2) y se usó en los dos turnos nocturnos |
 | Mar 1 dic | Claude Code para construir | El equipo confirmó que está permitido; se declara en el README |
 | Mié 2 dic (madrugada) | Rutas sin interés exacto no se proponen; se pregunta más | Es el caso P10; evita rutas sin evidencia |
-| Mié 2 dic (madrugada) | Interfaz del modelo por tareas (`conversar`, `presentarRutas`) | Simulado y Bedrock se pueden cambiar sin tocar la API; por confirmar |
+| Mié 2 dic (madrugada) | Interfaz del modelo por tareas (`conversar`, `presentarRutas`); el bucle del agente va en `backend/agente/` y `bedrock.js` solo llama al modelo | Aprobado por el equipo |
+| Mié 2 dic | Se mantienen 3 rutas; `cumplePreferencia` entra al contrato; "corta" sola no significa programa técnico | Aprobado por el equipo |
+| Mié 2 dic | Glosario en borrador: la app no muestra términos sin revisión humana | Regla de ESPEC; el equipo debe revisarlo |
 
 ## Uso de agentes (para la rúbrica y el README)
 | Qué se hizo | Herramienta o subagente | Qué revisó el equipo |
 |---|---|---|
 | Planificación, kit inicial y base del proyecto | Claude | ___ |
 | R0 sin AWS, R1 y R2 (trabajo nocturno, rama `noche/r1-r2`) | Claude Code en la Mac, sin supervisión | ___ (pendiente de revisar) |
+| Datos personales, R3 (preparación), R4 y correcciones (rama `noche/r3-r4`) | Claude Code en la Mac, sin supervisión | ___ (pendiente de revisar) |
+| Revisión de seguridad, del reto y de experiencia | Subagentes `revisor-seguridad`, `revisor-reto` y `revisor-experiencia` (solo leen) | ___ (cada hallazgo fue comprobado en el código antes de corregir; ver INFORME_NOCHE_2) |
