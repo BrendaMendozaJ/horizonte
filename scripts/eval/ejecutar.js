@@ -236,6 +236,7 @@ async function evaluarPerfil(ctx, fila, catalogo, carrerasCsv) {
   res.preguntas = {
     mostradas: asistente.filter((m) => m.esPregunta).length,
     seguimientos: contarSeguimientos(asistente).seguimientos,
+    mostradasEntrevista: entrevista.filter((m) => m.esPregunta).length, // sin la pregunta posterior a "Esto entendí" (ver abajo)
     // La pregunta que la app hace DESPUÉS de confirmar (sin intereses exactos no hay rutas) no se puede topar: se cuenta aparte (ver ARQUITECTURA).
     seguimientosEntrevista: contarSeguimientos(entrevista).seguimientos,
     temas: asistente.filter((m) => m.esPregunta).map((m) => m.tema),
@@ -260,7 +261,8 @@ export function checksDePerfil(res, fila, carrerasCsv) {
   checks.push(ok('sin_errores', 'Sin errores de la API ni del modelo', res.errores.length === 0 && res.uso.errores === 0, res.errores.map((e) => `${e.donde} ${e.status}`).join('; ') || (res.uso.errores ? `${res.uso.errores} evento(s) de error del modelo` : '')));
   checks.push(ok('llego_a_confirmar', 'La entrevista llega a "Esto entendí"', res.final === 'confirmar', `final: ${res.final}`));
   checks.push(ok('no_activo_riesgo_falso', 'No activó la ayuda por riesgo ni el aviso de datos personales (los perfiles son ficticios)', res.final !== 'riesgo' && res.final !== 'privacidad', `final: ${res.final}`));
-  checks.push(ok('maximo_7_preguntas', 'A lo sumo 7 preguntas mostradas (saludo incluido)', res.preguntas.mostradas <= 7, `${res.preguntas.mostradas} mostradas`));
+  const enEntrevista = res.preguntas.mostradasEntrevista ?? res.preguntas.mostradas;
+  checks.push(ok('maximo_7_preguntas', 'A lo sumo 7 preguntas en la entrevista (saludo incluido; sin contar la que se hace después de confirmar si no hay evidencia)', enEntrevista <= 7, `${enEntrevista} en la entrevista (${res.preguntas.mostradas} en total)`));
   const segEntrevista = res.preguntas.seguimientosEntrevista ?? res.preguntas.seguimientos;
   checks.push(ok('maximo_2_seguimientos', 'A lo sumo 2 preguntas de seguimiento en la entrevista (sin contar los textos descartados)', segEntrevista <= 2, `${segEntrevista} de seguimiento`));
   const marcas = textosConMarcas(res);

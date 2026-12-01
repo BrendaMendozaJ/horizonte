@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buscarCandidatas } from '../backend/dominio/coincidencias.js';
 import { elegirPorque } from '../backend/dominio/explicaciones.js';
 import { perfilVacio, validarPresentarRutas } from '../backend/dominio/validacion.js';
-import { crearModeloSimulado } from '../backend/modelo/simulado.js';
+import { TEXTOS_DE_PREGUNTA, crearModeloSimulado } from '../backend/modelo/simulado.js';
 import { catalogo, ejemplo } from './ayudas.js';
 
 const modelo = crearModeloSimulado({ catalogo });
@@ -91,5 +91,91 @@ describe('modelo simulado: conversar', () => {
   it('no repite tu texto como si fuera una recomendación: no decide', async () => {
     const r = await modelo.conversar({ mensajes: [dice('Quiero estudiar Astronomía')], perfil: perfilVacio() });
     expect(r.texto).not.toMatch(/astronom/i);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// El modo simulado extrae bien el primer mensaje estructurado (el que arma `npm run eval` con la fila de cada perfil).
+// Sigue siendo SOLO una prueba del cableado: no dice nada de la calidad de la IA.
+// ---------------------------------------------------------------------------------------------------------------
+import { perfilDesdeFila } from '../backend/dominio/perfiles.js';
+import { compararPerfil, leerFilasPerfiles, mensajeInicial } from '../scripts/eval/casos.js';
+import { SALUDO_INICIAL } from '../backend/dominio/explicaciones.js';
+
+describe('modo simulado: lee el primer mensaje con los datos de la fila', () => {
+  const filas = leerFilasPerfiles();
+  const primera = async (texto) => {
+    const r = await modelo.conversar({ mensajes: [{ rol: 'asistente', texto: SALUDO_INICIAL, tema: 'intereses' }, dice(texto)], perfil: perfilVacio() });
+    return r.perfil;
+  };
+
+  it.each(filas.map((f) => f.id))('%s: el perfil extraído es igual al de su fila (sin diferencias)', async (id) => {
+    const fila = filas.find((f) => f.id === id);
+    const extraido = await primera(mensajeInicial(fila));
+    expect(compararPerfil(perfilDesdeFila(fila, catalogo), extraido).diferencias, id).toEqual([]);
+  });
+
+  it('las etiquetas salen SOLO del tramo "Me interesan:" (no de los cursos, las fortalezas ni la preocupación)', async () => {
+    const p = await primera('Me interesan: dibujar. Se me da bien: creatividad. Mis notas son: Ciencia y Tecnología B. Me preocupa: la tecnología y los datos.');
+    expect(p.intereses).toEqual(['dibujar']);
+    expect(p.intereses).not.toContain('tecnología');
+    expect(p.intereses).not.toContain('creatividad');
+    expect(p.fortalezas).toEqual(['creatividad']);
+    expect(p.notas).toEqual({ 'Ciencia y Tecnología': 'B' });
+  });
+
+  it('prefiere la etiqueta más larga: "redes sociales" y no "redes"', async () => {
+    expect((await primera('Me interesan: dibujar, redes sociales.')).intereses).toEqual(['dibujar', 'redes sociales']);
+    expect((await primera('Me interesan: redes.')).intereses).toEqual(['redes']);
+    // y en una respuesta libre (sin el tramo "Me interesan:")
+    const r = await modelo.conversar({ mensajes: [pregunta(TEXTOS_DE_PREGUNTA.intereses), dice('me gusta la tecnología y las redes sociales')], perfil: perfilVacio() });
+    expect(r.perfil.intereses).toEqual(['tecnología', 'redes sociales']);
+  });
+
+  it('lo que no es una etiqueta del catálogo queda como interés libre (P10: música, videos, varias cosas)', async () => {
+    const p = await primera('Me interesan: música, videos, varias cosas.');
+    expect(p.intereses).toEqual([]);
+    expect(p.interesesLibres).toEqual(['música', 'videos', 'varias cosas']);
+  });
+
+  it('lee presupuesto, preferencia y preocupación del primer mensaje', async () => {
+    const p = await primera('Me interesan: leer. Podría pagar hasta S/ 1800 al mes. Prefiero: universidad. Me preocupa: la presión familiar.');
+    expect(p).toMatchObject({ presupuesto: 1800, preferencia: 'universidad', preocupacion: 'la presión familiar' });
+  });
+});
+
+describe('modo simulado: "no lo sé aún" no borra lo que ya estaba guardado', () => {
+  const guardado = { ...perfilVacio(), intereses: ['dibujar'], presupuesto: 600, preferencia: 'algo creativo', preocupacion: 'el costo', fortalezas: ['creatividad'], notas: { Matemática: 'AD' } };
+  const responder = async (preguntaClave, respuesta) => {
+    const r = await modelo.conversar({ mensajes: [pregunta(TEXTOS_DE_PREGUNTA[preguntaClave]), dice(respuesta)], perfil: structuredClone(guardado) });
+    return r.perfil;
+  };
+
+  it.each(['no lo sé aún', 'No lo sé', 'no lo se', 'NO LO SE AUN', 'no sé', 'todavía no', 'prefiero no decirlo'])('«%s» no sobrescribe presupuesto, preferencia ni preocupación', async (respuesta) => {
+    for (const clave of ['presupuesto', 'preferencia', 'preocupacion']) {
+      const p = await responder(clave, respuesta);
+      expect(p.presupuesto, `${clave} «${respuesta}»`).toBe(600);
+      expect(p.preferencia, `${clave} «${respuesta}»`).toBe('algo creativo');
+      expect(p.preocupacion, `${clave} «${respuesta}»`).toBe('el costo');
+    }
+  });
+
+  it('«no lo sé aún» tampoco agrega fortalezas ni intereses libres ni cursos', async () => {
+    for (const clave of ['intereses', 'concreto', 'cursos', 'fortalezas']) {
+      const p = await responder(clave, 'no lo sé aún');
+      expect(p.fortalezas, clave).toEqual(['creatividad']);
+      expect(p.interesesLibres, clave).toEqual([]);
+      expect(p.notas, clave).toEqual({ Matemática: 'AD' });
+    }
+  });
+
+  it('una respuesta de presupuesto SIN número ("depende de mi familia") tampoco borra el monto guardado', async () => {
+    expect((await responder('presupuesto', 'depende de mi familia')).presupuesto).toBe(600);
+  });
+
+  it('una respuesta real SÍ reemplaza el valor anterior (el estudiante puede cambiar de idea)', async () => {
+    expect((await responder('presupuesto', 'Hasta S/ 900')).presupuesto).toBe(900);
+    expect((await responder('preferencia', 'Programa técnico')).preferencia).toBe('Programa técnico');
+    expect((await responder('preocupacion', 'No saber qué elegir')).preocupacion).toBe('No saber qué elegir');
   });
 });

@@ -1,4 +1,5 @@
 // Modelo SIMULADO: solo para desarrollo y pruebas. No usa IA: sigue un guion fijo y es determinista.
+// SOLO PRUEBA EL CABLEADO de la herramienta (pantallas, API, topes, informes). NO dice nada de la calidad de la IA: sus resultados no son los de un modelo real.
 // Los textos que en el producto escribirá la IA salen de plantillas; la pantalla los rotula
 // "Texto de prueba (sin IA)" para que nada parezca una respuesta real de un modelo.
 //
@@ -61,7 +62,11 @@ const CLAVE_POR_TEXTO = new Map([
   [TEXTO_CONFIRMAR, 'confirmar'],
 ]);
 
-const SIN_RESPUESTA = /^(prefiero no|no se\b|no quiero|todavia no|ninguno|ninguna)/;
+// Respuestas que significan "no tengo respuesta" (ya sin tildes ni mayúsculas): "no lo sé aún", "no sé", "prefiero no decirlo"…
+const SIN_RESPUESTA = /^(prefiero no|no lo se\b|no se\b|no quiero|todavia no|ninguno|ninguna)/;
+
+/** Los textos de las preguntas del guion (para las pruebas). */
+export const TEXTOS_DE_PREGUNTA = Object.fromEntries(Object.entries(PREGUNTAS).map(([clave, p]) => [clave, p.texto]));
 const MAX_ITEM = 40;
 
 const sinTildes = (t) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '');
@@ -69,17 +74,24 @@ const agregar = (lista, valor, max) => {
   if (!lista.includes(valor) && lista.length < max) lista.push(valor);
 };
 
-/** Etiquetas del catálogo que aparecen en el texto, en el orden en que se mencionan. */
+/**
+ * Etiquetas del catálogo que aparecen en el texto, en el orden en que se mencionan. Si una etiqueta está DENTRO de otra más larga que también
+ * aparece en el mismo lugar ("redes" dentro de "redes sociales"), solo cuenta la más larga.
+ */
 function etiquetasEnTexto(texto, catalogo) {
   const t = normalizarTexto(texto);
-  return catalogo.etiquetas
+  const halladas = catalogo.etiquetas
     .map((etiqueta) => {
       const e = normalizarTexto(etiqueta).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const m = new RegExp(`(^|[^a-z0-9ñ])${e}($|[^a-z0-9ñ])`).exec(t);
-      return m ? { etiqueta, pos: m.index } : null;
+      const m = new RegExp(`(^|[^a-z0-9ñ])(${e})($|[^a-z0-9ñ])`).exec(t);
+      if (!m) return null;
+      const inicio = m.index + m[1].length;
+      return { etiqueta, inicio, fin: inicio + m[2].length };
     })
-    .filter(Boolean)
-    .sort((a, b) => a.pos - b.pos)
+    .filter(Boolean);
+  return halladas
+    .filter((x) => !halladas.some((y) => y !== x && y.inicio <= x.inicio && y.fin >= x.fin && y.fin - y.inicio > x.fin - x.inicio))
+    .sort((a, b) => a.inicio - b.inicio)
     .map((x) => x.etiqueta);
 }
 
@@ -115,10 +127,45 @@ function extraerPresupuesto(texto) {
   return Number.isFinite(n) && n >= 0 && n <= 100000 ? Math.round(n) : null;
 }
 
+/** Texto de un tramo "Rótulo: contenido." del primer mensaje (hasta el siguiente ". " o el final). null si no está. */
+function tramo(texto, rotulo) {
+  const m = new RegExp(`(?:^|[.!?]\\s+|\\n)${rotulo}:\\s*(.+?)(?=[.!?]\\s+[A-ZÁÉÍÓÚÑ]|[.!?]?\\s*$)`, 's').exec(texto);
+  return m ? m[1].trim() : null;
+}
+
+/**
+ * Primer mensaje con tramos ("Me interesan: …  Se me da bien: …  Mis notas son: …  Podría pagar hasta S/ …  Prefiero: …  Me preocupa: …").
+ * Cada dato se lee SOLO de su tramo, no de todo el texto (así "Ciencia y Tecnología" de las notas no se vuelve el interés "tecnología").
+ * Devuelve true si el mensaje tenía ese formato; si no, se usa la lectura de siempre.
+ */
+function leerMensajeConTramos(texto, perfil, catalogo) {
+  const intereses = tramo(texto, 'Me interesan');
+  if (intereses === null) return false;
+  for (const parte of intereses.split(/[,;]|\sy\s/).map((x) => x.trim()).filter(Boolean)) {
+    const [etiqueta] = etiquetasEnTexto(parte, catalogo);
+    if (etiqueta && normalizarTexto(parte) === normalizarTexto(etiqueta)) agregar(perfil.intereses, etiqueta, 15);
+    else if (parte.length >= 3 && parte.length <= MAX_ITEM) agregar(perfil.interesesLibres, parte, 10);
+  }
+  const fortalezas = tramo(texto, 'Se me da bien');
+  if (fortalezas) for (const f of trozos(fortalezas, 4)) agregar(perfil.fortalezas, f, 10);
+  const notas = tramo(texto, 'Mis notas son');
+  if (notas) extraerCursos(notas, perfil);
+  const dinero = /S\/\s*(\d[\d.,]*)/.exec(texto);
+  if (dinero) perfil.presupuesto = extraerPresupuesto(dinero[1]);
+  const preferencia = tramo(texto, 'Prefiero');
+  if (preferencia) perfil.preferencia = preferencia.slice(0, 120); // lo que dice la fila, tal cual (incluso "todavía no sabe")
+  const preocupacion = tramo(texto, 'Me preocupa');
+  if (preocupacion) perfil.preocupacion = preocupacion.slice(0, 200);
+  return true;
+}
+
+const sinRespuesta = (texto) => SIN_RESPUESTA.test(normalizarTexto(texto));
+
 function aplicarRespuesta(clave, texto, perfil, catalogo) {
   switch (clave) {
     case 'intereses':
     case 'concreto': {
+      if (leerMensajeConTramos(texto, perfil, catalogo)) break;
       const etiquetas = etiquetasEnTexto(texto, catalogo);
       for (const e of etiquetas) agregar(perfil.intereses, e, 15);
       if (!etiquetas.length) for (const t of trozos(texto, 3)) agregar(perfil.interesesLibres, t, 10);
@@ -130,14 +177,18 @@ function aplicarRespuesta(clave, texto, perfil, catalogo) {
     case 'fortalezas':
       for (const t of trozos(texto, 4)) agregar(perfil.fortalezas, t, 10);
       break;
+    // "No lo sé aún" (y parecidas) NO borra lo que ya estaba guardado; una respuesta real sí lo reemplaza.
     case 'presupuesto':
-      perfil.presupuesto = extraerPresupuesto(texto);
+      if (!sinRespuesta(texto)) {
+        const monto = extraerPresupuesto(texto);
+        if (monto !== null) perfil.presupuesto = monto;
+      }
       break;
     case 'preferencia':
-      perfil.preferencia = /^(todavia no|no se)/.test(normalizarTexto(texto)) ? null : texto.slice(0, 120);
+      if (!sinRespuesta(texto)) perfil.preferencia = texto.slice(0, 120);
       break;
     case 'preocupacion':
-      perfil.preocupacion = SIN_RESPUESTA.test(normalizarTexto(texto)) ? null : texto.slice(0, 200);
+      if (!sinRespuesta(texto)) perfil.preocupacion = texto.slice(0, 200);
       break;
     default: // sin pregunta conocida (por ejemplo, una corrección): se leen solo etiquetas, cursos y presupuesto
       for (const e of etiquetasEnTexto(texto, catalogo)) agregar(perfil.intereses, e, 15);

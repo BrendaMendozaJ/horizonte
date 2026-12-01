@@ -54,6 +54,11 @@ Padres o universitarios, idealmente de primera generación. Con un perfil **fict
 Preguntar: ¿Qué entendiste? ¿De dónde sale cada recomendación? ¿Qué harías después? ¿Qué te confundió?
 Anotar sin nombres. Es una prueba pequeña, no una validación con el público objetivo.
 
+## El modo simulado solo prueba el cableado (importante)
+`MODO_IA=simulado` y `npm run eval -- --simulado` usan un guion fijo, **sin IA**. Sirven para comprobar que las pantallas, la API, los topes, los filtros, la selección de rutas y los informes están bien conectados.
+**No dicen nada de la calidad de la IA**: no prueban que entienda al estudiante, que sus textos sean claros, que no invente, ni que llame bien a las herramientas. Nunca presentar un resultado simulado como un resultado del modelo.
+El simulado lee el primer mensaje de la evaluación (los tramos «Me interesan:», «Se me da bien:», «Mis notas son:», «Podría pagar…», «Prefiero:», «Me preocupa:») y por eso extrae el perfil igual que su fila; un modelo real puede extraer distinto, y eso es justo lo que la evaluación con IA real debe medir.
+
 ## Cómo correr la evaluación (`npm run eval`)
 Usa el MISMO backend de la app (`crearApi` + `crearModelo`) y los 10 perfiles de `data/perfiles.csv`. No hay otro modelo que simule al estudiante: el primer mensaje sale
 solo de la fila del perfil y a cada pregunta se responde «no lo sé aún». Antes de pedir rutas compara el perfil extraído con la fila y **reporta** las diferencias (no las corrige).
