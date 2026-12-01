@@ -300,3 +300,11 @@ Estado al cierre del turno nocturno 2. [x] = hecho **y con prueba**; [ ] = pendi
 - [ ] Alertas de presupuesto en AWS (avisan, **no** cortan el gasto). Tope interno: US$25.
 - [ ] Límite de solicitudes y control de acceso **antes de publicar cualquier endpoint** (hoy solo local). En Codespaces, mantener el puerto privado y no usar `MODO_IA=bedrock`.
 - Nota: la puerta "Esto entendí" del servidor es una bandera que manda el navegador. Protege de errores, no de un cliente hostil (no hay sesión por diseño).
+
+## "Sin respuesta": «no sé», «todavía no sabe», «—»
+`esRespuestaVacia` (`backend/dominio/respuestaVacia.js`) reconoce las formas de "no sé" en 1.ª y 3.ª persona, con o sin tilde,
+con «aún / todavía / por ahora» antes o después («no sé», «no lo sé aún», «todavía no sabe», «no sabe»), «—» y guiones.
+Solo cuenta la frase **completa**: «no sabe si aguantará una carrera larga» o «no sé qué estudiar» SÍ tienen contenido.
+Se aplica en: `validarPerfil` (preferencia y preocupación pasan a `null`; las listas descartan lo vacío), `guardar_perfil` y
+`fusionarSinBorrar` (no sobrescriben lo guardado), `perfilDesdeFila` (`data/perfiles.csv` no se modifica: P10 dice «todavía no sabe» y queda `null`),
+`avisosAntesDeElegir` (sin «Dijiste que preferías…» ni «te preocupa…» si no hay respuesta) y `compararPerfil` de la evaluación.

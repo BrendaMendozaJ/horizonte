@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'csv-parse/sync';
 import { CURSOS } from '../../backend/dominio/catalogo.js';
 import { RUTA_PERFILES } from '../../backend/dominio/perfiles.js';
+import { esRespuestaVacia } from '../../backend/dominio/respuestaVacia.js';
 import { normalizarTexto, separarLista } from '../../backend/dominio/texto.js';
 
 export const RESPUESTA_DEL_ESTUDIANTE = 'no lo sé aún';
@@ -65,8 +66,8 @@ export function compararPerfil(esperado, extraido) {
   if (notas.length) diferencias.push({ campo: 'notas', cambios: notas });
   if ((esperado.presupuesto ?? null) !== (extraido.presupuesto ?? null)) diferencias.push({ campo: 'presupuesto', esperado: esperado.presupuesto ?? null, obtenido: extraido.presupuesto ?? null });
   for (const campo of ['preferencia', 'preocupacion']) {
-    const e = esperado[campo] ?? null;
-    const o = extraido[campo] ?? null;
+    const e = esRespuestaVacia(esperado[campo]) ? null : esperado[campo];
+    const o = esRespuestaVacia(extraido[campo]) ? null : extraido[campo];
     if ((e && normalizarTexto(e)) !== (o && normalizarTexto(o))) diferencias.push({ campo, esperado: e, obtenido: o });
   }
   return { iguales: diferencias.length === 0, diferencias };

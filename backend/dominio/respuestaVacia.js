@@ -6,8 +6,11 @@ const FRASES = new Set([
   'n a', 'na', 'null', 'undefined', 'nulo', 'vacio', 'sin respuesta', 'no aplica', 'ni idea', 'no tengo idea',
   'prefiero no decirlo', 'prefiero no responder', 'prefiero no contestar', 'no quiero decirlo', 'no quiero responder',
 ]);
-const NO_SE = /^no (?:lo )?se(?: aun| todavia| por ahora| por el momento)?$/;
-const TODAVIA_NO = /^(?:aun|todavia) no(?: se| lo se)?$/;
+// "no sé / no se / no lo sé / no sabe / no lo sabe", con "aún | todavía | por ahora | por el momento" antes o después.
+// Va de 1.ª persona (el estudiante) y de 3.ª (la familia o el resumen: "todavía no sabe"). Solo la frase COMPLETA cuenta.
+const TIEMPO = '(?:aun|todavia|por ahora|por el momento)';
+const SOLO_TODAVIA_NO = /^(?:aun|todavia) no$/; // "todavía no" a secas
+const NO_SABER = new RegExp(`^(?:${TIEMPO} )?no (?:lo )?(?:se|sabe)(?: ${TIEMPO})?$`);
 
 const limpiar = (t) =>
   t
@@ -25,5 +28,5 @@ export function esRespuestaVacia(valor) {
   if (typeof valor !== 'string') return false;
   const t = limpiar(valor);
   if (!t || /^[-–—_*\s]+$/.test(t)) return true;
-  return FRASES.has(t) || NO_SE.test(t) || TODAVIA_NO.test(t);
+  return FRASES.has(t) || NO_SABER.test(t) || SOLO_TODAVIA_NO.test(t);
 }

@@ -3,8 +3,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'csv-parse/sync';
 import { CURSOS, etiquetaCanonica } from './catalogo.js';
+import { esRespuestaVacia } from './respuestaVacia.js';
 import { separarLista } from './texto.js';
 import { perfilVacio } from './validacion.js';
+
+const textoConDato = (valor) => {
+  const t = String(valor ?? '').trim();
+  return t && !esRespuestaVacia(t) ? t : null;
+};
 
 export const RUTA_PERFILES = fileURLToPath(new URL('../../data/perfiles.csv', import.meta.url));
 
@@ -24,8 +30,9 @@ export function perfilDesdeFila(fila, catalogo) {
   }
   const presupuesto = String(fila.presupuesto_mensual_soles ?? '').trim();
   perfil.presupuesto = presupuesto === '' ? null : Number(presupuesto);
-  perfil.preferencia = String(fila.preferencia ?? '').trim() || null;
-  perfil.preocupacion = String(fila.preocupacion ?? '').trim() || null;
+  // "todavía no sabe", "—"… en el CSV significan "sin respuesta": el perfil queda en null, no con esa frase como si fuera un dato.
+  perfil.preferencia = textoConDato(fila.preferencia);
+  perfil.preocupacion = textoConDato(fila.preocupacion);
   return perfil;
 }
 

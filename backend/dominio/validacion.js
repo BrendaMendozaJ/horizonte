@@ -1,5 +1,6 @@
 // Validación de todo lo que llega de fuera (navegador o modelo). Nada se da por bueno sin pasar por aquí.
 // Cada función devuelve { ok:true, valor } o { ok:false, errores:[texto claro en español] }.
+import { esRespuestaVacia } from './respuestaVacia.js';
 import { CURSOS, etiquetaCanonica } from './catalogo.js';
 import { esTemaValido } from './entrevista.js';
 import { normalizarTexto } from './texto.js';
@@ -74,7 +75,7 @@ function listaDeTextos(entrada, nombre, errores, { max = LIMITES.items, largo = 
       continue;
     }
     const t = item.trim();
-    if (!t) continue;
+    if (!t || esRespuestaVacia(t)) continue; // "", "—", "no sé"… no son un dato
     if (t.length > largo) errores.push(`Un elemento de ${nombre} es muy largo (máximo ${largo} caracteres).`);
     else if (!salida.includes(t)) salida.push(t);
   }
@@ -92,7 +93,7 @@ function textoOpcional(entrada, nombre, errores) {
     errores.push(`${nombre} es muy largo (máximo ${LIMITES.textoLibreCaracteres} caracteres).`);
     return null;
   }
-  return t || null;
+  return t && !esRespuestaVacia(t) ? t : null; // "todavía no sabe" = sin respuesta, no una preferencia
 }
 
 /** Perfil que llega del navegador (no confiable). Lo que falta se completa; lo que sobra se descarta. */

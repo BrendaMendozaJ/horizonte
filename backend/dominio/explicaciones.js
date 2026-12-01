@@ -10,6 +10,7 @@
 import { detectarDatosPersonales } from './privacidad.js';
 import { motivoDeTextoNoMostrable } from './textoVisible.js';
 import { tipoPreferido } from './coincidencias.js';
+import { esRespuestaVacia } from './respuestaVacia.js';
 import { CURSOS } from './catalogo.js';
 import { normalizarTexto } from './texto.js';
 
@@ -156,7 +157,8 @@ export function armarOjo({ candidata }) {
  */
 export function avisosAntesDeElegir(perfil) {
   const avisos = [];
-  if (perfil.preferencia) {
+  // Si dijo "no sé" / "todavía no sabe" no hay preferencia que mostrar (aunque el perfil llegue así de un cliente viejo).
+  if (!esRespuestaVacia(perfil.preferencia)) {
     const tipo = tipoPreferido(perfil.preferencia);
     avisos.push(
       tipo
@@ -164,7 +166,7 @@ export function avisosAntesDeElegir(perfil) {
         : `Dijiste que preferías «${perfil.preferencia}». Horizonte no tiene datos para saber qué rutas cumplen eso: pregúntalo en cada institución.`,
     );
   }
-  if (perfil.preocupacion) {
+  if (!esRespuestaVacia(perfil.preocupacion)) {
     // Frase NEUTRA que sirve con cualquier preocupación: no afirma si es verdad ni da consejos. ⚠️ PENDIENTE de revisión por una persona del equipo.
     avisos.push(
       `Dijiste que te preocupa: «${perfil.preocupacion}». Es válido sentirlo. Horizonte no puede resolverlo por ti, pero la hoja para casa te ayuda a conversarlo con tu familia.`,
