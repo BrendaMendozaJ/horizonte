@@ -211,7 +211,8 @@ Caso real (P03, 1 de dic): el modelo escribió una llamada a herramienta como te
 La IA ya no elige rutas: `buscar_carreras` le entrega SOLO las 3 que eligió el código y ella escribe el porqué de esas 3. Antes elegía el modelo entre hasta 8 candidatas
 (temperatura 0,3): en 3 de 3 corridas de P03 tomó las 3 primeras (C26, C25, C19) y C19 **supera** el presupuesto (S/ 700 a 2400 con S/ 600) mientras C39 (técnico, S/ 350 a 1100) no.
 - **Grupos, en este orden:** (1) rutas con al menos una coincidencia de interés que **no superan** el presupuesto; (2) rutas con coincidencia que **superan**: solo entran si el grupo 1 no completa las 3, van al final y conservan su aviso;
-  (3) si aún faltan, las "para explorar" que arma `buscarCandidatas`.
+  (3) si aún faltan, las "para explorar" que arma `buscarCandidatas`; (4) si todavía faltan (p. ej. "atender personas" y "cocinar": su área solo tiene 2 carreras), cualquier carrera restante, "para explorar" **sin motivo**, ordenada por
+  preferencia cumplida, presupuesto (primero las que no superan), notas e id. **Con alguna coincidencia siempre salen 3** (antes salían 2 y terminaba en 502); **sin ninguna coincidencia no se propone nada** (la app pregunta más, como antes).
 - **Dentro de un grupo, para cada lugar:** más coincidencias de intereses → la que cumple la preferencia (como hasta ahora; ESPEC: la preferencia pesa) → la que cabe en el presupuesto (entra, luego algunas opciones) →
   un tipo distinto de los ya elegidos → notas de los cursos relacionados (apoyan, no excluyen) → id.
 - **Regla del presupuesto:** informa y desempata, **nunca oculta** una ruta si no hay otra con coincidencia (si todas superan, se muestran 3 con "supera"). Sin presupuesto no existe "supera".

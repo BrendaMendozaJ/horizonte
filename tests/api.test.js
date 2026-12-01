@@ -1,10 +1,13 @@
 // Flujo completo contra la API (manejadores), con el modelo simulado.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SUGERENCIAS_BASE, crearApi } from '../backend/api/manejadores.js';
+import { crearAgente } from '../backend/agente/agente.js';
+import { seleccionarRutas } from '../backend/dominio/coincidencias.js';
 import { diferenciasConCatalogo } from '../backend/dominio/rutas.js';
 import { perfilVacio } from '../backend/dominio/validacion.js';
 import { crearModeloSimulado } from '../backend/modelo/simulado.js';
 import { catalogo, ejemplo, ejemplos } from './ayudas.js';
+import { clienteFalso, usar } from './ayudas-agente.js';
 
 const crear = (modelo = crearModeloSimulado({ catalogo })) => crearApi({ catalogo, ejemplos, modelo, log: () => {} });
 
@@ -247,4 +250,30 @@ describe('si la IA falla, el error es honesto y sin detalles internos', () => {
     await api.chat({ mensajes: [{ rol: 'estudiante', texto: 'mi secreto es PAPAYA77' }], perfil: perfilVacio() });
     expect(lineas.join('\n')).not.toContain('PAPAYA77');
   });
+});
+
+describe('flujo completo de /api/rutas con pocos candidatos (antes terminaba en 502)', () => {
+  const catalogoReal = catalogo;
+  const crearConSimulado = () => crearApi({ catalogo: catalogoReal, ejemplos, modelo: crearModeloSimulado({ catalogo: catalogoReal }), log: () => {} });
+  for (const interes of ['atender personas', 'cocinar']) {
+    it(`«${interes}» como único interés: 3 rutas y estado 200 (no 502)`, async () => {
+      const r = await crearConSimulado().rutas({ perfil: { ...perfilVacio(), intereses: [interes], confirmado: true } });
+      expect(r.status).toBe(200);
+      expect(r.cuerpo.tipo).toBe('rutas');
+      expect(r.cuerpo.rutas).toHaveLength(3);
+      expect(new Set(r.cuerpo.rutas.map((x) => x.id)).size).toBe(3);
+      expect(r.cuerpo.rutas.filter((x) => x.evidencia.nivel === 'para explorar').length).toBeGreaterThan(0);
+      for (const x of r.cuerpo.rutas.filter((x) => x.evidencia.nivel === 'para explorar')) expect(x.porque).toMatch(/Todavía sabemos poco/);
+    });
+
+    it(`«${interes}» con el agente (cliente Converse falso): las 3 rutas que el código eligió, sin error`, async () => {
+      const perfil = { ...perfilVacio(), intereses: [interes], confirmado: true };
+      const ids3 = seleccionarRutas(catalogoReal, perfil).candidatas.map((c) => c.carrera.id);
+      const cliente = clienteFalso([usar('buscar_carreras', {}), usar('presentar_rutas', { rutas: ids3.map((id) => ({ id, porque: 'x' })) })]);
+      const api = crearApi({ catalogo: catalogoReal, ejemplos, modelo: crearAgente({ converse: cliente.converse, catalogo: catalogoReal }), log: () => {} });
+      const r = await api.rutas({ perfil });
+      expect(r.status).toBe(200);
+      expect(r.cuerpo.rutas.map((x) => x.id)).toEqual(ids3);
+    });
+  }
 });

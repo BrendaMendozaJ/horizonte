@@ -123,6 +123,7 @@ function mejorCandidata(restantes, elegidas) {
  *  1. Primero rutas con al menos una coincidencia de interés que NO superan el presupuesto.
  *  2. Una ruta que SUPERA el presupuesto solo entra si no hay otras con coincidencia para completar las 3; va al final y conserva su aviso.
  *  3. Si aún faltan, se completa con las "para explorar" que arma buscarCandidatas (sin coincidencia exacta).
+ *  4. Si todavía faltan (poquísimas carreras con ese interés), con cualquier carrera restante, "para explorar" sin motivo. Nunca menos de 3 si hay alguna coincidencia.
  * Dentro de cada grupo, para cada lugar: más coincidencias → la que cumple la preferencia → la que cabe en el presupuesto → un tipo distinto
  * de los ya elegidos → notas de los cursos relacionados → id. El presupuesto informa y ordena empates, pero nunca oculta una ruta si no hay otra.
  * @returns {{ candidatas: object[], evidenciaSuficiente: boolean }}  `candidatas` = las rutas a mostrar (hasta 3), en el orden en que se muestran
@@ -148,5 +149,22 @@ export function seleccionarRutas(catalogo, perfil, cuantas = RUTAS_A_MOSTRAR) {
       if (!usadas.has(c.carrera.id)) elegidas.push(c);
     }
   }
+  if (elegidas.length < cuantas && conCoincidencia.length > 0) {
+    // Último recurso: todavía faltan (por ejemplo, "atender personas" solo coincide con 2 carreras y su área no tiene más). Se completa con
+    // cualquier carrera restante, marcada "para explorar" SIN motivo (la plantilla "todavía sabemos poco" ya cubre ese caso). Orden: la que cumple
+    // la preferencia, luego las que no superan el presupuesto primero, luego notas de cursos relacionados e id. El presupuesto nunca oculta una ruta.
+    const usadas = new Set(elegidas.map((c) => c.carrera.id));
+    const resto = todas
+      .filter((c) => !usadas.has(c.carrera.id))
+      .sort(
+        (a, b) =>
+          Number(b.cumplePreferencia === true) - Number(a.cumplePreferencia === true) ||
+          rangoPresupuesto(a) - rangoPresupuesto(b) ||
+          promedioNotas(b) - promedioNotas(a) ||
+          a.carrera.id.localeCompare(b.carrera.id),
+      );
+    elegidas.push(...resto.slice(0, cuantas - elegidas.length));
+  }
+  // Sin ninguna coincidencia (evidenciaSuficiente false) NO se propone nada: la app pregunta más (ese camino no cambia).
   return { candidatas: elegidas, evidenciaSuficiente: conCoincidencia.length > 0 };
 }

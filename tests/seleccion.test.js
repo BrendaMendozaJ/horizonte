@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { buscarCandidatas, seleccionarRutas } from '../backend/dominio/coincidencias.js';
 import { cargarCatalogo } from '../backend/dominio/catalogo.js';
+import { plantillaPorque } from '../backend/dominio/explicaciones.js';
 import { perfilVacio } from '../backend/dominio/validacion.js';
 import { catalogo, ejemplo, ejemplos } from './ayudas.js';
 
@@ -13,7 +14,7 @@ const TEC = 'Programa técnico';
 /** Un catálogo pequeño a la medida: [id, tipo, min, max, intereses]. */
 const mini = (filas) =>
   cargarCatalogo({
-    texto: `${ENCABEZADO}\n${filas.map(([id, tipo, min, max, intereses]) => `${id},Carrera ${id},${tipo},Area,${tipo === UNI ? 5 : 3},${min},${max},Secundaria completa,Matemática,${intereses},Salida ${id}`).join('\n')}\n`,
+    texto: `${ENCABEZADO}\n${filas.map(([id, tipo, min, max, intereses, area = 'Area']) => `${id},Carrera ${id},${tipo},${area},${tipo === UNI ? 5 : 3},${min},${max},Secundaria completa,Matemática,${intereses},Salida ${id}`).join('\n')}\n`,
   });
 const perfil = (extra = {}) => ({ ...perfilVacio(), intereses: ['dibujar'], presupuesto: 500, ...extra });
 const ids = (r) => r.candidatas.map((c) => c.carrera.id);
@@ -219,6 +220,103 @@ describe('con los 10 perfiles del proyecto', () => {
       const noSupera = catalogo.carreras.filter((k) => k.intereses.some((i) => e.perfil.intereses.includes(i)) && (pr === null || k.costoMin <= pr));
       const mostradasSupera = r.candidatas.filter((c) => c.presupuesto === 'supera').length;
       if (noSupera.length >= 3) expect(mostradasSupera, e.id).toBe(0);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Nunca menos de 3 rutas cuando hay alguna coincidencia (antes, "atender personas" y "cocinar" daban 2 y terminaban en 502)
+// ---------------------------------------------------------------------------------------------------------------
+describe('siempre 3 rutas distintas, o "sin evidencia" explícita; nunca 1 o 2', () => {
+  const resultadoValido = (r) => {
+    if (r.evidenciaSuficiente === false) return r.candidatas.length === 0; // "sin evidencia": ninguna ruta, y así lo dice
+    return r.candidatas.length === 3 && new Set(r.candidatas.map((c) => c.carrera.id)).size === 3;
+  };
+
+  it('cada una de las 49 etiquetas, sola', () => {
+    expect(catalogo.etiquetas).toHaveLength(49);
+    for (const e of catalogo.etiquetas) {
+      const r = seleccionarRutas(catalogo, perfil({ intereses: [e], presupuesto: null }));
+      expect(resultadoValido(r), `${e}: ${r.candidatas.length} rutas`).toBe(true);
+      expect(r.evidenciaSuficiente, e).toBe(true); // toda etiqueta sale de alguna carrera: sí hay evidencia
+    }
+  });
+
+  it('cada uno de los 1 176 pares de etiquetas, como únicos intereses', () => {
+    let pares = 0;
+    for (let i = 0; i < catalogo.etiquetas.length; i++) {
+      for (let j = i + 1; j < catalogo.etiquetas.length; j++) {
+        const intereses = [catalogo.etiquetas[i], catalogo.etiquetas[j]];
+        const r = seleccionarRutas(catalogo, perfil({ intereses, presupuesto: null }));
+        if (!resultadoValido(r)) throw new Error(`${intereses.join(' + ')}: ${r.candidatas.length} rutas`);
+        pares++;
+      }
+    }
+    expect(pares).toBe(1176);
+  });
+
+  it('también con presupuesto, preferencia y notas (otros caminos del orden), para cada etiqueta sola', () => {
+    const notas = { Matemática: 'AD', Comunicación: 'C', 'Ciencia y Tecnología': 'A', 'Ciencias Sociales': 'B', Inglés: 'AD', 'Arte y Cultura': 'C', 'Educación para el Trabajo': 'A' };
+    for (const e of catalogo.etiquetas) {
+      for (const extra of [{ presupuesto: 0 }, { presupuesto: 100000 }, { presupuesto: 300, preferencia: 'programa técnico', notas }, { presupuesto: 800, preferencia: 'universidad', notas }]) {
+        const r = seleccionarRutas(catalogo, perfil({ intereses: [e], ...extra }));
+        expect(resultadoValido(r), `${e} ${JSON.stringify(extra).slice(0, 40)}: ${r.candidatas.length}`).toBe(true);
+      }
+    }
+  });
+
+  it('nunca lanza error, ni con perfiles raros (sin intereses, con interesesLibres, con etiquetas que no existen)', () => {
+    for (const p of [perfilVacio(), perfil({ intereses: [] , interesesLibres: ['videojuegos'] }), perfil({ intereses: ['no existe'] }), perfil({ presupuesto: null, notas: {} })]) {
+      expect(() => seleccionarRutas(catalogo, p)).not.toThrow();
+    }
+  });
+
+  it('los casos de antes: "atender personas" y "cocinar" ahora dan 3 (las que coinciden primero, y el resto "para explorar" sin motivo)', () => {
+    for (const e of ['atender personas', 'cocinar']) {
+      const r = seleccionarRutas(catalogo, perfil({ intereses: [e], presupuesto: null }));
+      expect(r.candidatas).toHaveLength(3);
+      const [con, ...exploracion] = r.candidatas;
+      expect(con.evidencia.nivel).toBe('con evidencia');
+      expect(exploracion.every((c) => c.evidencia.nivel === 'para explorar')).toBe(true);
+    }
+    // Servicios solo tiene C35 y C40: la 3.ª sale de otra área, sin motivo
+    const r = seleccionarRutas(catalogo, perfil({ intereses: ['atender personas'], presupuesto: null }));
+    expect(r.candidatas.map((c) => c.carrera.id).slice(0, 2).sort()).toEqual(['C35', 'C40']);
+    expect(r.candidatas[2].motivoExplorar).toBe(null);
+    expect(plantillaPorque({ candidata: r.candidatas[2] })).toBe('Todavía sabemos poco de lo que te interesa. Aparece como una idea para explorar.');
+  });
+
+  it('el relleno final (otra área, sin motivo) se ordena por preferencia cumplida, luego presupuesto (primero las que no superan), notas e id', () => {
+    // La 1.ª es de "Area"; el resto, de otras áreas y sin cursos fuertes: no entran como "para explorar" por área ni por cursos, solo por el último recurso.
+    const c = mini([
+      ['A', UNI, 0, 400, 'dibujar', 'Area'],
+      ['B', UNI, 900, 1000, 'cocinar', 'Otra1'], // supera
+      ['C', TEC, 0, 400, 'cocinar', 'Otra2'], // entra
+      ['D', UNI, 0, 800, 'cocinar', 'Otra3'], // algunas opciones
+      ['E', TEC, 0, 300, 'cocinar', 'Otra4'], // entra
+    ]);
+    const sin = seleccionarRutas(c, perfil());
+    expect(ids(sin).slice(1)).toEqual(['C', 'E']); // entra antes que algunas y que supera; empate por id
+    expect(sin.candidatas.slice(1).every((x) => x.evidencia.nivel === 'para explorar' && x.motivoExplorar === null)).toBe(true);
+    // con preferencia por universidad, la que la cumple va antes aunque quepa menos o supere
+    expect(ids(seleccionarRutas(c, perfil({ preferencia: 'universidad' }))).slice(1)).toEqual(['D', 'B']);
+    // la que supera queda al final del relleno
+    expect(ids(seleccionarRutas(c, perfil({ presupuesto: 100 }))).slice(1)).toEqual(['C', 'D']); // B supera: queda fuera mientras haya otras (el presupuesto 100 solo la deja a ella como "supera")
+  });
+
+  it('las de relleno desempatan por notas antes que por id', () => {
+    // Cursos relacionados distintos: con "Inglés AD" gana la que lo tiene, aunque su id sea mayor
+    const base = (id, curso, area) => `${id},Carrera ${id},${UNI},${area},5,0,400,Secundaria completa,${curso},cocinar,Salida ${id}`;
+    const c = cargarCatalogo({ texto: `${ENCABEZADO}\nA,Carrera A,${UNI},Area,5,0,400,Secundaria completa,Matemática,dibujar,Salida A\n${base('B', 'Matemática', 'Otra1')}\n${base('C', 'Inglés', 'Otra2')}\n` });
+    expect(ids(seleccionarRutas(c, perfil({ notas: { Inglés: 'AD', Matemática: 'C' } }))).slice(1)).toEqual(['C', 'B']);
+    expect(ids(seleccionarRutas(c, perfil({ notas: {} }))).slice(1)).toEqual(['B', 'C']); // sin notas, por id
+  });
+
+  it('SIN ninguna evidencia el camino sigue como estaba: sin rutas y evidenciaSuficiente false (P10 con "todavía no sé")', () => {
+    for (const p of [perfilVacio(), perfil({ intereses: [] }), ejemplo('P10')]) {
+      const r = seleccionarRutas(catalogo, p);
+      expect(r.evidenciaSuficiente).toBe(false);
+      expect(r.candidatas).toEqual([]);
     }
   });
 });
