@@ -107,6 +107,6 @@ describe('textos del guion de prueba más claros', () => {
     const r = [...tarjetas.flatMap((x) => x.ojo), ...antesDeElegir].join(' ');
     expect(r).not.toMatch(/descarta|antes de decidir/);
     expect(r).toMatch(/No significa que no puedas explorar esta ruta/);
-    expect(r).toMatch(/buen tema para conversar en casa/i);
+    expect(r).toMatch(/Es válido sentirlo\. Horizonte no puede resolverlo por ti, pero la hoja para casa te ayuda a conversarlo con tu familia/);
   });
 });

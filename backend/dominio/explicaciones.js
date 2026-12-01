@@ -165,8 +165,9 @@ export function avisosAntesDeElegir(perfil) {
     );
   }
   if (perfil.preocupacion) {
+    // Frase NEUTRA que sirve con cualquier preocupación: no afirma si es verdad ni da consejos. ⚠️ PENDIENTE de revisión por una persona del equipo.
     avisos.push(
-      `Dijiste que te preocupa: «${perfil.preocupacion}». Es una preocupación tuya: Horizonte no tiene datos para saber si es cierta. Es un buen tema para conversar en casa.`,
+      `Dijiste que te preocupa: «${perfil.preocupacion}». Es válido sentirlo. Horizonte no puede resolverlo por ti, pero la hoja para casa te ayuda a conversarlo con tu familia.`,
     );
   }
   avisos.push('El costo y los requisitos del catálogo son referenciales (no son una tarifa oficial): confírmalos en cada institución.');

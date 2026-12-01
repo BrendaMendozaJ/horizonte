@@ -313,8 +313,8 @@ describe('avisosAntesDeElegir: lo que vale para todas las rutas, una sola vez', 
   it('la preocupación se presenta como del estudiante, sin afirmarla como un hecho', () => {
     const t = avisos().join('\n');
     expect(t).toContain('Dijiste que te preocupa: «que en casa piensen que el arte no da trabajo»');
-    expect(t).toMatch(/no tiene datos para saber si es cierta/);
-    expect(t).not.toMatch(/Algunos familiares|piensan que/);
+    expect(t).toContain('Es válido sentirlo. Horizonte no puede resolverlo por ti, pero la hoja para casa te ayuda a conversarlo con tu familia.');
+    expect(t).not.toMatch(/Algunos familiares|piensan que|no tiene datos para saber si es cierta|Es una preocupación tuya/);
   });
 
   it('conserva una preferencia que no es universidad ni técnico, sin inventar qué rutas la cumplen', () => {
@@ -377,5 +377,18 @@ describe('"Siguiente paso": distinto por ruta y armado SOLO con campos del catá
 
   it('sin carrera (no debería pasar) cae a la frase general, sin inventar nada', () => {
     expect(plantillaSiguientePaso()).toBe('Esta semana, pregúntale a un docente o a un familiar qué saben de esta ruta y anota tus dudas.');
+  });
+});
+
+describe('el texto de la preocupación es neutro: sirve con cualquier preocupación y no afirma ni aconseja', () => {
+  const preocupaciones = ['que en casa piensen que el arte no da trabajo', 'no poder pagar pensión', 'elegir mal y perder dinero', 'que su rendimiento en letras no alcance', 'la presión familiar por estudiar medicina', 'sentir que todos ya decidieron menos él o ella', 'el costo de mudarse'];
+  it.each(preocupaciones)('con «%s»: la cita como lo que dijo el estudiante y usa la frase fija', (pre) => {
+    const t = avisosAntesDeElegir({ ...p03, preocupacion: pre }).find((a) => a.startsWith('Dijiste que te preocupa'));
+    expect(t).toBe(`Dijiste que te preocupa: «${pre}». Es válido sentirlo. Horizonte no puede resolverlo por ti, pero la hoja para casa te ayuda a conversarlo con tu familia.`);
+    expect(t).not.toMatch(/es cierto|es verdad|no es cierto|deberías|te recomiendo|tranquilo|no te preocupes|seguro que/i); // ni afirma que sea verdad, ni da consejos
+    expect(motivoDeTextoNoMostrable(t)).toBe(null);
+  });
+  it('sin preocupación, no hay aviso de preocupación', () => {
+    expect(avisosAntesDeElegir({ ...p03, preocupacion: null }).some((a) => a.includes('te preocupa'))).toBe(false);
   });
 });
