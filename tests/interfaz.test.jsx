@@ -80,7 +80,7 @@ describe('tarjeta de ruta (recibo de evidencia)', () => {
   });
 
   it('el texto de la IA se muestra como texto, nunca como HTML', () => {
-    const ruta = { ...p03[0], porque: '<img src=x onerror=alert(1)>', ojo: '<script>alert(2)</script>' };
+    const ruta = { ...p03[0], porque: '<img src=x onerror=alert(1)>', ojo: ['<script>alert(2)</script>'] };
     const html = renderToStaticMarkup(<TarjetaRuta ruta={ruta} modo="simulado" presupuesto={null} />);
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(html).not.toContain('<img src=x');

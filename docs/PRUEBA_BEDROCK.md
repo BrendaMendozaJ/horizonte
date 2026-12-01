@@ -126,16 +126,28 @@ El agente ya está escrito y probado **con un cliente falso**. Falta probarlo co
 4. Si falla, mira la terminal: cada llamada deja una línea con `tokensEntrada`, `tokensSalida`, `ms`, `herramientas` y `codigoError`
    (`modelo` = AWS rechazó o no respondió; `salida_invalida` = el modelo respondió algo inutilizable; `limite` = pasó de 5 llamadas).
    Nunca se registra lo que escribió el estudiante.
-5. ⚠️ **Sin verificar:** que el modelo elegido admita *tool use* a través de **Converse**. La
+5. ✅ **Visto en la prueba de P03 (1 de dic, según el registro del equipo):** hubo uso de herramientas con gpt-oss-120b (`codigoError: null`). ⚠️ Falta confirmar que no hubo reintentos
+   ocultos y repetirlo con una conversación nueva. Antes de la prueba se dudaba de que el modelo admitiera *tool use* a través de **Converse**. La
    [ficha de gpt-oss-120b](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-120b.html) lista Converse y
    herramientas, pero la mención de herramientas aparece junto a otros endpoints. Si con gpt-oss no llegan las herramientas,
    prueba el respaldo (Nova 2 Lite) cambiando solo `BEDROCK_MODEL_ID`, y avisa al equipo antes de cambiar de proveedor.
-6. ⚠️ También sin verificar: cómo se comporta el modelo con los prompts de `backend/agente/prompt.js` (nunca se probó con IA real),
+6. ⚠️ También sin verificar: cómo se comporta el modelo con los prompts ACTUALES de `backend/agente/prompt.js` (con IA real solo se probó la versión anterior, en P03: inventó datos; ver `eval/RESULTADOS.md`),
    si `maxTokens` (700 al conversar, 2000 al presentar) alcanza con un modelo que "razona" antes de responder, y si Bedrock acepta que se
    reenvíen los bloques de razonamiento del modelo dentro del historial del bucle.
 7. ⚠️ Tiempos: el agente corta a los 45 s por solicitud y el navegador espera 60 s. Mira el campo `ms` de cada línea del registro; si el modelo
    real tarda más, hay que ajustar `PLAZO_TOTAL_MS` (`backend/agente/bucle.js`) y `ESPERA_MAXIMA_MS` (`src/api.js`) **juntos**.
    ⚠️ No verifiqué si el SDK de AWS reintenta por su cuenta ante errores transitorios (cada reintento sería una llamada facturable más); revísalo antes de medir costos.
+
+### Cómo sumar los tokens de una conversación
+El servidor **no guarda conversaciones ni identificadores** (a propósito), así que no hay un total por conversación: cada petición deja **una línea**
+`{"evento":"modelo","tarea":…,"llamadas":…,"tokensEntrada":…,"tokensSalida":…,"ms":…}` con la suma de sus llamadas al modelo (de 1 a 5).
+Para medir una conversación, guarda la terminal de esa sola prueba (`npm run dev 2>&1 | tee sesion.log`) y suma las líneas:
+
+```
+node -e "const l=require('fs').readFileSync('sesion.log','utf8').split('\n').map(x=>{try{return JSON.parse(x.replace(/^\[api\] /,''))}catch{}}).filter(x=>x&&x.evento==='modelo');const s=(k)=>l.reduce((a,x)=>a+x[k],0);console.log({peticiones:l.length,llamadas:s('llamadas'),entrada:s('tokensEntrada'),salida:s('tokensSalida')})"
+```
+Hazlo con **una conversación por archivo** (si no, se mezclan). `salida` ya trae lo que Bedrock informa como `outputTokens`; ⚠️ no verifiqué si ese número
+incluye los tokens de razonamiento del modelo (se facturan igual). Compáralo con la factura del día siguiente.
 
 ## 9. Al terminar
 - Elimina o desactiva la clave de acceso si usaste un usuario IAM.

@@ -5,10 +5,10 @@
 // Interfaz de un modelo (la misma que tendrá modelo/bedrock.js en R3):
 //   modelo.modo                                                   'simulado' | 'bedrock'
 //   await modelo.conversar({ mensajes, perfil, catalogo })        → { accion:'pregunta'|'confirmar', texto, sugerencias?, perfil }
-//   await modelo.presentarRutas({ perfil, candidatas, catalogo }) → { rutas:[{ id, porque, ojo, siguientePaso, preguntasParaCasa }] }
+//   await modelo.presentarRutas({ perfil, candidatas, catalogo }) → { rutas:[{ id, porque, siguientePaso, preguntasParaCasa }] }  (el "ojo" lo arma el código)
 // El modelo propone; el código valida todo lo que devuelve (backend/api/manejadores.js).
 import { CURSOS } from '../dominio/catalogo.js';
-import { tipoPreferido } from '../dominio/coincidencias.js';
+import { plantillaPorque, plantillaPreguntasCasa, plantillaSiguientePaso } from '../dominio/explicaciones.js';
 import { normalizarTexto } from '../dominio/texto.js';
 
 const PREGUNTAS = {
@@ -150,8 +150,6 @@ const pregunta = (clave, perfil) => ({
   perfil,
 });
 
-const lista = (items) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`);
-
 export function crearModeloSimulado({ catalogo }) {
   return {
     modo: 'simulado',
@@ -177,42 +175,13 @@ export function crearModeloSimulado({ catalogo }) {
     },
 
     async presentarRutas({ perfil, candidatas }) {
-      const tipo = tipoPreferido(perfil.preferencia);
-      const rutas = candidatas.slice(0, 3).map((c) => {
-        const { interesesCoinciden, cursosRelacionados, nivel } = c.evidencia;
-        const fuertes = cursosRelacionados.filter((x) => x.nota === 'AD' || x.nota === 'A').map((x) => `${x.curso} (${x.nota})`);
-        let porque;
-        if (nivel === 'con evidencia') {
-          porque = `Aparece porque dijiste que te interesa ${lista(interesesCoinciden)}, y en el catálogo esta ruta se relaciona con eso.`;
-        } else if (c.motivoExplorar === 'cursos') {
-          porque = `Todavía sabemos poco de lo que te interesa. Aparece porque tus notas en ${lista(fuertes)} se relacionan con esta ruta.`;
-        } else {
-          porque = `Todavía sabemos poco de lo que te interesa. Aparece porque está en la misma área (${c.carrera.area}) que otras rutas que sí coinciden con lo que dijiste.`;
-        }
-
-        const ojo = [];
-        if (nivel === 'para explorar') ojo.push('Tómala solo como una idea para explorar.');
-        if (c.cumplePreferencia === false) {
-          ojo.push(`Dijiste que preferías ${tipo === 'Programa técnico' ? 'un programa técnico' : 'una universidad'}; esta ruta es de otro tipo y la mostramos para que compares.`);
-        }
-        for (const x of cursosRelacionados.filter((y) => y.nota === 'C')) {
-          ojo.push(`Tu nota en ${x.curso} es C. No significa que no puedas explorar esta ruta, pero conviene tenerlo presente.`);
-        }
-        if (perfil.preocupacion) ojo.push(`Mencionaste esta preocupación: «${perfil.preocupacion}». Es un buen tema para hablar en casa.`);
-        ojo.push('Las salidas laborales del catálogo no dicen cuánta demanda hay.');
-
-        return {
-          id: c.carrera.id,
-          porque,
-          ojo: ojo.join(' ').slice(0, 580),
-          siguientePaso: 'Esta semana, pregúntale a un docente o a un familiar qué saben de esta ruta y anota tus dudas.',
-          preguntasParaCasa: [
-            '¿Qué piensan de que explore esta ruta?',
-            '¿Conocen a alguien que estudie o trabaje en algo parecido?',
-            '¿Qué les preocuparía de esta ruta?',
-          ],
-        };
-      });
+      // Texto de prueba: son las mismas plantillas fijas que usa el código cuando un texto de la IA no pasa la validación.
+      const rutas = candidatas.slice(0, 3).map((c) => ({
+        id: c.carrera.id,
+        porque: plantillaPorque({ candidata: c, perfil }),
+        siguientePaso: plantillaSiguientePaso(),
+        preguntasParaCasa: plantillaPreguntasCasa(),
+      }));
       return { rutas };
     },
   };

@@ -154,7 +154,11 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
       }
 
       try {
-        const rutas = armarRutas(catalogo, candidatas, presentadas.valor);
+        // Los textos del modelo se validan aquí; los que no pasan se cambian por plantillas sin otra llamada.
+        // Se registra solo el código del motivo (nunca el texto del modelo ni el del estudiante).
+        const rutas = armarRutas(catalogo, candidatas, presentadas.valor, perfil.valor, {
+          alReemplazar: ({ id, campo, codigos }) => log({ evento: 'texto_reemplazado', ruta: id, campo, codigos }),
+        });
         // Última barrera: ningún dato de catálogo puede salir distinto al CSV.
         if (rutas.some((r) => diferenciasConCatalogo(r, catalogo).length > 0)) throw new Error('Hechos distintos al catálogo');
         return { status: 200, cuerpo: { tipo: 'rutas', rutas, modo: modelo.modo } };

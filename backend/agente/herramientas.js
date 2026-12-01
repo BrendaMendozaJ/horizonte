@@ -1,11 +1,23 @@
 // Herramientas del agente. Cada una VALIDA lo que manda el modelo: el modelo propone, el código decide.
 import { hechosDeCarrera } from '../dominio/catalogo.js';
 import { detectarDatosPersonales, nombresDeTipos, tiposEnPerfil } from '../dominio/privacidad.js';
+import { normalizarTexto } from '../dominio/texto.js';
 import { validarPerfil, validarPresentarRutas } from '../dominio/validacion.js';
 
 const CAMPOS_PERFIL = ['intereses', 'interesesLibres', 'fortalezas', 'notas', 'presupuesto', 'preferencia', 'preocupacion', 'sugerencias'];
 const MAX_SUGERENCIAS = 6;
 const MAX_SUGERENCIA_CARACTERES = 80;
+
+/** La preferencia se CONSERVA: lo nuevo se suma a lo que ya dijo (no lo reemplaza). El estudiante puede editarla en "Esto entendí". */
+function unirPreferencia(actual, nueva) {
+  if (typeof nueva !== 'string' || !nueva.trim()) return actual;
+  if (typeof actual !== 'string' || !actual.trim()) return nueva;
+  const a = normalizarTexto(actual);
+  const n = normalizarTexto(nueva);
+  if (a.includes(n)) return actual;
+  if (n.includes(a)) return nueva;
+  return `${actual.trim()}; ${nueva.trim()}`;
+}
 
 const ok = (datos, extra = {}) => ({ estado: 'success', datos, ...extra });
 const mal = (mensaje, extra = {}) => ({ estado: 'error', datos: { error: mensaje, ...extra } });
@@ -24,7 +36,7 @@ const ESPECIFICACIONES = {
         fortalezas: lista,
         notas: { type: 'object', description: 'Curso → nota (AD, A, B o C).', additionalProperties: { type: 'string', enum: ['AD', 'A', 'B', 'C'] } },
         presupuesto: { type: 'number', description: 'Soles al mes, aproximado.' },
-        preferencia: { type: 'string' },
+        preferencia: { type: 'string', description: 'Lo que prefiere, con SUS palabras. Lo nuevo se suma a lo anterior.' },
         preocupacion: { type: 'string' },
         sugerencias: { ...lista, description: 'Hasta 6 respuestas cortas para ofrecer en tu siguiente pregunta.' },
       },
@@ -44,7 +56,8 @@ const ESPECIFICACIONES = {
     inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'Por ejemplo C01.' } }, required: ['id'], additionalProperties: false },
   },
   presentar_rutas: {
-    description: 'Entrega las rutas (3 o más, sin repetir, solo IDs devueltos por buscar_carreras) con tus textos. El sistema agrega los datos del catálogo.',
+    description:
+      'Entrega las rutas (3 o más, sin repetir, solo IDs devueltos por buscar_carreras) con tus textos. El sistema agrega los datos del catálogo y el aviso "Ojo". Si un texto tuyo menciona algo que no está en la ficha o en lo que dijo el estudiante, el sistema lo cambia por una frase fija.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -52,8 +65,8 @@ const ESPECIFICACIONES = {
           type: 'array',
           items: {
             type: 'object',
-            properties: { id: { type: 'string' }, porque: { type: 'string' }, ojo: { type: 'string' }, siguientePaso: { type: 'string' }, preguntasParaCasa: lista },
-            required: ['id', 'porque', 'ojo', 'siguientePaso', 'preguntasParaCasa'],
+            properties: { id: { type: 'string' }, porque: { type: 'string' }, siguientePaso: { type: 'string' }, preguntasParaCasa: lista },
+            required: ['id', 'porque', 'siguientePaso', 'preguntasParaCasa'],
           },
         },
       },
@@ -95,7 +108,8 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
       if (campo in entrada) nuevo[campo] = [...nuevo[campo], ...entrada[campo]];
     }
     if ('notas' in entrada) nuevo.notas = { ...nuevo.notas, ...entrada.notas };
-    for (const campo of ['presupuesto', 'preferencia', 'preocupacion']) if (campo in entrada) nuevo[campo] = entrada[campo];
+    for (const campo of ['presupuesto', 'preocupacion']) if (campo in entrada) nuevo[campo] = entrada[campo];
+    if ('preferencia' in entrada) nuevo.preferencia = unirPreferencia(nuevo.preferencia, entrada.preferencia);
 
     const valido = validarPerfil({ ...nuevo, confirmado: false }, catalogo);
     if (!valido.ok) return mal(valido.errores.join(' '), { sin_cambios: true });

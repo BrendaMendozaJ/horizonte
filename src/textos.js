@@ -1,8 +1,14 @@
 // Textos que se repiten en varias pantallas.
 export const ROTULO_PRUEBA = 'Texto de prueba (sin IA)';
 export const esSimulado = (modo) => modo === 'simulado';
-/** Rótulo de todo texto que en el producto escribirá la IA. En modo de prueba NUNCA dice que es de la IA. */
-export const rotuloIA = (modo) => (esSimulado(modo) ? ROTULO_PRUEBA : 'Interpretación de la IA');
+
+export const ROTULO_REGLAS = 'Reglas de Horizonte (no es de la IA)';
+/**
+ * Rótulo de un texto de la ruta según quién lo escribió. `origen` lo pone el servidor: 'ia' si el texto del modelo pasó
+ * la validación, 'plantilla' si el código lo cambió por una frase fija. `textoIA` es el rótulo cuando sí lo escribió la IA.
+ */
+export const rotuloTexto = (origen, modo, textoIA = 'Interpretación de la IA') =>
+  origen === 'plantilla' ? ROTULO_REGLAS : esSimulado(modo) ? ROTULO_PRUEBA : textoIA;
 
 // Textos fijos del equipo (no los escribe la IA). Escritos el 2 de dic de 2026 por Claude; PENDIENTES de revisión humana.
 /** "Qué te falta averiguar": no se inventan respuestas, solo se dice qué preguntar (ESPEC). */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buscarCandidatas } from '../backend/dominio/coincidencias.js';
+import { elegirTextos } from '../backend/dominio/explicaciones.js';
 import { perfilVacio, validarPresentarRutas } from '../backend/dominio/validacion.js';
 import { crearModeloSimulado } from '../backend/modelo/simulado.js';
 import { catalogo, ejemplo } from './ayudas.js';
@@ -49,7 +50,7 @@ describe('modelo simulado: presentarRutas', () => {
     for (const prohibida of ['sueldo', 'ganar', 'garantiza', 'asegura trabajo', 'beca', 'mejor carrera', 'deberías', '%']) {
       expect(todo, prohibida).not.toContain(prohibida);
     }
-    expect(rutas.every((r) => /demanda/.test(r.ojo))).toBe(true);
+    expect(rutas.every((r) => !('ojo' in r))).toBe(true); // el "ojo" (y el aviso de demanda) los arma el código: ver explicaciones.test.js
   });
 
   it('el porqué se conecta con lo que dijo el estudiante', async () => {
@@ -61,14 +62,14 @@ describe('modelo simulado: presentarRutas', () => {
     for (const interes of dicho) expect(primera.porque).toContain(interes);
   });
 
-  it('explica cuando una ruta no cumple la preferencia', async () => {
-    const perfil = { ...ejemplo('P06'), intereses: ['máquinas'], preferencia: 'universidad' };
+  it('sus textos pasan la misma validación que los de la IA (son las plantillas del código)', async () => {
+    const perfil = ejemplo('P03');
     const { candidatas } = buscarCandidatas(catalogo, perfil);
-    const sinCumplir = candidatas.filter((c) => c.cumplePreferencia === false).slice(0, 3);
-    expect(sinCumplir.length).toBeGreaterThan(0);
-    const { rutas } = await modelo.presentarRutas({ perfil, candidatas: sinCumplir.length >= 3 ? sinCumplir : candidatas });
-    const noCumple = rutas.find((r) => candidatas.find((c) => c.carrera.id === r.id).cumplePreferencia === false);
-    expect(noCumple.ojo).toMatch(/preferías|preferencia/i);
+    const { rutas } = await modelo.presentarRutas({ perfil, candidatas });
+    for (const r of rutas) {
+      const t = elegirTextos({ candidata: candidatas.find((c) => c.carrera.id === r.id), perfil, presentada: r });
+      expect(t.origen, r.id).toEqual({ porque: 'ia', siguientePaso: 'ia', preguntasParaCasa: 'ia' });
+    }
   });
 });
 

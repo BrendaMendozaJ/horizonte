@@ -104,9 +104,9 @@ describe('hoja: espacio para escribir', () => {
 describe('textos del guion de prueba más claros', () => {
   it('una nota C no "descarta" y la preocupación no empuja a decidir', async () => {
     const p = { ...ejemplo('P06'), notas: { ...ejemplo('P06').notas, 'Ciencia y Tecnología': 'C' }, confirmado: true };
-    const r = (await api.rutas({ perfil: p })).cuerpo.rutas.map((x) => x.ojo).join(' ');
+    const r = (await api.rutas({ perfil: p })).cuerpo.rutas.map((x) => x.ojo.join(' ')).join(' ');
     expect(r).not.toMatch(/descarta|antes de decidir/);
     expect(r).toMatch(/No significa que no puedas explorar esta ruta/);
-    expect(r).toMatch(/buen tema para hablar en casa/i);
+    expect(r).toMatch(/buen tema para conversar en casa/i);
   });
 });

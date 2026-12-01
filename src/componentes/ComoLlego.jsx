@@ -1,4 +1,4 @@
-import { PARA_AVERIGUAR, rotuloIA } from '../textos.js';
+import { PARA_AVERIGUAR, rotuloTexto } from '../textos.js';
 
 const Lista = ({ items }) => (
   <ul className="lista">
@@ -36,14 +36,14 @@ export default function ComoLlego({ ruta, modo, glosario, glosarioPendiente, onV
       </div>
 
       <div className="bloque ia">
-        <span className="rotulo">Tu siguiente paso esta semana · {rotuloIA(modo).replace('Interpretación de la IA', 'Sugerencia de la IA')}</span>
+        <span className="rotulo">Tu siguiente paso esta semana · {rotuloTexto(ruta.origen?.siguientePaso, modo, 'Sugerencia de la IA')}</span>
         <p>{ruta.siguientePaso}</p>
         <p className="suave">Pide ayuda a un docente o un familiar. No contactes a desconocidos.</p>
       </div>
 
       {ruta.preguntasParaCasa.length > 0 && (
         <div className="bloque">
-          <span className="rotulo">Para conversar en casa sobre esta ruta · {rotuloIA(modo).replace('Interpretación de la IA', 'Sugerencia de la IA')}</span>
+          <span className="rotulo">Para conversar en casa sobre esta ruta · {rotuloTexto(ruta.origen?.preguntasParaCasa, modo, 'Sugerencia de la IA')}</span>
           <Lista items={ruta.preguntasParaCasa} />
         </div>
       )}

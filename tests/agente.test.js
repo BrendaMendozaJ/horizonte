@@ -85,19 +85,26 @@ describe('plazo total del agente', () => {
   });
 });
 
-describe('agente.presentarRutas: textos con datos personales', () => {
-  it('el modelo puede corregir si presentar_rutas trae un teléfono; el dato no vuelve a su contexto', async () => {
+describe('agente.presentarRutas: la herramienta solo valida la estructura', () => {
+  it('un texto malo (aquí, con un teléfono) NO provoca otra llamada: la herramienta acepta y el sistema usa la plantilla después', async () => {
     const perfil = { ...ejemplo('P01'), confirmado: true };
     const { candidatas } = buscarCandidatas(catalogo, perfil);
     const ids = candidatas.map((c) => c.carrera.id).slice(0, 3);
     const malo = { rutas: ids.map((id) => ({ ...textoRuta(id), porque: 'Llámame al 987654321' })) };
-    const bueno = { rutas: ids.map(textoRuta) };
-    const a = agenteCon([usar('presentar_rutas', malo), usar('presentar_rutas', bueno)]);
+    const a = agenteCon([usar('presentar_rutas', malo)]);
     const r = await a.agente.presentarRutas({ perfil, candidatas });
     expect(r.rutas).toHaveLength(3);
-    const res = resultadoDeHerramienta(a.cliente.solicitudes[1]);
-    expect(res.estado).toBe('error');
-    expect(JSON.stringify(res.datos)).not.toContain('987654321');
+    expect(a.cliente.solicitudes).toHaveLength(1); // una sola llamada: no se gasta otra en corregir texto
+  });
+
+  it('un ID inventado sí vuelve al modelo como error, sin repetir el dato', async () => {
+    const perfil = { ...ejemplo('P01'), confirmado: true };
+    const { candidatas } = buscarCandidatas(catalogo, perfil);
+    const ids = candidatas.map((c) => c.carrera.id).slice(0, 3);
+    const a = agenteCon([usar('presentar_rutas', { rutas: [...ids.slice(0, 2), 'C99'].map(textoRuta) }), usar('presentar_rutas', { rutas: ids.map(textoRuta) })]);
+    const r = await a.agente.presentarRutas({ perfil, candidatas });
+    expect(r.rutas).toHaveLength(3);
+    expect(resultadoDeHerramienta(a.cliente.solicitudes[1]).estado).toBe('error');
   });
 });
 

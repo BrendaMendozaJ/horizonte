@@ -7,7 +7,6 @@ const lista = (s) => s.split(';').map((x) => x.trim()).filter(Boolean);
 const textos = (id) => ({
   id,
   porque: 'p',
-  ojo: 'o',
   siguientePaso: 's',
   preguntasParaCasa: ['q'],
 });
@@ -16,7 +15,7 @@ describe('armarRutas: los hechos los pone el código, idénticos al CSV', () => 
   it('para las 40 carreras, cada dato de la Ruta coincide con el CSV', () => {
     const perfil = ejemplo('P01');
     const candidatas = catalogo.carreras.map((c) => evaluarCarrera(catalogo, perfil, c));
-    const rutas = armarRutas(catalogo, candidatas, candidatas.map((c) => textos(c.carrera.id)));
+    const rutas = armarRutas(catalogo, candidatas, candidatas.map((c) => textos(c.carrera.id)), perfil);
     expect(rutas).toHaveLength(40);
     const crudo = leerCsv('data/carreras.csv');
     for (const fila of crudo) {
@@ -37,19 +36,19 @@ describe('armarRutas: los hechos los pone el código, idénticos al CSV', () => 
   it('la evidencia y el presupuesto vienen del código; los textos, de quien presenta', () => {
     const perfil = { ...ejemplo('P01'), presupuesto: 800 };
     const candidata = evaluarCarrera(catalogo, perfil, catalogo.porId.get('C27'));
-    const [ruta] = armarRutas(catalogo, [candidata], [textos('C27')]);
+    const [ruta] = armarRutas(catalogo, [candidata], [textos('C27')], perfil);
     expect(ruta.evidencia.interesesCoinciden).toEqual(['programar']);
     expect(ruta.evidencia.nivel).toBe('con evidencia');
     expect(ruta.presupuesto).toBe('algunas opciones'); // C27 cuesta de 0 a 900 y el presupuesto es 800
   });
 
-  it('mantiene el orden en que se presentan y agrega solo el texto de la IA', () => {
+  it('mantiene el orden en que se presentan y el "ojo" lo arma el código y los textos de la IA solo pasan si son válidos', () => {
     const perfil = ejemplo('P01');
     const cs = ['C03', 'C01', 'C27'].map((id) => evaluarCarrera(catalogo, perfil, catalogo.porId.get(id)));
-    const rutas = armarRutas(catalogo, cs, ['C27', 'C03', 'C01'].map(textos));
+    const rutas = armarRutas(catalogo, cs, ['C27', 'C03', 'C01'].map(textos), perfil);
     expect(rutas.map((r) => r.id)).toEqual(['C27', 'C03', 'C01']);
     expect(Object.keys(rutas[0]).sort()).toEqual(
-      ['catalogo', 'cumplePreferencia', 'evidencia', 'id', 'ojo', 'porque', 'preguntasParaCasa', 'presupuesto', 'siguientePaso'].sort(),
+      ['catalogo', 'cumplePreferencia', 'evidencia', 'id', 'ojo', 'origen', 'porque', 'preguntasParaCasa', 'presupuesto', 'siguientePaso'].sort(),
     );
   });
 });
@@ -58,7 +57,7 @@ describe('diferenciasConCatalogo: la comprobación puede fallar', () => {
   const perfil = ejemplo('P03');
   const hacer = () => {
     const c = evaluarCarrera(catalogo, perfil, catalogo.porId.get('C26'));
-    return armarRutas(catalogo, [c], [textos('C26')])[0];
+    return armarRutas(catalogo, [c], [textos('C26')], perfil)[0];
   };
 
   it('no encuentra diferencias en una ruta intacta', () => {

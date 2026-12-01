@@ -43,8 +43,7 @@ export function resultadoDeHerramienta(solicitud, i = -1) {
 
 export const textoRuta = (id) => ({
   id,
-  porque: 'Aparece porque dijiste que te interesa algo parecido.',
-  ojo: 'Las salidas laborales no dicen cuánta demanda hay.',
+  porque: 'Aparece porque dijiste que te interesa algo parecido.', // pasa la validación de explicaciones.js
   siguientePaso: 'Pregúntale a un docente qué sabe de esta ruta.',
   preguntasParaCasa: ['¿Qué piensan de esta ruta?'],
 });

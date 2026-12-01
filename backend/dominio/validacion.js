@@ -1,7 +1,6 @@
 // Validación de todo lo que llega de fuera (navegador o modelo). Nada se da por bueno sin pasar por aquí.
 // Cada función devuelve { ok:true, valor } o { ok:false, errores:[texto claro en español] }.
 import { CURSOS, etiquetaCanonica } from './catalogo.js';
-import { nombresDeTipos, detectarDatosPersonales } from './privacidad.js';
 import { normalizarTexto } from './texto.js';
 
 export const LIMITES = {
@@ -12,9 +11,6 @@ export const LIMITES = {
   interesesEtiqueta: 15,
   textoLibreCaracteres: 200, // preferencia y preocupación
   presupuestoMaximo: 100000,
-  textoIACaracteres: 600, // porque, ojo y siguientePaso
-  preguntaCasaCaracteres: 300,
-  preguntasCasa: 5,
   rutasMinimo: 3,
 };
 
@@ -149,23 +145,11 @@ export function validarPerfil(perfil, catalogo) {
   return resultado(errores, valor);
 }
 
-function textoIA(valor, nombre, errores, max = LIMITES.textoIACaracteres) {
-  if (typeof valor !== 'string' || !valor.trim()) {
-    errores.push(`Falta el texto «${nombre}».`);
-    return '';
-  }
-  const t = valor.trim();
-  if (t.length > max) errores.push(`El texto «${nombre}» es muy largo (máximo ${max} caracteres).`);
-  // Reglas de CLAUDE.md que el código sí puede vigilar: sin datos personales y sin porcentajes de "afinidad".
-  const datos = detectarDatosPersonales(t);
-  if (datos.length) errores.push(`El texto «${nombre}» contiene ${nombresDeTipos(datos)}: no incluyas datos personales.`);
-  if (/\d\s*%|\bpor ciento\b/i.test(t)) errores.push(`El texto «${nombre}» usa un porcentaje: no uses porcentajes ni puntajes.`);
-  return t;
-}
-
 /**
  * Herramienta presentar_rutas: 3 o más IDs distintos, del catálogo y entre las candidatas.
- * Solo se conservan los textos; cualquier otro campo (costos, sueldos…) se descarta.
+ * Aquí solo se valida la ESTRUCTURA. Los textos del modelo (porque, siguientePaso, preguntasParaCasa) se dejan tal cual
+ * y NO son de fiar: los revisa armarRutas con backend/dominio/explicaciones.js y, si no pasan, usa plantillas
+ * (así un texto malo no obliga a otra llamada al modelo). El "ojo" y cualquier otro campo (costos, sueldos…) se descartan.
  */
 export function validarPresentarRutas(entrada, candidatas) {
   if (!esObjeto(entrada) || !Array.isArray(entrada.rutas)) {
@@ -184,19 +168,7 @@ export function validarPresentarRutas(entrada, candidatas) {
     if (vistos.has(id)) return errores.push(`La ruta ${id} está repetida.`);
     vistos.add(id);
     if (!permitidos.has(id)) return errores.push(`La ruta ${id.slice(0, 20)} no está entre las candidatas.`);
-    const preguntas = [];
-    if (!Array.isArray(r.preguntasParaCasa) || r.preguntasParaCasa.length > LIMITES.preguntasCasa) {
-      errores.push(`Las preguntas para casa de ${id} deben ser una lista de hasta ${LIMITES.preguntasCasa}.`);
-    } else {
-      for (const q of r.preguntasParaCasa) preguntas.push(textoIA(q, `pregunta para casa de ${id}`, errores, LIMITES.preguntaCasaCaracteres));
-    }
-    valor.push({
-      id,
-      porque: textoIA(r.porque, `porque de ${id}`, errores),
-      ojo: textoIA(r.ojo, `ojo de ${id}`, errores),
-      siguientePaso: textoIA(r.siguientePaso, `siguientePaso de ${id}`, errores),
-      preguntasParaCasa: preguntas,
-    });
+    valor.push({ id, porque: r.porque, siguientePaso: r.siguientePaso, preguntasParaCasa: r.preguntasParaCasa });
   });
   return resultado(errores, valor);
 }

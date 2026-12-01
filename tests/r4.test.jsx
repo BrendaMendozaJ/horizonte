@@ -46,7 +46,7 @@ describe('"Cómo llego"', () => {
   it('para las 40 carreras muestra los requisitos tal cual el CSV', () => {
     const perfil = ejemplo('P01');
     const todas = catalogo.carreras.map((c) => evaluarCarrera(catalogo, perfil, c));
-    const rutas = armarRutas(catalogo, todas, todas.map((c) => ({ id: c.carrera.id, porque: 'p', ojo: 'o', siguientePaso: 's', preguntasParaCasa: ['q'] })));
+    const rutas = armarRutas(catalogo, todas, todas.map((c) => ({ id: c.carrera.id, porque: 'p', siguientePaso: 's', preguntasParaCasa: ['q'] })), perfil);
     const crudo = readFileSync('data/carreras.csv', 'utf8');
     expect(crudo.length).toBeGreaterThan(1000);
     for (const ruta of rutas) {

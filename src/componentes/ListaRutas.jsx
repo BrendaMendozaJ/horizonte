@@ -1,4 +1,4 @@
-import { rotuloIA, esSimulado } from '../textos.js';
+import { esSimulado, rotuloTexto, ROTULO_REGLAS } from '../textos.js';
 
 const ESTADO_PRESUPUESTO = {
   entra: (p) => `El costo referencial máximo está dentro de lo que dijiste (S/ ${p} al mes).`,
@@ -72,12 +72,17 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
         {c.costoMin === 0 && <p className="suave">Existe oferta pública sin pensión. No asegura ingreso ni que todo sea gratis.</p>}
       </Bloque>
 
-      <Bloque rotulo={rotuloIA(modo)} clase="ia">
+      <Bloque rotulo={rotuloTexto(ruta.origen?.porque, modo)} clase="ia">
         <p>{ruta.porque}</p>
       </Bloque>
 
-      <Bloque rotulo={esSimulado(modo) ? 'Ojo · Texto de prueba (sin IA)' : 'Ojo · IA y reglas'} clase="ojo">
-        <p>{ruta.ojo}</p>
+      {/* El "Ojo" lo arma el código con el catálogo, tu perfil y frases fijas: la IA no lo escribe. */}
+      <Bloque rotulo={`Ojo · ${ROTULO_REGLAS}`} clase="ojo">
+        <ul className="lista">
+          {ruta.ojo.map((aviso) => (
+            <li key={aviso}>{aviso}</li>
+          ))}
+        </ul>
       </Bloque>
 
       {onComoLlego && (
@@ -94,7 +99,7 @@ export default function ListaRutas({ rutas, modo, presupuesto, onNinguna, onRein
     <section aria-label="Tus rutas">
       <p>No hay un orden de mejor a peor. Son ideas para explorar con calma.</p>
       <p className="suave">
-        Una ruta es una carrera o un programa que podrías explorar. Cada bloque dice de dónde sale: de lo que tú contaste, del catálogo de Horizonte (una lista fija de carreras y programas con sus datos) o {esSimulado(modo) ? 'de un texto de prueba (sin IA)' : 'de la IA'}.
+        Una ruta es una carrera o un programa que podrías explorar. Cada bloque dice de dónde sale: de lo que tú contaste, del catálogo de Horizonte (una lista fija de carreras y programas con sus datos) de {esSimulado(modo) ? 'un texto de prueba (sin IA)' : 'la IA'} o de las reglas fijas de Horizonte.
       </p>
       <div className="rutas">
         {rutas.map((r) => (

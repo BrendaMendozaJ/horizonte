@@ -2,7 +2,7 @@
 // (conversar y presentarRutas), así la API no sabe cuál de los dos usa.
 import { PLAZO_TOTAL_MS, ejecutarBucle } from './bucle.js';
 import { crearHerramientas } from './herramientas.js';
-import { TEXTO_CONFIRMAR, contextoConversar, contextoRutas, promptConversar, promptRutas } from './prompt.js';
+import { MAX_PREGUNTAS, TEXTO_CONFIRMAR, contextoConversar, contextoRutas, promptConversar, promptRutas } from './prompt.js';
 
 const MAX_TOKENS_CONVERSAR = 700;
 const MAX_TOKENS_RUTAS = 2000;
@@ -34,7 +34,8 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
       const herramientas = crearHerramientas({ catalogo, perfil, fase: 'conversar' });
       const mensajesConverse = aMensajesConverse(mensajes);
       // El perfil guardado trae texto libre del estudiante: va como DATO en el primer mensaje de usuario, nunca en `system`.
-      mensajesConverse[0].content[0].text = `${contextoConversar(herramientas.perfilActual())}\n\n${mensajesConverse[0].content[0].text}`;
+      const preguntasHechas = mensajes.filter((m) => m.rol === 'asistente').length;
+      mensajesConverse[0].content[0].text = `${contextoConversar(herramientas.perfilActual(), { preguntasHechas })}\n\n${mensajesConverse[0].content[0].text}`;
       const r = await ejecutarBucle({
         tarea: 'conversar',
         converse,
@@ -50,6 +51,11 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
       });
       const nuevo = herramientas.perfilActual();
       if (r.fin?.tipo === 'confirmar') return { accion: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: nuevo };
+      // Tope en el código (no solo en el prompt): con 7 preguntas hechas no se hace otra, se pasa a "Esto entendí".
+      // El estudiante puede corregir todo en esa pantalla. Sin ningún interés no se fuerza: la API pedirá más.
+      if (preguntasHechas >= MAX_PREGUNTAS && nuevo.intereses.length + nuevo.interesesLibres.length > 0) {
+        return { accion: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: nuevo };
+      }
       return { accion: 'pregunta', texto: r.texto, sugerencias: herramientas.sugerencias(), perfil: nuevo };
     },
 

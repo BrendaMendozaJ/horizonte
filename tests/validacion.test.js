@@ -13,7 +13,6 @@ const msg = (rol, texto) => ({ rol, texto });
 const textoRuta = (id) => ({
   id,
   porque: 'Porque dijiste que te interesa la tecnología.',
-  ojo: 'Mira los requisitos y el costo.',
   siguientePaso: 'Habla con un docente sobre esta ruta.',
   preguntasParaCasa: ['¿Qué opinan en casa?'],
 });
@@ -153,12 +152,12 @@ describe('validarPresentarRutas (la herramienta presentar_rutas)', () => {
     expect(r.errores.join(' ')).toMatch(/C40/);
   });
 
-  it('rechaza textos que faltan, no son texto o son demasiado largos', () => {
+  it('NO juzga los textos: los deja tal cual para que armarRutas los valide y, si hace falta, use plantillas (sin otra llamada)', () => {
     const base = entrada(idsOk.slice(0, 3));
-    expect(validarPresentarRutas({ rutas: [{ ...base.rutas[0], porque: '' }, ...base.rutas.slice(1)] }, candidatas).ok).toBe(false);
-    expect(validarPresentarRutas({ rutas: [{ ...base.rutas[0], ojo: 5 }, ...base.rutas.slice(1)] }, candidatas).ok).toBe(false);
-    expect(validarPresentarRutas({ rutas: [{ ...base.rutas[0], porque: 'x'.repeat(5000) }, ...base.rutas.slice(1)] }, candidatas).ok).toBe(false);
-    expect(validarPresentarRutas({ rutas: [{ ...base.rutas[0], preguntasParaCasa: 'hola' }, ...base.rutas.slice(1)] }, candidatas).ok).toBe(false);
+    const raros = [{ ...base.rutas[0], porque: '' }, { ...base.rutas[1], porque: 5, siguientePaso: undefined }, { ...base.rutas[2], preguntasParaCasa: 'hola', porque: 'x'.repeat(5000) }];
+    const r = validarPresentarRutas({ rutas: raros }, candidatas);
+    expect(r.ok).toBe(true);
+    expect(r.valor.map((x) => x.id)).toEqual(idsOk.slice(0, 3));
   });
 
   it('rechaza entradas que no tienen la forma pedida', () => {
@@ -167,37 +166,15 @@ describe('validarPresentarRutas (la herramienta presentar_rutas)', () => {
     expect(validarPresentarRutas({ rutas: 'C01' }, candidatas).ok).toBe(false);
   });
 
-  it('ignora cualquier dato extra que el modelo intente colar (costos, sueldos)', () => {
+  it('ignora cualquier dato extra que el modelo intente colar (costos, sueldos, "ojo")', () => {
     const base = entrada(idsOk.slice(0, 3));
     base.rutas[0].costoMax = 1;
     base.rutas[0].sueldo = 9999;
+    base.rutas[0].ojo = 'Hay becas del 100 %';
     const r = validarPresentarRutas(base, candidatas);
     expect(r.ok).toBe(true);
     expect(r.valor[0]).not.toHaveProperty('costoMax');
     expect(r.valor[0]).not.toHaveProperty('sueldo');
-  });
-});
-
-describe('textos de la IA: datos personales y cifras de afinidad', () => {
-  const { candidatas } = buscarCandidatas(catalogo, ejemplo('P01'));
-  const ids = candidatas.map((c) => c.carrera.id).slice(0, 3);
-  const con = (campo, valor) => ({ rutas: ids.map((id, i) => ({ ...textoRuta(id), ...(i === 0 ? { [campo]: valor } : {}) })) });
-
-  it.each(['porque', 'ojo', 'siguientePaso'])('rechaza datos personales en «%s»', (campo) => {
-    for (const texto of ['Llama al 987654321', 'escribe a ana@gmail.com', 'tu DNI 72345678']) {
-      const r = validarPresentarRutas(con(campo, texto), candidatas);
-      expect(r.ok, texto).toBe(false);
-      expect(r.errores.join(' ')).not.toMatch(/987654321|ana@gmail|72345678/); // el error no repite el dato
-    }
-  });
-  it('rechaza datos personales en las preguntas para casa', () => {
-    const e = con('preguntasParaCasa', ['Escríbeme al 987 654 321']);
-    expect(validarPresentarRutas(e, candidatas).ok).toBe(false);
-  });
-  it.each(['Tiene 95% de afinidad contigo', 'Afinidad: 95 %', 'encaja en un 80 por ciento'])('rechaza porcentajes de afinidad: «%s»', (t) => {
-    expect(validarPresentarRutas(con('porque', t), candidatas).ok).toBe(false);
-  });
-  it('un texto normal sigue pasando', () => {
-    expect(validarPresentarRutas(con('porque', 'Dijiste que te gusta programar y te va bien en Matemática.'), candidatas).ok).toBe(true);
+    expect(r.valor[0]).not.toHaveProperty('ojo');
   });
 });
