@@ -21,6 +21,8 @@ export const TEXTO_AYUDA_RIESGO =
 
 // Texto FIJO sobre las rutas cuando no hubo ninguna coincidencia de interés (el servidor solo manda la señal `sinCoincidencias`).
 // ⚠️ PROPUESTA de Claude, PENDIENTE de revisión por una persona del equipo (NO está marcada como revisada).
+// Texto FIJO mientras se arman las rutas (la IA tiene hasta ~8 s para explicar; si no llega, salen con las reglas de Horizonte). ⚠️ PENDIENTE de revisión por el equipo.
+export const TEXTO_ESPERA_RUTAS = 'Estamos armando tus rutas con los datos del catálogo. Puede tardar unos segundos: no cierres esta página.';
 export const TEXTO_SIN_COINCIDENCIAS = 'Está bien no saber todavía. Estas ideas salen de lo que sí me contaste, por ejemplo tus notas. Son para explorar, no para decidir.';
 
 // Textos fijos del equipo (no los escribe la IA). Escritos el 2 de dic de 2026 por Claude; PENDIENTES de revisión humana.

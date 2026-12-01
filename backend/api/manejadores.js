@@ -163,13 +163,26 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
       // Ya no se vuelve a preguntar después de confirmar.
       const { candidatas, sinCoincidencias } = seleccionarRutas(catalogo, perfil.valor);
 
+      // La IA solo escribe el porqué de las rutas "con evidencia". Si las 3 son "para explorar", su texto se descartaría siempre
+      // (lo arma el código): no se la llama, y las rutas salen al instante (en la corrida real de P10 esa llamada tardó 17 s).
+      const necesitaIa = candidatas.some((c) => c.evidencia.nivel !== 'para explorar');
+      const sinIa = (motivo) => ({ ok: true, valor: candidatas.map((c) => ({ id: c.carrera.id, sinIa: motivo })) });
       let presentadas;
-      try {
-        const salida = await modelo.presentarRutas({ perfil: perfil.valor, candidatas, catalogo });
-        presentadas = validarPresentarRutas(salida, candidatas);
-      } catch (e) {
-        registrarFalla('rutas', e);
-        return error(502, MENSAJE_FALLA_IA);
+      if (!necesitaIa) presentadas = sinIa('sin_ia');
+      else {
+        try {
+          const salida = await modelo.presentarRutas({ perfil: perfil.valor, candidatas, catalogo });
+          presentadas = validarPresentarRutas(salida, candidatas);
+        } catch (e) {
+          if (e?.codigo === 'plazo') {
+            // La IA no llegó al presupuesto de tiempo: las mismas 3 rutas del código con la plantilla (la pantalla las rotula "Reglas de Horizonte").
+            registrarFalla('rutas', e);
+            presentadas = sinIa('tiempo');
+          } else {
+            registrarFalla('rutas', e);
+            return error(502, MENSAJE_FALLA_IA);
+          }
+        }
       }
       if (!presentadas.ok) {
         registrarFalla('rutas', { name: 'RutasInvalidas' });

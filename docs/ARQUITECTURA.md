@@ -308,3 +308,11 @@ Solo cuenta la frase **completa**: «no sabe si aguantará una carrera larga» o
 Se aplica en: `validarPerfil` (preferencia y preocupación pasan a `null`; las listas descartan lo vacío), `guardar_perfil` y
 `fusionarSinBorrar` (no sobrescriben lo guardado), `perfilDesdeFila` (`data/perfiles.csv` no se modifica: P10 dice «todavía no sabe» y queda `null`),
 `avisosAntesDeElegir` (sin «Dijiste que preferías…» ni «te preocupa…» si no hay respuesta) y `compararPerfil` de la evaluación.
+
+## Tiempo máximo para los porqués de la IA
+- `PRESUPUESTO_PORQUES_MS = 8000` (`backend/agente/agente.js`): tope de TODA la solicitud de rutas al modelo (las llamadas son en cadena: cada una espera a la anterior; cada llamada recibe como tope lo que queda).
+- Si el tiempo se acaba (o el cliente aborta por tiempo: `TimeoutError`/`AbortError`, que `bucle.js` traduce a `plazo`), `rutas()` NO da error: arma las **mismas 3 rutas** que eligió el código con la plantilla de porqué
+  (`origen.porque = 'plantilla'`, código `tiempo` en el registro; la pantalla las rotula «Reglas de Horizonte»). Otras fallas de la IA siguen siendo error honesto (502).
+- Si las 3 rutas son «para explorar» no se llama a la IA (su porqué se descartaría siempre): código `para_explorar`, respuesta inmediata.
+- La conversación (`conversar`) conserva su plazo de 45 s.
+- La plantilla por tiempo agotado y el texto de espera de la pantalla (`TEXTO_ESPERA_RUTAS`) están **pendientes de revisión** por una persona del equipo.

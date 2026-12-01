@@ -336,6 +336,8 @@ export function elegirPorque({ candidata, perfil, presentada }) {
   // (curso fuerte con nota AD o A; si no hay, la frase neutra). Nunca texto del modelo: podría sugerir una conexión que el catálogo no tiene
   // (caso real P10: "Te gustan la música y los videos…").
   if (candidata.evidencia.nivel === 'para explorar') return { porque: plantilla, origen: 'plantilla', codigos: ['para_explorar'] };
+  // La IA no llegó a tiempo (o no hacía falta): `sinIa` trae el motivo y el porqué es la plantilla del código.
+  if (presentada?.sinIa) return { porque: plantilla, origen: 'plantilla', codigos: [presentada.sinIa] };
   const r = validarPorque(presentada?.porque, { candidata, perfil });
   if (!r.ok) return { porque: plantilla, origen: 'plantilla', codigos: r.motivos };
   const texto = presentada.porque.trim();

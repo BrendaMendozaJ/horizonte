@@ -69,7 +69,9 @@ export async function ejecutarBucle({ tarea, converse, system, mensajes, herrami
         respuesta = await converse({ system, messages: conversacion, toolConfig: herramientas.toolConfig(), maxTokens, temperature, timeoutMs: restante });
       } catch (e) {
         m.errorProveedor = nombreSeguroDeError(e);
-        throw new ErrorAgente('modelo'); // el mensaje original puede traer ARN o datos de la cuenta: no se propaga
+        // Si el aviso de tiempo del cliente (AbortSignal.timeout) saltó, es el plazo; quien llama decide qué hacer (la API de rutas usa la plantilla).
+        // El mensaje original puede traer ARN o datos de la cuenta: no se propaga.
+        throw new ErrorAgente(m.errorProveedor === 'TimeoutError' || m.errorProveedor === 'AbortError' ? 'plazo' : 'modelo');
       }
       m.tokensEntrada += Number(respuesta?.usage?.inputTokens) || 0;
       m.tokensSalida += Number(respuesta?.usage?.outputTokens) || 0;

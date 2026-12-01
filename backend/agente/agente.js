@@ -7,6 +7,9 @@ import { TEXTO_CONFIRMAR, contextoConversar, contextoRutas, promptConversar, pro
 
 const MAX_TOKENS_CONVERSAR = 700;
 const MAX_TOKENS_RUTAS = 2000;
+// Tiempo máximo que se espera a la IA para los porqués de las rutas. Las rutas, los datos y las demás frases ya los tiene el código:
+// si la IA no llega a tiempo, las rutas salen igual con la plantilla (rotulada como «Reglas de Horizonte»), sin error.
+export const PRESUPUESTO_PORQUES_MS = 8000;
 const TEMPERATURA = 0.3;
 const INICIO = 'Inicio de la conversación.';
 
@@ -27,7 +30,7 @@ export function aMensajesConverse(mensajes) {
   return salida;
 }
 
-export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs = PLAZO_TOTAL_MS, ahora = Date.now }) {
+export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs = PLAZO_TOTAL_MS, presupuestoPorquesMs = PRESUPUESTO_PORQUES_MS, ahora = Date.now }) {
   return {
     modo: 'bedrock',
 
@@ -74,7 +77,7 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
         temperature: TEMPERATURA,
         aceptaTexto: false,
         registrar,
-        plazoMs,
+        plazoMs: Math.min(plazoMs, presupuestoPorquesMs),
         ahora,
       });
       return { rutas: r.fin.valor };

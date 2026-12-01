@@ -45,15 +45,15 @@ describe('API + agente', () => {
     for (const ruta of r.cuerpo.rutas) expect(diferenciasConCatalogo(ruta, catalogo)).toEqual([]);
   });
 
-  it('rutas: P10 (sin coincidencias) también pasa por el agente, con las 3 rutas "para explorar" que eligió el código', async () => {
+  it('rutas: P10 (sin coincidencias) sale con las 3 rutas "para explorar" que eligió el código, SIN llamar a la IA (su porqué no se usaría)', async () => {
     const perfil = { ...ejemplo('P10'), confirmado: true };
     const ids3 = seleccionarRutas(catalogo, perfil).candidatas.map((c) => c.carrera.id);
-    const { api, cliente } = apiCon([usar('buscar_carreras', {}), usar('presentar_rutas', { rutas: ids3.map((id) => ({ id })) })]);
+    const { api, cliente } = apiCon([]);
     const r = await api.rutas({ perfil });
     expect(r.cuerpo.tipo).toBe('rutas');
     expect(r.cuerpo.rutas.map((x) => x.id)).toEqual(ids3);
     expect(r.cuerpo.sinCoincidencias).toBe(true);
-    expect(cliente.solicitudes).toHaveLength(2);
+    expect(cliente.solicitudes).toHaveLength(0);
   });
 
   it('si el modelo falla: 502 con mensaje honesto, sin detalles ni texto del estudiante en el registro', async () => {

@@ -93,16 +93,16 @@ describe('P10 de punta a punta: la IA intenta escribir "Te gustan la música y l
     expect(JSON.stringify(lineas)).not.toMatch(PALABRAS_PROHIBIDAS); // y el registro no guarda texto
   });
 
-  it('con el agente y un cliente Converse falso que escribe la frase mala', async () => {
+  it('con el agente y un cliente Converse falso que escribe la frase mala: ni siquiera se le llama (todas son "para explorar")', async () => {
     const ids3 = seleccionarRutas(catalogo, p10).candidatas.map((c) => c.carrera.id);
     const cliente = clienteFalso([usar('buscar_carreras', {}), usar('presentar_rutas', { rutas: ids3.map((id) => ({ id, porque: MALO })) })]);
     const r = await confirmar(crearAgente({ converse: cliente.converse, catalogo }));
+    expect(cliente.solicitudes).toHaveLength(0); // BLOQUE 3: sin llamada, la frase mala no puede llegar
     expect(r.status).toBe(200);
     for (const x of r.cuerpo.rutas) {
       expect(x.origen).toEqual({ porque: 'plantilla' });
       expect(x.porque).not.toMatch(PALABRAS_PROHIBIDAS);
     }
-    expect(cliente.solicitudes).toHaveLength(2); // sin llamadas extra para corregir
   });
 
   it('en las rutas "para explorar" de un perfil CON coincidencias (P08) también sale la plantilla', async () => {

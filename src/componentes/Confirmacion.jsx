@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TEXTO_ESPERA_RUTAS } from '../textos.js';
 import { AvisoDato, ErrorHonesto, Etiqueta } from './Piezas.jsx';
 
 const MAX_PRESUPUESTO = 100000;
@@ -109,7 +110,7 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
       <ErrorHonesto error={error} onReintentar={onReintentar} />
       {ocupado && (
         <p className="pensando" role="status">
-          Buscando rutas…
+          {TEXTO_ESPERA_RUTAS}
         </p>
       )}
 
