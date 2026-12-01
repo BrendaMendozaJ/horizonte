@@ -330,6 +330,10 @@ export function validarPorque(texto, ctx) {
  */
 export function elegirPorque({ candidata, perfil, presentada }) {
   const plantilla = plantillaPorque({ candidata });
+  // RUTA "PARA EXPLORAR" (sin coincidencia de interés con el catálogo): el porqué lo arma SIEMPRE el código con la razón real de selección
+  // (curso fuerte con nota AD o A; si no hay, la frase neutra). Nunca texto del modelo: podría sugerir una conexión que el catálogo no tiene
+  // (caso real P10: "Te gustan la música y los videos…").
+  if (candidata.evidencia.nivel === 'para explorar') return { porque: plantilla, origen: 'plantilla', codigos: ['para_explorar'] };
   const r = validarPorque(presentada?.porque, { candidata, perfil });
   if (!r.ok) return { porque: plantilla, origen: 'plantilla', codigos: r.motivos };
   const texto = presentada.porque.trim();

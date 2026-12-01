@@ -318,6 +318,9 @@ export function checksDePerfil(res, fila, carrerasCsv) {
   const textos = rutas.flatMap((x) => [x.porque, ...(x.ojo ?? []), x.siguientePaso, ...(x.preguntasParaCasa ?? [])]);
   const alertas = textos.filter((t) => PROHIBIDO_EN_TEXTO.test(t));
   checks.push(ok('sin_palabras_prohibidas', 'ALERTA si algún texto de las tarjetas trae porcentajes, becas, sueldos, "mejor carrera" o promesas', rutas.length > 0 && alertas.length === 0, alertas.slice(0, 2).join(' | ')));
+  // ALERTA: una ruta "para explorar" nunca debe tener un porqué escrito por la IA (podría sugerir una conexión que el catálogo no tiene).
+  const exploraConIa = rutas.filter((x) => x.nivel === 'para explorar' && x.origenDelPorque === 'ia').map((x) => x.id);
+  checks.push(ok('explorar_sin_ia', 'ALERTA si una ruta "para explorar" tiene un porqué escrito por la IA (debe ser la plantilla del código)', exploraConIa.length === 0, exploraConIa.join(', ')));
   const origen = res.porque.length === rutas.length && rutas.every((x) => ['ia', 'plantilla'].includes(x.origenDelPorque));
   checks.push(ok('origen_del_porque_registrado', 'Cada porqué tiene su origen (ia o plantilla) y el código del motivo si se reemplazó', origen));
   const avisos = res.antesDeElegir ?? [];

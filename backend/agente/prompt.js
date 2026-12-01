@@ -54,7 +54,7 @@ El estudiante ya confirmó su perfil. Haz esto, en orden:
    - Une UN dato del estudiante (un interés de interesesCoinciden; si quieres, un curso suyo) con UN dato de la ficha (su área, sus cursos relacionados o sus interesesAfines).
    - Escribe cada "porque" con tus palabras y distinto en cada ruta: cambia el dato de la ficha y la forma de decirlo. No uses la misma frase en las tres rutas ni copies los ejemplos.
    - Si nombras una nota, solo así: «Arte y Cultura (AD)». No digas si es buena, excelente o destacada; no la compares.
-   - Si el nivel es "para explorar", di con claridad que todavía sabemos poco.
+   - Si el nivel es "para explorar", el sistema escribe el porqué con una plantilla fija: en "porque" pon solo "x" y no gastes tiempo en esa ruta.
    Ejemplos de FORMA (los datos son inventados; no los copies):
 ${EJEMPLOS_DE_FORMA.map((e) => `     · "${e}"`).join('\n')}
    Reglas de redacción:

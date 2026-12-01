@@ -173,6 +173,11 @@ primero carreras con cursos relacionados donde el estudiante tiene AD o A, luego
 Cada tarjeta lleva la insignia "Para explorar: todavía sabemos poco" y el porqué de "sabemos poco" basado en el curso fuerte (o el neutro si no hay ninguno). Encima de las rutas va un **texto fijo** (`TEXTO_SIN_COINCIDENCIAS` en `src/textos.js`; el servidor solo manda la señal).
 ⚠️ Ese texto es una PROPUESTA pendiente de revisión por una persona del equipo. Botón opcional **"Contarme más"** (solo en este caso): reabre UNA pregunta del banco fijo en el chat (la siguiente que no se hizo, sin repetir ninguna); el chat sigue con las reglas normales.
 
+## Porqué de las rutas "para explorar": siempre del código
+Una ruta con `evidencia.nivel: 'para explorar'` (sin coincidencia de interés con el catálogo) **nunca** lleva un porqué del modelo: `elegirPorque` devuelve la plantilla con origen `plantilla` y código `para_explorar`, aunque el texto del modelo pase el filtro.
+Motivo (P10 real): la IA escribió «Te gustan la música y los videos…» en rutas que el código eligió por **Arte y Cultura A**, sugiriendo una conexión que el catálogo no tiene. La plantilla nombra solo la razón real: el curso fuerte con nota AD o A («Aparece porque se relaciona con Arte y Cultura, un curso en el que tienes A.») o, si no hay, la frase neutra.
+La evaluación lo vigila (`explorar_sin_ia`). Para esas rutas el prompt le pide al modelo un "x" en `porque`. **No se implementó** una plantilla por "fortaleza dicha por el estudiante": hoy no es un criterio de selección, así que nombrarla sería inventar la razón.
+
 ## Banco fijo de preguntas (`dominio/banco.js`): el modelo elige el TEMA, el código pone el texto
 - **Qué hace el modelo:** guarda el perfil (`guardar_perfil`) y termina su turno con `tema_de_la_pregunta` (uno de 6 temas: intereses, cursos, fortalezas, presupuesto, preferencia, preocupacion) o con `pedir_confirmacion`. **No escribe preguntas ni botones**; si escribe texto, se ignora (ni se valida ni se reintenta).
 - **Qué hace el código** (`elegirPregunta`): toma el tema propuesto (o sigue `ORDEN_DE_TEMAS`: primero lo que falta para que el perfil baste), salta los temas que el perfil ya cubre, y saca el texto del banco: la **primera variante que aún no se mostró**.
