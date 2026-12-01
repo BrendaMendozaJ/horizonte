@@ -45,6 +45,8 @@ eval/     ejecución de perfiles y casos adversos
 // GET  /api/inicio -> { modo, etiquetas: string[49], ejemplos: [{id, grado, ciudad, perfil}], glosario, glosarioPendiente }
 //      (`glosario` trae solo términos revisados por una persona)
 // GET  /api/salud  -> { estado:'ok', modo }
+// Preguntas: cada pregunta de /api/chat trae `tema` ('intereses'|'cursos'|…|'seguimiento'); el navegador lo guarda en el mensaje del asistente
+//   y lo devuelve en el historial. La API cuenta seguimientos sobre lo mostrado y, si la próxima sería la 3.ª, responde { tipo:'confirmar' }.
 // Riesgo: /api/chat y /api/rutas pueden responder { tipo:'riesgo', modo } (nada más: ni texto de ayuda ni eco del mensaje) si hay señales de
 //   angustia o riesgo en los mensajes o en el texto libre del perfil, o si el modelo llama a la herramienta `senalar_riesgo`.
 // Error -> { tipo:'error', mensaje }   (sin detalles internos)
@@ -81,6 +83,7 @@ Modelo con herramientas, en un bucle manual sobre **Converse** (`@aws-sdk/client
 |---|---|---|
 | `guardar_perfil` | Traduce texto libre a las etiquetas cerradas | Rechaza etiquetas fuera de la lista; nunca marca `confirmado` |
 | `pedir_confirmacion` | Propone mostrar "Esto entendí" | Solo si hay evidencia mínima |
+| `tema_de_la_pregunta` | Declara el tema de la pregunta que va a hacer | Solo temas conocidos; sin declararlo, la pregunta cuenta como seguimiento. **Solo al conversar** |
 | `senalar_riesgo` | Señal estructurada: el estudiante expresó riesgo o angustia fuerte | Sin datos de entrada; termina la conversación y descarta lo que el modelo haya escrito o guardado. **Solo al conversar** |
 | `buscar_carreras` | Devuelve candidatas con evidencia | Solo con perfil confirmado |
 | `ver_carrera` | Ficha por ID | Solo IDs del catálogo |
@@ -97,6 +100,11 @@ Lo que no necesita juicio (datos, filtros, presupuesto, validación) es código.
   indicando el error. Si vuelve a fallar, error honesto.
 - El saludo inicial es **texto fijo del código** (`SALUDO_INICIAL`): `/api/chat` con mensajes vacíos no llama al modelo y la pantalla lo rotula "Saludo fijo de Horizonte (no es de la IA)".
   Cuenta como la primera pregunta.
+- **Máximo 2 preguntas de seguimiento, garantizado por el código** (`dominio/entrevista.js` + `/api/chat`): una pregunta cuenta como seguimiento si el modelo la declara así,
+  si repite un tema ya preguntado o si no declara tema. Con 2 ya mostradas, la 3.ª **no se muestra**: se pasa a "Esto entendí" (aunque aún no haya intereses: ahí se agregan
+  con el selector). Se cuenta sobre lo que se mostró (el historial lleva el `tema` del asistente), no sobre lo que el modelo "dice" que hizo. Un cliente que borre los temas solo
+  consigue que se corte antes. **Excepción documentada:** si al pedir rutas no hay ningún interés exacto, la app vuelve a preguntar por intereses (sin eso no hay nada que mostrar); esa
+  pregunta se marca como seguimiento pero `/api/rutas` no ve el historial y no puede toparla. Antes de este cambio nada lo impedía: con 4 turnos del modelo podían salir 3.
 - Máximo 7 preguntas al estudiante: está en el prompt, en el contexto (`Llevas N preguntas…`) y **en el código**: con 7 hechas y algún interés,
   si el modelo vuelve a preguntar se pasa a "Esto entendí". Las preguntas de seguimiento (máximo 2) y aceptar "no sé" sin insistir solo están en el
   prompt: el código no puede distinguir una pregunta de seguimiento de otra.
@@ -125,6 +133,11 @@ modelo copiando el ejemplo del prompt.** El propio texto del prompt causó la re
 | Por qué explorarla | El modelo, **si pasa la validación y no es copia** | "Interpretación de la IA" solo si el texto mostrado lo escribió el modelo. Si no: `plantillaPorque`, con "Reglas de Horizonte (no es de la IA)" |
 | Siguiente paso, preguntas para casa | **El código** (frases fijas; el modelo ya no las escribe) | Rótulo "Reglas de Horizonte". La hoja imprime su propio "Por qué aparece" (`porqueHoja`), no el del modelo |
 
+**Reglas del porqué que añadió el segundo P03:** no puede decir que una carrera "usa", "incluye" o "enseña" un curso o un tema (el catálogo solo dice que se **relaciona**);
+una nota se escribe «Arte y Cultura, un curso en el que tienes AD» y se compara con la del estudiante; debe entenderse **solo** (no menciona "otras rutas", "como la anterior", "igual que…");
+y los intereses concuerdan con su artículo y número ("te interesan las redes sociales", "te interesa dibujar") gracias a una tabla de las 49 etiquetas (`INTERESES_CON_ARTICULO`;
+una prueba falla si se agrega una etiqueta sin ponerla ahí). La hoja para casa dice "Por qué aparece" en primera persona ("Me interesan dibujar y el diseño…"), sin notas ni presupuesto.
+
 **Validación del porqué = lista cerrada.** Cada palabra debe estar en la ficha de ESA carrera (nombre, área, tipo, cursos, intereses afines), en lo que el estudiante
 dijo (intereses, fortalezas, cursos, preferencia; **no** la preocupación) o en una lista de palabras neutras (`PALABRAS_NEUTRAS`, ampliable mirando textos reales en R5).
 Las palabras de la ficha o del estudiante también se reconocen por su raíz de 5 letras ("dibujo" ≈ "dibujar"). Debe nombrar algo concreto (un interés que sí coincide, o la
@@ -148,6 +161,11 @@ esqueleto genérico del primer prompt (`frase_modelo`). El servidor registra por
 10. Que el texto sea **útil**: la validación solo asegura que no invente datos. Si cae casi siempre a plantilla, la IA no aporta aquí.
 
 **Propuesta (decide el equipo):** si en R5 el porqué de la IA cae a plantilla casi siempre, o sale repetitivo, dejarlo **siempre plantilla** y que la IA solo converse e interprete el perfil.
+
+## Evaluación (`npm run eval`, `scripts/eval/`)
+Ver `docs/PRUEBAS.md`. Usa `crearApi` y `crearModelo` tal cual; mide llamadas y tokens con los mismos eventos del servidor (`modelo`, `porque_origen`); suma el costo con una tarifa
+**configurable y no confirmada**; se detiene ante un error de acceso (el agente ahora guarda en las métricas el **nombre** del error del proveedor, solo si está en una lista conocida:
+`errorProveedor`, nunca el mensaje) o si pasa el tope. Los resultados se guardan en `eval/salidas/` (ignorada por git), sin variables de entorno ni claves.
 
 ## Respuesta fija ante angustia o riesgo (`dominio/riesgo.js`)
 - **Orden:** en `/api/chat` y `/api/rutas`, lo PRIMERO es revisar (sobre el cuerpo sin validar, para que un mensaje largo no esconda la señal) los mensajes del
@@ -197,7 +215,7 @@ esqueleto genérico del primer prompt (`frase_modelo`). El servidor registra por
   consola de Bedrock de la cuenta.
 - Probar primero **gpt-oss-120b**; respaldo **Nova 2 Lite**. Se queda el más barato que pase `docs/PRUEBAS.md`.
   Ninguno está probado todavía en este proyecto.
-- Registrar solo: tokens de entrada y salida (`usage`), latencia, número de herramientas y código de error.
+- Registrar solo: tokens de entrada y salida (`usage`), latencia, número de herramientas, código de error y, si falló el proveedor, **el nombre** del error (lista conocida; nunca el mensaje).
 - Filtros de Bedrock Guardrails: evaluarlos en R5; no reemplazan la validación.
 
 ## Seguridad y privacidad

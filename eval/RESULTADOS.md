@@ -44,6 +44,31 @@ elegir, averigua" los arma el código; el saludo inicial es texto fijo; el orige
 (origen y código del motivo, sin texto). **Falta repetir P03 con IA real** para ver (a) qué porcentaje de porqués llega como "ia" y cuántos caen a plantilla y por qué código,
 (b) si los porqués son variados y claros, y (c) cuántas llamadas y tokens se ahorran. Hasta entonces la calidad de P03 sigue **sin validarse**.
 
+## 1 de diciembre de 2026 · gpt-oss-120b · P03 (tercera prueba, después de los commits `d211b30` y `5c3b5c6`)
+
+**No incluye el intento incompleto previo.** Mismas advertencias: solo P03, tarifa NO confirmada, no es una validación de los 10 perfiles.
+
+| Medida | Valor |
+|---|---|
+| Llamadas al modelo | 7 |
+| Tokens de entrada | 12 716 |
+| Tokens de salida | 2 147 |
+| Latencia de las rutas | 5,8 s |
+| Costo estimado | US$ 0,0032 (12 716 × 0,15/1 000 000 + 2 147 × 0,60/1 000 000; tarifa NO confirmada para us-east-1) |
+| `codigoError` | `null` en los eventos del modelo |
+| Peticiones de chat con modelo | 4 (el saludo inicial ya es texto fijo y no llama al modelo) |
+| Origen de los porqués | C26 **IA** · C39 **plantilla** (`palabra_fuera_de_la_ficha`) · C25 **IA** |
+
+**Revisión visual del equipo:** salieron 3 rutas; no se vieron datos inventados; 2 porqués rotulados como IA y 1 como reglas; se conservaron la preferencia y la preocupación;
+la sección común ("Antes de elegir, averigua") salió una vez y la hoja para casa explica cada ruta.
+**Falta la revisión humana de comprensión** (que alguien de 16 años y su familia lo entiendan): sin hacer. Esta prueba **no** aprueba la calidad de P03.
+
+**Pendientes que esta prueba dejó (y qué se hizo en el código, probado solo con modelos falsos):**
+- Un porqué (C39) cayó a plantilla por `palabra_fuera_de_la_ficha`: con una sola prueba no se sabe si la validación es demasiado estricta o si el texto era malo. Mirar `porque_origen` en más corridas (`npm run eval`).
+- Los porqués decían que una carrera "usa" un curso, y el catálogo solo dice que se relaciona; "te interesan" no concordaba ("las redes sociales"); la hoja decía "Por qué aparece: Aparece porque"; el presupuesto se leía "Con lo que dijiste". Corregido en código (ver ARQUITECTURA).
+- **Seguimientos:** en esa conversación hubo 4 peticiones de chat con modelo. **Sí podían producir 3 preguntas de seguimiento**: antes de este cambio ninguna regla del código lo impedía (solo el prompt, y el tope de 7 preguntas en total). No está confirmado que haya ocurrido (el registro no guarda el texto de las preguntas). Ahora el modelo declara el tema de cada pregunta y **el código** corta en la 3.ª de seguimiento; `npm run eval` cuenta las preguntas realmente mostradas.
+
 ### Fallos conocidos
-- Calidad y variedad del porqué con IA real: sin medir con los cambios actuales.
-- Pendiente medir cuántas peticiones de chat necesita una conversación completa (con el saludo fijo, una menos de llamadas al modelo).
+- Calidad y variedad del porqué con IA real: falta más de una corrida y la revisión humana.
+- No se ha medido el porcentaje de porqués que llegan como IA frente a plantilla en los 10 perfiles.
+

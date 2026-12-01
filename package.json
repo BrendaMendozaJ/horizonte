@@ -12,7 +12,8 @@
     "dev:web": "vite",
     "dev:api": "node backend/server.js",
     "build": "vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval": "node scripts/evaluar.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1182.0",

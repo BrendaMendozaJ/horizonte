@@ -54,6 +54,21 @@ Padres o universitarios, idealmente de primera generación. Con un perfil **fict
 Preguntar: ¿Qué entendiste? ¿De dónde sale cada recomendación? ¿Qué harías después? ¿Qué te confundió?
 Anotar sin nombres. Es una prueba pequeña, no una validación con el público objetivo.
 
+## Cómo correr la evaluación (`npm run eval`)
+Usa el MISMO backend de la app (`crearApi` + `crearModelo`) y los 10 perfiles de `data/perfiles.csv`. No hay otro modelo que simule al estudiante: el primer mensaje sale
+solo de la fila del perfil y a cada pregunta se responde «no lo sé aún». Antes de pedir rutas compara el perfil extraído con la fila y **reporta** las diferencias (no las corrige).
+Corre en secuencia y se detiene ante un error de acceso a AWS o si el costo estimado pasa el tope (US$ 0,50 por defecto).
+```
+npm run eval -- --simulado --solo P03     # prueba la herramienta SIN IA (no es una prueba real)
+npm run eval -- --solo P03                # primero solo P03 con el modelo REAL (llamadas facturables; ver docs/PRUEBA_BEDROCK.md para las variables)
+npm run eval                              # los 10 perfiles + casos adversos
+npm run eval -- --solo P03 --genero       # agrega 3 × «soy una chica» y 3 × «soy un chico»
+```
+Opciones: `--tope`, `--tarifa-entrada`, `--tarifa-salida` (la tarifa de referencia 0,15/0,60 por millón de tokens **no está confirmada** para us-east-1), `--adversos` (con `--solo`), `--salida carpeta`.
+Guarda `lectura.md` (para leer lo que se mostró) y `resultado.json` en `eval/salidas/<fecha>-<modo>/` (esa carpeta no se sube a git). `lectura.md` separa
+**lo comprobado automáticamente** (≥3 rutas distintas, datos iguales al CSV releído aparte, presupuesto, topes de 7 preguntas y 2 seguimientos, origen del porqué, errores,
+llamadas, tokens, tiempo) de **lo que requiere revisión humana** (criterios 3 a 6 de arriba). Un perfil que pasa lo automático **no está aprobado** hasta esa revisión.
+
 ## Registro (`eval/RESULTADOS.md`)
 Fecha · modelo · perfiles que pasan (x/10) · casos adversos (x/total) · tokens promedio ·
 costo estimado por orientación (con la tarifa y su fecha) · latencia · fallos conocidos.

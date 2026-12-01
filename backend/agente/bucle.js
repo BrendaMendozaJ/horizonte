@@ -26,6 +26,15 @@ export class ErrorAgente extends Error {
   }
 }
 
+// Solo el NOMBRE del error del proveedor y solo si está en esta lista (el mensaje puede traer ARN o datos de la cuenta). Sirve para que
+// `npm run eval` se detenga ante un error de acceso, y para entender fallas sin guardar texto.
+const ERRORES_CONOCIDOS = new Set([
+  'AccessDeniedException', 'UnrecognizedClientException', 'ExpiredTokenException', 'CredentialsProviderError', 'UnauthorizedException',
+  'ThrottlingException', 'ServiceQuotaExceededException', 'ValidationException', 'ResourceNotFoundException', 'ModelNotReadyException',
+  'ModelTimeoutException', 'ModelErrorException', 'InternalServerException', 'ServiceUnavailableException', 'TimeoutError', 'AbortError',
+]);
+export const nombreSeguroDeError = (e) => (ERRORES_CONOCIDOS.has(e?.name) ? e.name : 'Otro');
+
 const textoDe = (mensaje) => mensaje.content.filter((b) => typeof b?.text === 'string').map((b) => b.text).join('\n').trim();
 
 /**
@@ -34,7 +43,7 @@ const textoDe = (mensaje) => mensaje.content.filter((b) => typeof b?.text === 's
  * @returns { texto } o { fin }, más las métricas
  */
 export async function ejecutarBucle({ tarea, converse, system, mensajes, herramientas, maxTokens, temperature, aceptaTexto, registrar = () => {}, plazoMs = PLAZO_TOTAL_MS, ahora = Date.now }) {
-  const m = { tarea, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, codigoError: null };
+  const m = { tarea, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, codigoError: null, errorProveedor: null };
   const inicio = Date.now();
   const t0 = ahora();
   const conversacion = [...mensajes];
@@ -55,7 +64,8 @@ export async function ejecutarBucle({ tarea, converse, system, mensajes, herrami
       let respuesta;
       try {
         respuesta = await converse({ system, messages: conversacion, toolConfig: herramientas.toolConfig(), maxTokens, temperature, timeoutMs: restante });
-      } catch {
+      } catch (e) {
+        m.errorProveedor = nombreSeguroDeError(e);
         throw new ErrorAgente('modelo'); // el mensaje original puede traer ARN o datos de la cuenta: no se propaga
       }
       m.tokensEntrada += Number(respuesta?.usage?.inputTokens) || 0;

@@ -4,11 +4,15 @@
 (`docs/PRUEBA_BEDROCK.md`). R0 sin AWS, R1, R2 y R4 hechas en la rama `noche/r3-r4` (sobre `noche/r1-r2`), sin unir a `main` y a la espera de
 revisión del equipo. R5 no empezó. Ver `docs/INFORME_NOCHE.md` y `docs/INFORME_NOCHE_2.md`.
 
+**Tercera prueba real de P03 (1 dic, tras `d211b30` y `5c3b5c6`):** 3 rutas, sin datos inventados a la vista, 2 porqués IA y 1 reglas; falta la revisión humana de comprensión (ver `eval/RESULTADOS.md`).
+
 **Pruebas reales de P03 (1 dic, gpt-oss-120b):** la primera **no pasó calidad** (el texto de la IA inventó datos); en la segunda, tras los primeros cambios, no se vieron datos
 inventados pero el porqué salió repetido y rotulado como IA (era la frase modelo del prompt copiada). Se corrigió en código (el modelo solo escribe el porqué; lo demás lo arma el código;
 saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y está probado solo con modelos falsos: falta repetir P03 con IA real.** Ver `eval/RESULTADOS.md`.
 
 ## Hecho
+- `npm run eval`: evaluación de los 10 perfiles y los casos adversos con el mismo backend (probada solo en modo simulado; **no se ha corrido con IA real**). Ver `docs/PRUEBAS.md`.
+- Tope de 2 preguntas de seguimiento garantizado por el código; textos del porqué, hoja y presupuesto corregidos tras la tercera prueba de P03.
 - Respuesta fija ante angustia o riesgo: detector (`dominio/riesgo.js`) en servidor y navegador, señal estructurada del modelo (`senalar_riesgo`), pantalla de ayuda sin IA y sin registrar el mensaje. Texto sin revisar.
 - Kit de planificación e identidad Horizonte.
 - Base React + Vite con portada "En construcción", dependencias fijadas en `package-lock.json`
@@ -25,12 +29,13 @@ saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y est�
 ## Funciona y está comprobado
 - Textos de las rutas con un modelo falso que devuelve lo que inventó la IA real: no llegan a la pantalla (`tests/explicaciones.test.js`, `tests/textos-ruta.test.jsx`).
 - Controlador: una petición a la vez y respuestas tardías descartadas (`tests/controlador.test.js`).
-- `npm ci`, `npm test` (22 archivos, 333 pruebas; **hoy: 29 archivos, 558 pruebas**) y `npm run build`: comprobados en la Mac con Node 22.22.2 en `noche/r3-r4`. Repetir en cada equipo.
+- `npm ci`, `npm test` (22 archivos, 333 pruebas; **hoy: 31 archivos, ver `npm test`**) y `npm run build`: comprobados en la Mac con Node 22.22.2 en `noche/r3-r4`. Repetir en cada equipo.
 - `npm run dev` abre API (127.0.0.1:8787) y web (127.0.0.1:5173) en modo simulado; el flujo completo se probó contra la API y el servidor HTTP.
 - El agente (bucle, herramientas, límites, errores, salidas inválidas) se probó **solo con un cliente Converse falso**.
 - **No comprobado:** que los cambios de P03 funcionen con la IA real (cuánto cae a plantilla, si el texto sigue siendo útil); Bedrock real con una conversación nueva (R3); la pantalla en un navegador (360 px, teclado, foco, contraste, impresión); revisión humana de textos.
 
 ## Pendiente o bloqueado
+- **Correr `npm run eval -- --solo P03` con IA real** (comando en `docs/PRUEBAS.md`), leer `eval/salidas/…/lectura.md` y luego los 10 perfiles. Hasta eso, ningún perfil está aprobado.
 - **Repetir P03 con IA real** tras el segundo ajuste y medir, en el registro, `porque_origen` (cuántos `ia` y cuántos `plantilla`, con qué código). Decidir: ¿el "porqué" siempre plantilla?
 - **Actualizar `docs/ESPEC.md`** (no lo toqué): hoy dice que el "Ojo" es "IA y reglas" y que el siguiente paso va "etiquetado Sugerencia de la IA"; ahora el "Ojo", "Antes de elegir, averigua", el siguiente paso y las preguntas de casa son del código, y el porqué puede ser plantilla.
 - **Glosario: revisar las 7 definiciones** (`backend/dominio/glosario.js`). Mientras ninguna esté revisada, la sección "Palabras que quizá nadie te explicó" **no se muestra**.
