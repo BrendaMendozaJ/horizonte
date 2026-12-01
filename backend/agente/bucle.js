@@ -4,6 +4,8 @@
 //    indicando el error; si vuelve a fallar, error honesto;
 //  - solo se registran cifras (tokens, latencia, herramientas, código de error), nunca texto.
 
+import { motivoDeTextoNoMostrable } from '../dominio/textoVisible.js';
+
 export const MAX_LLAMADAS = 5;
 export const MAX_CORRECCIONES = 1;
 // Plazo total por solicitud (el navegador espera más que esto: ver src/api.js). Cada llamada recibe como tope lo que queda.
@@ -43,7 +45,7 @@ const textoDe = (mensaje) => mensaje.content.filter((b) => typeof b?.text === 's
  * @returns { texto } o { fin }, más las métricas
  */
 export async function ejecutarBucle({ tarea, converse, system, mensajes, herramientas, maxTokens, temperature, aceptaTexto, registrar = () => {}, plazoMs = PLAZO_TOTAL_MS, ahora = Date.now }) {
-  const m = { tarea, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, codigoError: null, errorProveedor: null };
+  const m = { tarea, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, codigoError: null, errorProveedor: null, descartados: 0 };
   const inicio = Date.now();
   const t0 = ahora();
   const conversacion = [...mensajes];
@@ -97,6 +99,12 @@ export async function ejecutarBucle({ tarea, converse, system, mensajes, herrami
         corregir('No uses texto suelto: termina llamando a la herramienta presentar_rutas con tres o más rutas válidas.');
       } else if (!texto || texto.length > MAX_TEXTO) {
         corregir(!texto ? 'Tu respuesta llegó vacía: escribe una pregunta o un texto.' : `Tu respuesta fue demasiado larga (máximo ${MAX_TEXTO} caracteres): hazla más corta.`);
+      } else if (motivoDeTextoNoMostrable(texto)) {
+        // Texto con marcas de herramienta, etiquetas o JSON: NUNCA se muestra. Se descarta, se reintenta UNA vez y, si vuelve a pasar,
+        // se devuelve `descartado` (sin el texto) para que la API use la pregunta de respaldo o pase a "Esto entendí".
+        m.descartados++;
+        if (correcciones >= MAX_CORRECCIONES) return { descartado: motivoDeTextoNoMostrable(texto), metricas: m };
+        corregir('Tu respuesta trajo marcas de herramienta o de etiquetas (por ejemplo "<functions…>" o llaves). No escribas llamadas a herramientas como texto: usa la función de herramientas, o escribe solo tu pregunta en texto simple.');
       } else {
         return { texto, metricas: m };
       }

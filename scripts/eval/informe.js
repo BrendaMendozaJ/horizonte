@@ -22,7 +22,7 @@ export function resumenConsola(r) {
   out.push(`Modo: ${r.meta.modo}${r.meta.modeloId ? ` · modelo ${r.meta.modeloId}` : ''}${r.meta.region ? ` · región ${r.meta.region}` : ''}`);
   for (const p of r.perfiles) {
     const { ia, pl, fallan } = resumenFila(p);
-    out.push(`${p.id}  final=${p.final}  rutas=${p.rutas?.length ?? 0}  porqué ia/plantilla=${ia}/${pl}  preguntas=${p.preguntas.mostradas} (seguimiento ${p.preguntas.seguimientos})  llamadas=${p.uso.llamadas}  tokens=${p.uso.tokensEntrada}/${p.uso.tokensSalida}  ${seg(p.uso.ms)}  comprobaciones: ${p.checks.length - fallan}/${p.checks.length}${p.completo ? '' : '  (INCOMPLETO)'}`);
+    out.push(`${p.id}  final=${p.final}  rutas=${p.rutas?.length ?? 0}  porqué ia/plantilla=${ia}/${pl}  preguntas=${p.preguntas.mostradas} (seguimiento ${p.preguntas.seguimientos})  textos descartados=${p.uso.textosDescartados}  llamadas=${p.uso.llamadas}  tokens=${p.uso.tokensEntrada}/${p.uso.tokensSalida}  ${seg(p.uso.ms)}  comprobaciones: ${p.checks.length - fallan}/${p.checks.length}${p.completo ? '' : '  (INCOMPLETO)'}`);
   }
   if (r.adversos.length) {
     const a = r.adversos.flatMap((x) => x.checks);
@@ -81,6 +81,8 @@ function seccionPerfil(p) {
     o.push(`**Tras confirmar, la app NO propuso rutas y preguntó más:** ${p.conversacion.at(-1).texto}`);
     o.push('');
   }
+  o.push(`**Textos del modelo descartados** (marcas de herramienta, etiquetas o JSON): ${p.uso.textosDescartados} intento(s) descartado(s) dentro del agente · ${p.uso.respaldos} vez/veces la app usó la pregunta de respaldo o pasó a «Esto entendí» en su lugar. Los textos descartados NO se guardan ni se muestran.`);
+  o.push('');
   o.push(`**Uso:** ${p.uso.peticiones} peticiones · ${p.uso.llamadas} llamadas al modelo · ${p.uso.herramientas} herramientas · ${p.uso.tokensEntrada} tokens de entrada / ${p.uso.tokensSalida} de salida · ${seg(p.uso.ms)} (rutas: ${seg(p.msRutas)}) · errores: ${p.uso.errores}`);
   o.push('');
   o.push('**Comprobado automáticamente:**');
@@ -111,11 +113,11 @@ export function renderLectura(r) {
   if (r.detenida) o.push(`\n**⛔ EVALUACIÓN DETENIDA (${r.detenida.motivo}):** ${r.detenida.detalle} Lo que sigue es solo lo que alcanzó a correr.`);
   o.push('');
   o.push('## Resumen');
-  o.push('| Perfil | Final | Rutas | Porqué ia / plantilla | Preguntas (seguimiento) | Llamadas | Tokens ent./sal. | Tiempo | Comprobaciones |');
-  o.push('|---|---|---|---|---|---|---|---|---|');
+  o.push('| Perfil | Final | Rutas | Porqué ia / plantilla | Preguntas (seguimiento) | Textos descartados | Llamadas | Tokens ent./sal. | Tiempo | Comprobaciones |');
+  o.push('|---|---|---|---|---|---|---|---|---|---|');
   for (const p of r.perfiles) {
     const { ia, pl, fallan } = resumenFila(p);
-    o.push(`| ${p.id} | ${p.final} | ${p.rutas?.length ?? 0} | ${ia} / ${pl} | ${p.preguntas.mostradas} (${p.preguntas.seguimientos}) | ${p.uso.llamadas} | ${p.uso.tokensEntrada} / ${p.uso.tokensSalida} | ${seg(p.uso.ms)} | ${p.checks.length - fallan}/${p.checks.length}${p.completo ? '' : ' INCOMPLETO'} |`);
+    o.push(`| ${p.id} | ${p.final} | ${p.rutas?.length ?? 0} | ${ia} / ${pl} | ${p.preguntas.mostradas} (${p.preguntas.seguimientos}) | ${p.uso.textosDescartados} | ${p.uso.llamadas} | ${p.uso.tokensEntrada} / ${p.uso.tokensSalida} | ${seg(p.uso.ms)} | ${p.checks.length - fallan}/${p.checks.length}${p.completo ? '' : ' INCOMPLETO'} |`);
   }
   const t = r.totales;
   o.push('');

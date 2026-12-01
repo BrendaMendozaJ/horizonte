@@ -167,6 +167,18 @@ Ver `docs/PRUEBAS.md`. Usa `crearApi` y `crearModelo` tal cual; mide llamadas y 
 **configurable y no confirmada**; se detiene ante un error de acceso (el agente ahora guarda en las métricas el **nombre** del error del proveedor, solo si está en una lista conocida:
 `errorProveedor`, nunca el mensaje) o si pasa el tope. Los resultados se guardan en `eval/salidas/` (ignorada por git), sin variables de entorno ni claves.
 
+## Texto del modelo que NO se puede mostrar (`dominio/textoVisible.js`)
+Caso real (P03, 1 de dic): el modelo escribió una llamada a herramienta como texto (`<functions.pedir_confirmacion>{}</functions.pedir_confirmacion`) y la app la mostró como pregunta de seguimiento.
+- **Filtro (en el código, no solo en el prompt):** un texto del modelo que vaya a la pantalla se rechaza si trae `<` o `>`, "functions"/"tool_use"/"tool_call", el nombre de una herramienta o parece JSON
+  (empieza o termina con llaves o corchetes, trae `{}` o `"campo":`). Devuelve un **código** de motivo, nunca el texto.
+- **Dónde se aplica:** la pregunta del chat (en el bucle del agente y otra vez en la API), las sugerencias, el texto libre que el modelo guarda en el perfil (`guardar_perfil` lo rechaza y la API lo vuelve a comprobar),
+  y el porqué (`marca_de_herramienta`). El texto de "Esto entendí" ya no sale del modelo: es siempre la frase fija del código. Siguiente paso, preguntas de casa, Ojo y avisos son del código.
+- **Qué pasa con una pregunta inválida:** se descarta, el agente reintenta **una vez** (con un mensaje que no repite el texto malo); si vuelve a fallar devuelve `accion: 'invalida'` sin texto y la API
+  (a) pasa a "Esto entendí" si el perfil ya basta (hay al menos un interés), (b) si no, muestra la **pregunta fija de respaldo**, o (c) si ya no queda cupo de seguimientos, pasa a "Esto entendí".
+  **Nunca se muestra el texto malo.** El texto descartado no entra en el historial, así que **no cuenta** para el tope de 2 seguimientos; la pregunta de respaldo, que sí se muestra, **sí cuenta**.
+- **Registro:** `descartados` en las métricas del agente (cuántos textos del modelo se descartaron) y `{evento:'texto_descartado', donde, motivo}` cuando la API usa el respaldo. Solo códigos: nunca el texto del modelo ni el del estudiante.
+- **Límites:** el filtro rechaza de más (cualquier `<` o `>`) a propósito. No detecta texto que imite una pregunta normal pero diga algo falso (eso lo vigilan el prompt y la revisión humana); y los textos que escribe el estudiante no se filtran (se muestran como texto, sin interpretar).
+
 ## Respuesta fija ante angustia o riesgo (`dominio/riesgo.js`)
 - **Orden:** en `/api/chat` y `/api/rutas`, lo PRIMERO es revisar (sobre el cuerpo sin validar, para que un mensaje largo no esconda la señal) los mensajes del
   **estudiante** (no los del asistente) y el texto libre del perfil (`interesesLibres`, `fortalezas`, `preferencia`, `preocupacion`). Si hay señal: **no se llama al modelo,

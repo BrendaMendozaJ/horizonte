@@ -53,6 +53,8 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
       // Señal de riesgo: solo eso. Se descarta lo que el modelo haya escrito o guardado en esta llamada.
       if (r.fin?.tipo === 'riesgo') return { accion: 'riesgo' };
       const nuevo = herramientas.perfilActual();
+      // Texto inválido dos veces: se devuelve sin texto. La API decide (pregunta de respaldo o "Esto entendí").
+      if (r.descartado) return { accion: 'invalida', perfil: nuevo, motivo: r.descartado };
       if (r.fin?.tipo === 'confirmar') return { accion: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: nuevo };
       // Tope en el código (no solo en el prompt): con 7 preguntas hechas no se hace otra, se pasa a "Esto entendí".
       // El estudiante puede corregir todo en esa pantalla. Sin ningún interés no se fuerza: la API pedirá más.

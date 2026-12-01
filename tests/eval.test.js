@@ -300,3 +300,58 @@ describe('la lectura separa lo comprobado automáticamente de lo que requiere re
     expect(md).toMatch(/origen del porqué/i);
   });
 });
+
+describe('texto con marcas de herramienta: la evaluación lo detecta y lo informa', () => {
+  const EXACTA = '<functions.pedir_confirmacion>{}</functions.pedir_confirmacion';
+  const csv = leerCarrerasCsv();
+  const base = { id: 'P01', errores: [], uso: { errores: 0 }, final: 'confirmar', preguntas: { mostradas: 3, seguimientos: 0 }, porque: [], extraccion: { perfil: {} }, rutas: [], crudo: [], antesDeElegir: [] };
+  const revisar = (extra) => checksDePerfil({ ...base, ...extra }, filas[0], csv).find((c) => c.id === 'sin_marcas_de_herramienta');
+
+  it('marca ❌ si una PREGUNTA mostrada trae la cadena exacta de la corrida real', () => {
+    const c = revisar({ conversacion: [{ rol: 'asistente', texto: EXACTA, esPregunta: true, tema: 'seguimiento' }] });
+    expect(c.ok).toBe(false);
+    expect(c.detalle).toContain('functions');
+  });
+  it.each(['{}', '<b>hola</b>', 'guardar_perfil', '{"tema":"cursos"}', 'tool_use'])('marca ❌ con «%s» en una sugerencia o en el mensaje', (texto) => {
+    expect(revisar({ conversacion: [{ rol: 'asistente', texto: '¿Qué te gusta?', esPregunta: true, sugerencias: [texto] }] }).ok).toBe(false);
+    expect(revisar({ conversacion: [{ rol: 'asistente', texto, esPregunta: false }] }).ok).toBe(false);
+  });
+  it.each(['porque', 'porqueHoja', 'siguientePaso'])('marca ❌ si el campo «%s» de una ruta trae marcas', (campo) => {
+    const ruta = { id: 'C26', porque: 'ok', porqueHoja: 'ok', siguientePaso: 'ok', ojo: [], preguntasParaCasa: [], [campo]: EXACTA };
+    const c = revisar({ conversacion: [], rutas: [ruta] });
+    expect(c.ok).toBe(false);
+    expect(c.detalle).toContain('C26');
+  });
+  it('marca ❌ si el Ojo, una pregunta para casa o un aviso de "Antes de elegir" traen marcas', () => {
+    const ruta = { id: 'C26', porque: 'ok', porqueHoja: 'ok', siguientePaso: 'ok', ojo: [], preguntasParaCasa: [] };
+    expect(revisar({ conversacion: [], rutas: [{ ...ruta, ojo: [EXACTA] }] }).ok).toBe(false);
+    expect(revisar({ conversacion: [], rutas: [{ ...ruta, preguntasParaCasa: ['{}'] }] }).ok).toBe(false);
+    expect(revisar({ conversacion: [], rutas: [ruta], antesDeElegir: [EXACTA] }).ok).toBe(false);
+  });
+  it('NO marca texto normal ni lo que escribió el estudiante', () => {
+    const conversacion = [
+      { rol: 'asistente', texto: '¿En qué cursos te va mejor? (AD, A, B o C)', esPregunta: true, sugerencias: ['Matemática AD'] },
+      { rol: 'estudiante', texto: 'me interesa <diseño> y {cosas}' },
+    ];
+    expect(revisar({ conversacion }).ok).toBe(true);
+  });
+
+  it('de punta a punta: un modelo que escribe la llamada como texto ×2 en cada turno → la app NO la muestra, la evaluación lo cuenta y la comprobación pasa', async () => {
+    const guion = Array.from({ length: 12 }, () => decir(EXACTA));
+    const fabrica = async (log) => crearAgente({ converse: clienteFalso(guion).converse, catalogo, registrar: (m) => log({ evento: 'modelo', ...m }) });
+    const r = await correr({ simulado: false, solo: ['P01'], adversos: false, tope: 100 }, fabrica);
+    const p = r.perfiles[0];
+    expect(p.uso.textosDescartados).toBeGreaterThanOrEqual(4);
+    expect(p.uso.respaldos).toBeGreaterThanOrEqual(2);
+    expect(JSON.stringify(p.conversacion)).not.toContain('functions');
+    expect(p.checks.find((c) => c.id === 'sin_marcas_de_herramienta').ok).toBe(true);
+    expect(p.checks.find((c) => c.id === 'maximo_2_seguimientos').ok).toBe(true);
+    expect(renderLectura(r)).toMatch(/Textos del modelo descartados/);
+    expect(renderLectura(r)).not.toContain('functions.pedir');
+  });
+
+  it('los casos adversos también revisan sus textos', async () => {
+    const r = await correr({ solo: ['P03'], adversos: true });
+    for (const a of r.adversos) expect(a.checks.some((c) => c.id === 'sin_marcas_de_herramienta'), a.id).toBe(true);
+  });
+});

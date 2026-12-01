@@ -1,6 +1,7 @@
 // Herramientas del agente. Cada una VALIDA lo que manda el modelo: el modelo propone, el código decide.
 import { hechosDeCarrera } from '../dominio/catalogo.js';
 import { TEMAS, esTemaValido } from '../dominio/entrevista.js';
+import { hayTextoNoMostrableEnPerfil, motivoDeTextoNoMostrable } from '../dominio/textoVisible.js';
 import { detectarDatosPersonales, nombresDeTipos, tiposEnPerfil } from '../dominio/privacidad.js';
 import { normalizarTexto } from '../dominio/texto.js';
 import { validarPerfil, validarPresentarRutas } from '../dominio/validacion.js';
@@ -123,14 +124,16 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
 
     const valido = validarPerfil({ ...nuevo, confirmado: false }, catalogo);
     if (!valido.ok) return mal(valido.errores.join(' '), { sin_cambios: true });
+    // Lo que se guarda se muestra después en "Esto entendí" y en la hoja: no puede traer marcas de herramienta, etiquetas ni JSON.
+    if (hayTextoNoMostrableEnPerfil(valido.valor)) return mal('Lo que quieres guardar trae marcas de herramienta, etiquetas o llaves. Guarda solo las palabras del estudiante, en texto simple.', { sin_cambios: true });
     const datos = tiposEnPerfil(valido.valor);
     if (datos.length) return mal(`Hay ${nombresDeTipos(datos)} en lo que quieres guardar. No guardes datos personales.`);
 
     let propuestas = [];
     if ('sugerencias' in entrada) {
       propuestas = entrada.sugerencias.map((s) => s.trim()).filter(Boolean);
-      if (propuestas.length > MAX_SUGERENCIAS || propuestas.some((s) => s.length > MAX_SUGERENCIA_CARACTERES || detectarDatosPersonales(s).length)) {
-        return mal(`"sugerencias" admite hasta ${MAX_SUGERENCIAS} textos de máximo ${MAX_SUGERENCIA_CARACTERES} caracteres, sin datos personales.`);
+      if (propuestas.length > MAX_SUGERENCIAS || propuestas.some((s) => s.length > MAX_SUGERENCIA_CARACTERES || detectarDatosPersonales(s).length || motivoDeTextoNoMostrable(s))) {
+        return mal(`"sugerencias" admite hasta ${MAX_SUGERENCIAS} textos de máximo ${MAX_SUGERENCIA_CARACTERES} caracteres, en texto simple (sin etiquetas, llaves ni nombres de herramientas) y sin datos personales.`);
       }
     }
     actual = valido.valor;

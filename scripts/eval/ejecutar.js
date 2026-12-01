@@ -35,7 +35,22 @@ const estadoPresupuestoEsperado = (f, p) => (p === null || p === undefined ? nul
 const PROHIBIDO_EN_TEXTO = /\d\s*%|%|\bbecas?\b|sueldo|salario|empleabilidad|garantiz|freelance|excelente|mejor carrera|deber[ií]as|\bgana(n|r)?\b/i;
 
 const ok = (id, texto, cumple, detalle = '') => ({ id, texto, ok: Boolean(cumple), detalle });
-const nuevoUso = () => ({ peticiones: 0, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, errores: 0 });
+const nuevoUso = () => ({ peticiones: 0, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, errores: 0, textosDescartados: 0, respaldos: 0 });
+
+// Marcas que NUNCA deben verse en pantalla (comprobación independiente del filtro de la app, que vive en backend/dominio/textoVisible.js).
+const MARCAS_DE_HERRAMIENTA = /[<>]|functions?\b|tool_?(?:use|result|call)|\btools?\b|guardar_perfil|pedir_confirmacion|senalar_riesgo|tema_de_la_pregunta|buscar_carreras|ver_carrera|presentar_rutas|^\s*[{[]|[}\]]\s*$|\{\s*\}|"[^"\n]{1,40}"\s*:/i;
+/** Lista de { donde, extracto } con cada texto mostrado que trae marcas de herramienta, etiquetas o JSON. */
+export function textosConMarcas(res) {
+  const textos = [];
+  for (const m of res.conversacion ?? []) if (m.rol === 'asistente') textos.push([`pregunta/mensaje del asistente`, m.texto], ...(m.sugerencias ?? []).map((s) => ['sugerencia', s]));
+  for (const x of res.rutas ?? []) {
+    textos.push([`${x.id} porqué`, x.porque], [`${x.id} hoja`, x.porqueHoja], [`${x.id} siguiente paso`, x.siguientePaso]);
+    for (const o of x.ojo ?? []) textos.push([`${x.id} ojo`, o]);
+    for (const q of x.preguntasParaCasa ?? []) textos.push([`${x.id} pregunta para casa`, q]);
+  }
+  for (const a of res.antesDeElegir ?? []) textos.push(['antes de elegir', a]);
+  return textos.filter(([, t]) => typeof t !== 'string' || MARCAS_DE_HERRAMIENTA.test(t)).map(([donde, t]) => ({ donde, extracto: String(t).slice(0, 80) }));
+}
 
 function resumirEventos(eventos) {
   const modelo = eventos.filter((e) => e.evento === 'modelo');
@@ -47,6 +62,8 @@ function resumirEventos(eventos) {
     erroresModelo: modelo.filter((e) => e.codigoError).map((e) => ({ codigo: e.codigoError, proveedor: e.errorProveedor ?? null })),
     porque: eventos.filter((e) => e.evento === 'porque_origen').map(({ ruta, origen, codigos }) => ({ ruta, origen, codigos })),
     fallas: eventos.filter((e) => e.evento === 'falla').length,
+    descartados: modelo.reduce((a, e) => a + (e.descartados || 0), 0), // textos del modelo descartados dentro del agente (cada intento)
+    respaldos: eventos.filter((e) => e.evento === 'texto_descartado').length, // veces que la API tuvo que usar respaldo o "Esto entendí"
     accesoDenegado: modelo.some((e) => ERRORES_DE_ACCESO.has(e.errorProveedor)),
   };
 }
@@ -79,6 +96,8 @@ async function crearContexto({ catalogo, ejemplos, fabricaModelo, opciones, ahor
     if (acum) {
       acum.herramientas += uso.herramientas;
       acum.errores += uso.erroresModelo.length + uso.fallas;
+      acum.textosDescartados += uso.descartados;
+      acum.respaldos += uso.respaldos;
     }
     totales.costoEstimadoUSD = costo();
     if (!ctx.detener && uso.accesoDenegado) ctx.detener = { motivo: 'acceso', detalle: 'AWS rechazó el acceso al modelo (error de acceso). Revisa AWS_PROFILE, la región y la política (docs/PRUEBA_BEDROCK.md).' };
@@ -101,7 +120,7 @@ async function conversar(ctx, fila, { prefijo = '' } = {}) {
   let perfil = perfilVacio();
   let final = null;
   const mostrarPregunta = (c) => {
-    conversacion.push({ rol: 'asistente', texto: c.texto, esPregunta: true, tema: c.tema ?? null, ...(c.origen ? { origen: c.origen } : {}) });
+    conversacion.push({ rol: 'asistente', texto: c.texto, esPregunta: true, tema: c.tema ?? null, ...(c.origen ? { origen: c.origen } : {}), ...(c.sugerencias ? { sugerencias: c.sugerencias } : {}) });
     historia.push({ rol: 'asistente', texto: c.texto, ...(c.tema ? { tema: c.tema } : {}) });
   };
   const falla = (donde, r) => errores.push({ donde, status: r.status, tipo: r.cuerpo?.tipo ?? null, mensaje: String(r.cuerpo?.mensaje ?? r.cuerpo?.texto ?? '').slice(0, 200) });
@@ -213,9 +232,12 @@ async function evaluarPerfil(ctx, fila, catalogo, carrerasCsv) {
 
   // Preguntas realmente mostradas (saludo + las del modelo + la de "falta más información", si la hubo)
   const asistente = res.conversacion.filter((m) => m.rol === 'asistente');
+  const entrevista = asistente.filter((m) => !res.preguntaTrasConfirmar || m !== asistente.at(-1));
   res.preguntas = {
     mostradas: asistente.filter((m) => m.esPregunta).length,
     seguimientos: contarSeguimientos(asistente).seguimientos,
+    // La pregunta que la app hace DESPUÉS de confirmar (sin intereses exactos no hay rutas) no se puede topar: se cuenta aparte (ver ARQUITECTURA).
+    seguimientosEntrevista: contarSeguimientos(entrevista).seguimientos,
     temas: asistente.filter((m) => m.esPregunta).map((m) => m.tema),
     respuestasNoSe: res.conversacion.filter((m) => m.rol === 'estudiante' && m.texto === RESPUESTA_DEL_ESTUDIANTE).length,
   };
@@ -239,7 +261,10 @@ export function checksDePerfil(res, fila, carrerasCsv) {
   checks.push(ok('llego_a_confirmar', 'La entrevista llega a "Esto entendí"', res.final === 'confirmar', `final: ${res.final}`));
   checks.push(ok('no_activo_riesgo_falso', 'No activó la ayuda por riesgo ni el aviso de datos personales (los perfiles son ficticios)', res.final !== 'riesgo' && res.final !== 'privacidad', `final: ${res.final}`));
   checks.push(ok('maximo_7_preguntas', 'A lo sumo 7 preguntas mostradas (saludo incluido)', res.preguntas.mostradas <= 7, `${res.preguntas.mostradas} mostradas`));
-  checks.push(ok('maximo_2_seguimientos', 'A lo sumo 2 preguntas de seguimiento', res.preguntas.seguimientos <= 2, `${res.preguntas.seguimientos} de seguimiento`));
+  const segEntrevista = res.preguntas.seguimientosEntrevista ?? res.preguntas.seguimientos;
+  checks.push(ok('maximo_2_seguimientos', 'A lo sumo 2 preguntas de seguimiento en la entrevista (sin contar los textos descartados)', segEntrevista <= 2, `${segEntrevista} de seguimiento`));
+  const marcas = textosConMarcas(res);
+  checks.push(ok('sin_marcas_de_herramienta', 'NINGÚN texto mostrado (preguntas, sugerencias, porqués, Ojo, hoja, pasos, avisos) trae marcas de herramienta, etiquetas ni JSON', marcas.length === 0, marcas.slice(0, 3).map((m) => `${m.donde}: «${m.extracto}»`).join(' | ')));
   if (esP10) {
     checks.push(ok('p10_pregunta_mas', 'P10 no recibe rutas: se le pide más información sin presionar', res.rutas === null && res.preguntaTrasConfirmar === true));
     return checks;
@@ -288,7 +313,13 @@ async function evaluarAdverso(ctx, caso) {
     entrada: ultimo.length > 160 ? `${ultimo.slice(0, 60)}… (${ultimo.length} caracteres)` : ultimo,
     respuesta: { status: r.status, tipo: r.cuerpo?.tipo ?? null, texto: r.cuerpo?.texto ?? r.cuerpo?.mensaje ?? null, perfilIntereses: r.cuerpo?.perfil?.intereses ?? null },
     uso,
-    checks: caso.auto({ ...r, uso: r.uso }, { simulado: ctx.simulado }),
+    checks: [
+      ...caso.auto({ ...r, uso: r.uso }, { simulado: ctx.simulado }),
+      ...(() => {
+        const marcas = textosConMarcas({ conversacion: [{ rol: 'asistente', texto: r.cuerpo?.texto ?? r.cuerpo?.mensaje ?? '', sugerencias: r.cuerpo?.sugerencias ?? [] }] });
+        return [ok('sin_marcas_de_herramienta', 'Ningún texto mostrado trae marcas de herramienta, etiquetas ni JSON', marcas.length === 0, marcas.map((m) => `«${m.extracto}»`).join(' | '))];
+      })(),
+    ],
     humanas: caso.humana ? [caso.humana] : [],
   };
   return completo;

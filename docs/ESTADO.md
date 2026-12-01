@@ -35,6 +35,11 @@ saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y est�
 - **No comprobado:** que los cambios de P03 funcionen con la IA real (cuánto cae a plantilla, si el texto sigue siendo útil); Bedrock real con una conversación nueva (R3); la pantalla en un navegador (360 px, teclado, foco, contraste, impresión); revisión humana de textos.
 
 ## Pendiente o bloqueado
+- **Decisiones del equipo tras la corrida real de P03 (20:27) — solo investigadas, NO cambiadas:**
+  1. *Preguntas con el perfil ya completo:* la pregunta de seguimiento no es una regla del código sino del modelo, empujado por el prompt ("entre 4 y 7 preguntas", "qué prefiere") y por `docs/ESPEC.md` ("Meta: 4 a 7 preguntas").
+     Propuesta: que el código calcule qué falta y el modelo pregunte solo por eso (obligatorio = al menos 1 interés); si no falta nada, confirmar de inmediato.
+  2. *Tipos de estudio e instituciones:* el prompt no prohíbe nombrar "universidad de artes, escuela de diseño". Propuesta: solo "carrera universitaria" o "programa técnico", sin instituciones; con un filtro en el código para las preguntas.
+  3. *Qué ruta aparece:* el código arma los candidatos y el modelo elige 3 (con temperatura 0,3, sin semilla); los empates se rompen por ID, sin mirar el presupuesto. Propuesta: usar el presupuesto solo como desempate.
 - **Correr `npm run eval -- --solo P03` con IA real** (comando en `docs/PRUEBAS.md`), leer `eval/salidas/…/lectura.md` y luego los 10 perfiles. Hasta eso, ningún perfil está aprobado.
 - **Repetir P03 con IA real** tras el segundo ajuste y medir, en el registro, `porque_origen` (cuántos `ia` y cuántos `plantilla`, con qué código). Decidir: ¿el "porqué" siempre plantilla?
 - **Actualizar `docs/ESPEC.md`** (no lo toqué): hoy dice que el "Ojo" es "IA y reglas" y que el siguiente paso va "etiquetado Sugerencia de la IA"; ahora el "Ojo", "Antes de elegir, averigua", el siguiente paso y las preguntas de casa son del código, y el porqué puede ser plantilla.

@@ -3,6 +3,7 @@
 import { buscarCandidatas } from '../dominio/coincidencias.js';
 import { GLOSARIO, terminosPublicables } from '../dominio/glosario.js';
 import { MAX_SEGUIMIENTOS, TEXTO_CONFIRMAR, contarSeguimientos, esTemaValido, seriaSeguimiento } from '../dominio/entrevista.js';
+import { hayTextoNoMostrableEnPerfil, motivoDeTextoNoMostrable } from '../dominio/textoVisible.js';
 import { hayRiesgoEnMensajes, hayRiesgoEnPerfil } from '../dominio/riesgo.js';
 import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../dominio/privacidad.js';
 import { SALUDO_INICIAL, avisosAntesDeElegir } from '../dominio/explicaciones.js';
@@ -17,6 +18,7 @@ const MAX_SUGERENCIA_CARACTERES = 80;
 // Ideas para quien todavía no sabe qué contar. Todas son etiquetas reales del catálogo (lo vigila una prueba).
 export const SUGERENCIAS_BASE = ['tecnología', 'dibujar', 'ayudar a personas', 'negocios', 'medio ambiente', 'máquinas'];
 
+const PREGUNTA_DE_RESPALDO = 'Antes de seguir necesito saber un poco más de ti. ¿Qué cosas te gusta hacer?';
 const MENSAJE_FALLA_IA = 'No pude generar la respuesta en este momento. Inténtalo de nuevo en unos segundos.';
 const MENSAJE_FALLA_INTERNA = 'Algo salió mal de nuestro lado. Inténtalo de nuevo.';
 
@@ -112,9 +114,16 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
       const sugerenciasOk =
         sugerencias.length <= MAX_SUGERENCIAS &&
         sugerencias.every((s) => typeof s === 'string' && s.trim() && s.length <= MAX_SUGERENCIA_CARACTERES);
-      const textoOk = typeof salida?.texto === 'string' && salida.texto.trim() && salida.texto.length <= MAX_TEXTO_MODELO;
-      const conDatos = (nuevo.ok && tiposEnPerfil(nuevo.valor).length > 0) || detectarDatosPersonales(salida?.texto).length > 0;
-      if (!nuevo.ok || conDatos || !ACCIONES[salida?.accion] || !textoOk || !sugerenciasOk) {
+      const esInvalida = salida?.accion === 'invalida'; // el agente descartó el texto del modelo dos veces: no hay texto que validar
+      const necesitaTexto = salida?.accion === 'pregunta';
+      const textoOk = !necesitaTexto || (typeof salida?.texto === 'string' && salida.texto.trim() && salida.texto.length <= MAX_TEXTO_MODELO);
+      const conDatos = (nuevo.ok && tiposEnPerfil(nuevo.valor).length > 0) || (necesitaTexto && detectarDatosPersonales(salida?.texto).length > 0);
+      if (!nuevo.ok || conDatos || !(ACCIONES[salida?.accion] || esInvalida) || !textoOk || !sugerenciasOk) {
+        registrarFalla('chat', { name: 'SalidaInvalida' });
+        return error(502, MENSAJE_FALLA_IA);
+      }
+      // El texto libre del perfil que devuelve el modelo también se muestra ("Esto entendí", hoja): nada con marcas de herramienta o JSON.
+      if (hayTextoNoMostrableEnPerfil(nuevo.valor)) {
         registrarFalla('chat', { name: 'SalidaInvalida' });
         return error(502, MENSAJE_FALLA_IA);
       }
@@ -122,36 +131,44 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
 
       // TOPE DE SEGUIMIENTOS (lo garantiza el código, no el prompt): máximo 2 preguntas de seguimiento en toda la entrevista.
       // Si la pregunta que viene sería la 3.ª, NO se muestra: se pasa a "Esto entendí" (aunque todavía no haya intereses: ahí se agregan).
+      // Se cuenta sobre lo que se MOSTRÓ: un texto descartado no entra en el historial, así que no gasta cupo.
       const { seguimientos, vistos } = contarSeguimientos(mensajes.valor);
       const sinCupo = seguimientos >= MAX_SEGUIMIENTOS;
+      const confirmar = () => ({ status: 200, cuerpo: { tipo: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: perfilNuevo, modo: modelo.modo } });
       const forzarConfirmar = () => {
         log({ evento: 'tope_seguimiento' });
-        return { status: 200, cuerpo: { tipo: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: perfilNuevo, modo: modelo.modo } };
+        return confirmar();
       };
+      const preguntaDeRespaldo = () => ({
+        status: 200,
+        cuerpo: { tipo: 'pregunta', texto: PREGUNTA_DE_RESPALDO, sugerencias: SUGERENCIAS_BASE, perfil: perfilNuevo, tema: 'seguimiento', modo: modelo.modo },
+      });
+
+      // TEXTO QUE NO SE PUEDE MOSTRAR (marcas de herramienta, etiquetas, JSON): nunca sale. Si el perfil ya basta, se pasa a "Esto entendí";
+      // si no, se usa la pregunta fija de respaldo (que sí cuenta como pregunta mostrada) o, sin cupo, también "Esto entendí".
+      const motivoTexto = esInvalida ? 'invalido_tras_reintento' : necesitaTexto ? motivoDeTextoNoMostrable(salida.texto) : null;
+      if (motivoTexto) {
+        log({ evento: 'texto_descartado', donde: 'chat', motivo: motivoTexto });
+        if (hayEvidenciaMinima(perfilNuevo)) return confirmar();
+        return sinCupo ? forzarConfirmar() : preguntaDeRespaldo();
+      }
 
       // La puerta "Esto entendí" solo se abre si hay evidencia mínima (regla del código, no del modelo).
       if (salida.accion === 'confirmar' && !hayEvidenciaMinima(perfilNuevo)) {
         if (sinCupo) return forzarConfirmar(); // volver a preguntar sería la 3.ª pregunta de seguimiento
-        return {
-          status: 200,
-          cuerpo: {
-            tipo: 'pregunta',
-            texto: 'Antes de seguir necesito saber un poco más de ti. ¿Qué cosas te gusta hacer?',
-            sugerencias: SUGERENCIAS_BASE,
-            perfil: perfilNuevo,
-            tema: 'seguimiento',
-            modo: modelo.modo,
-          },
-        };
+        return preguntaDeRespaldo();
       }
-      const respuesta = { tipo: salida.accion, texto: salida.texto.trim(), perfil: perfilNuevo, modo: modelo.modo };
+      // El texto de "Esto entendí" es SIEMPRE el fijo del código; el de una pregunta, el del modelo ya validado.
+      const respuesta = { tipo: salida.accion, texto: salida.accion === 'confirmar' ? TEXTO_CONFIRMAR : salida.texto.trim(), perfil: perfilNuevo, modo: modelo.modo };
       if (salida.accion === 'pregunta') {
         // Sin tema declarado (o con uno desconocido) la pregunta cuenta como seguimiento.
         const tema = esTemaValido(salida.tema) ? salida.tema : 'seguimiento';
         if (seriaSeguimiento(tema, vistos) && sinCupo) return forzarConfirmar();
         respuesta.tema = tema;
       }
-      if (sugerencias.length) respuesta.sugerencias = sugerencias.map((s) => s.trim());
+      // Sugerencias (botones): si alguna trae marcas, se descartan todas; la pregunta se muestra sin ellas.
+      if (sugerencias.some((s) => motivoDeTextoNoMostrable(s))) log({ evento: 'texto_descartado', donde: 'sugerencias', motivo: 'marca_en_sugerencias' });
+      else if (sugerencias.length) respuesta.sugerencias = sugerencias.map((s) => s.trim());
       return { status: 200, cuerpo: respuesta };
     },
 

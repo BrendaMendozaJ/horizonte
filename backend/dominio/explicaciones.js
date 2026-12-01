@@ -8,6 +8,7 @@
 // La validación es de "lista cerrada": cada palabra debe venir de la ficha de ESA carrera, de lo que dijo el estudiante o de una
 // lista corta de palabras neutras. Falla hacia lo seguro (plantilla). Lo que NO puede detectar está en docs/ARQUITECTURA.md.
 import { detectarDatosPersonales } from './privacidad.js';
+import { motivoDeTextoNoMostrable } from './textoVisible.js';
 import { tipoPreferido } from './coincidencias.js';
 import { CURSOS } from './catalogo.js';
 import { normalizarTexto } from './texto.js';
@@ -291,6 +292,7 @@ export function validarPorque(texto, ctx) {
   if (typeof texto !== 'string' || !texto.trim()) return { ok: false, motivos: ['vacio'] };
   const t = texto.trim();
   if (t.length > LIMITES_TEXTO.porque || t.split(/[.!?]+/).filter((x) => x.trim()).length > LIMITES_TEXTO.frasesMaximo) marca('largo');
+  if (motivoDeTextoNoMostrable(t) && !['vacio', 'no_es_texto'].includes(motivoDeTextoNoMostrable(t))) marca('marca_de_herramienta'); // marcas, etiquetas, llaves o JSON
   if (detectarDatosPersonales(t).length) marca('datos_personales');
   if (/\d/.test(t) || /%/.test(t)) marca('cifras');
 
