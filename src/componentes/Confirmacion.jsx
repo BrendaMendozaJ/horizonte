@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ErrorHonesto, Etiqueta } from './Piezas.jsx';
+import { AvisoDato, ErrorHonesto, Etiqueta } from './Piezas.jsx';
 
 const MAX_PRESUPUESTO = 100000;
 
@@ -14,7 +14,7 @@ function Grupo({ titulo, ayuda, children }) {
 }
 
 /** "Esto entendí": la puerta. El estudiante revisa y corrige; sin confirmar no hay rutas. */
-export default function Confirmacion({ etiquetas, perfil, ocupado, error, onCambiar, onConfirmar, onCorregir, onReintentar }) {
+export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso, onCambiar, onConfirmar, onCorregir, onReintentar }) {
   const [nuevo, setNuevo] = useState('');
   const quitar = (campo, valor) => onCambiar({ ...perfil, [campo]: perfil[campo].filter((x) => x !== valor) });
   const quitarNota = (curso) => {
@@ -105,6 +105,7 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, onCamb
         </div>
       </Grupo>
 
+      <AvisoDato aviso={aviso} />
       <ErrorHonesto error={error} onReintentar={onReintentar} />
       {ocupado && (
         <p className="pensando" role="status">

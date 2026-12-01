@@ -41,13 +41,13 @@ export default function App() {
     case 'chat':
       return (
         <Marco modo={modo} titulo="Cuéntame de ti" paso={0}>
-          <Chat modo={modo} mensajes={estado.mensajes} sugerencias={estado.sugerencias} ocupado={ocupado} error={error} desdeConfirmacion={estado.desdeConfirmacion} onEnviar={enviar} onReintentar={reintentar} onReiniciar={reiniciar} />
+          <Chat modo={modo} mensajes={estado.mensajes} sugerencias={estado.sugerencias} ocupado={ocupado} error={error} aviso={estado.aviso} desdeConfirmacion={estado.desdeConfirmacion} onEnviar={enviar} onReintentar={reintentar} onReiniciar={reiniciar} />
         </Marco>
       );
     case 'confirmar':
       return (
         <Marco modo={modo} titulo="Cuéntame de ti" paso={0}>
-          <Confirmacion modo={modo} etiquetas={estado.etiquetas} perfil={perfil} ocupado={ocupado} error={error} onCambiar={(p) => dispatch({ tipo: 'editar_perfil', perfil: p })} onConfirmar={confirmar} onCorregir={() => dispatch({ tipo: 'corregir_en_chat' })} onReintentar={reintentar} />
+          <Confirmacion modo={modo} etiquetas={estado.etiquetas} perfil={perfil} ocupado={ocupado} error={error} aviso={estado.aviso} onCambiar={(p) => dispatch({ tipo: 'editar_perfil', perfil: p })} onConfirmar={confirmar} onCorregir={() => dispatch({ tipo: 'corregir_en_chat' })} onReintentar={reintentar} />
         </Marco>
       );
     case 'rutas':

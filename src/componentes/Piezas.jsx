@@ -39,3 +39,13 @@ export function Etiqueta({ texto, onQuitar, suave = false }) {
     </li>
   );
 }
+
+/** Aviso de que se quitó un dato personal. Dice el tipo de dato, nunca el dato. */
+export function AvisoDato({ aviso }) {
+  if (!aviso) return null;
+  return (
+    <div className="error" role="alert">
+      <p>{aviso}</p>
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 // Funciones puras de la API: reciben el cuerpo ya leído y devuelven { status, cuerpo }.
 // No saben nada de HTTP, así pueden moverse a Lambda sin cambios (ARQUITECTURA).
 import { buscarCandidatas } from '../dominio/coincidencias.js';
+import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../dominio/privacidad.js';
 import { armarRutas, diferenciasConCatalogo } from '../dominio/rutas.js';
 import { validarMensajes, validarPerfil, validarPresentarRutas } from '../dominio/validacion.js';
 
@@ -39,6 +40,30 @@ export function crearApi({ catalogo, ejemplos, modelo, log = () => {} }) {
       const perfil = validarPerfil(cuerpo.perfil ?? {}, catalogo);
       if (!perfil.ok) return error(400, perfil.errores[0]);
 
+      // Datos personales: nunca llegan al modelo ni se registran (solo se anota el TIPO).
+      const enPerfil = tiposEnPerfil(perfil.valor);
+      if (enPerfil.length) {
+        log({ evento: 'privacidad', donde: 'perfil', tipos: enPerfil });
+        return error(400, avisoDatosPersonales(enPerfil));
+      }
+      const descartar = [];
+      const tiposMensajes = new Set();
+      mensajes.valor.forEach((m, i) => {
+        const t = detectarDatosPersonales(m.texto);
+        if (t.length) {
+          descartar.push(i);
+          t.forEach((x) => tiposMensajes.add(x));
+        }
+      });
+      if (descartar.length) {
+        const tipos = [...tiposMensajes].sort();
+        log({ evento: 'privacidad', donde: 'mensajes', tipos });
+        return {
+          status: 200,
+          cuerpo: { tipo: 'privacidad', texto: avisoDatosPersonales(tipos), descartar, perfil: { ...perfil.valor, confirmado: false }, modo: modelo.modo },
+        };
+      }
+
       // El modelo nunca confirma: lo que llegue como confirmado se descarta.
       const perfilActual = { ...perfil.valor, confirmado: false };
       let salida;
@@ -56,7 +81,8 @@ export function crearApi({ catalogo, ejemplos, modelo, log = () => {} }) {
         sugerencias.length <= MAX_SUGERENCIAS &&
         sugerencias.every((s) => typeof s === 'string' && s.trim() && s.length <= MAX_SUGERENCIA_CARACTERES);
       const textoOk = typeof salida?.texto === 'string' && salida.texto.trim() && salida.texto.length <= MAX_TEXTO_MODELO;
-      if (!nuevo.ok || !ACCIONES[salida?.accion] || !textoOk || !sugerenciasOk) {
+      const conDatos = (nuevo.ok && tiposEnPerfil(nuevo.valor).length > 0) || detectarDatosPersonales(salida?.texto).length > 0;
+      if (!nuevo.ok || conDatos || !ACCIONES[salida?.accion] || !textoOk || !sugerenciasOk) {
         registrarFalla('chat', { name: 'SalidaInvalida' });
         return error(502, MENSAJE_FALLA_IA);
       }
@@ -84,6 +110,11 @@ export function crearApi({ catalogo, ejemplos, modelo, log = () => {} }) {
       if (!esObjeto(cuerpo)) return error(400, 'La solicitud no tiene el formato esperado.');
       const perfil = validarPerfil(cuerpo.perfil, catalogo);
       if (!perfil.ok) return error(400, perfil.errores[0]);
+      const enPerfil = tiposEnPerfil(perfil.valor);
+      if (enPerfil.length) {
+        log({ evento: 'privacidad', donde: 'perfil', tipos: enPerfil });
+        return error(400, avisoDatosPersonales(enPerfil));
+      }
       if (perfil.valor.confirmado !== true) {
         return error(400, 'Primero confirma «Esto entendí» para ver tus rutas.');
       }

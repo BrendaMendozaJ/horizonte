@@ -169,3 +169,17 @@ describe('confirmación "Esto entendí"', () => {
     expect(html).toMatch(/<button[^>]*disabled[^>]*>[^<]*ver mis rutas/i);
   });
 });
+
+describe('aviso de privacidad en pantalla', () => {
+  const base = { modo: 'simulado', mensajes: [], sugerencias: [], ocupado: false, error: null, desdeConfirmacion: false, onEnviar: sinAccion, onReintentar: sinAccion, onReiniciar: sinAccion };
+  it('el chat muestra el aviso como alerta', () => {
+    const html = renderToStaticMarkup(<Chat {...base} aviso="Parece que escribiste un DNI. No lo envié." />);
+    expect(html).toContain('role="alert"');
+    expect(html).toContain('Parece que escribiste un DNI');
+  });
+  it('la confirmación también', () => {
+    const props = { modo: 'simulado', etiquetas: catalogo.etiquetas, ocupado: false, error: null, onCambiar: sinAccion, onConfirmar: sinAccion, onCorregir: sinAccion, onReintentar: sinAccion };
+    const html = renderToStaticMarkup(<Confirmacion {...props} perfil={ejemplo('P01')} aviso="Parece un celular" />);
+    expect(html).toContain('Parece un celular');
+  });
+});

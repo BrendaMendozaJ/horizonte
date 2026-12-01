@@ -125,3 +125,26 @@ describe('flujo de pantallas', () => {
     expect(mensajesParaEnviar(e).at(-1).texto).toBe('m29');
   });
 });
+
+describe('avisos de privacidad en el flujo', () => {
+  const conversacion = aplicar(
+    listo,
+    { tipo: 'empezar' },
+    { tipo: 'chat_ok', respuesta: { tipo: 'pregunta', texto: 'P1', perfil: ejemploPerfil } },
+    { tipo: 'estudiante_dice', texto: 'mi dni 72345678' },
+  );
+
+  it('el servidor pide descartar un mensaje: se quita del historial y se muestra el aviso', () => {
+    const e = aplicar(conversacion, { tipo: 'privacidad', texto: 'No lo envié', descartar: [1] });
+    expect(e.mensajes).toEqual([{ rol: 'asistente', texto: 'P1' }]);
+    expect(e.aviso).toBe('No lo envié');
+    expect(e.ocupado).toBe(false);
+    expect(JSON.stringify(e)).not.toContain('72345678');
+  });
+
+  it('un aviso local no cambia el historial y se borra al escribir de nuevo', () => {
+    const e = aplicar(listo, { tipo: 'aviso_privacidad', texto: 'Parece un DNI' });
+    expect(e.aviso).toBe('Parece un DNI');
+    expect(aplicar(e, { tipo: 'estudiante_dice', texto: 'dibujar' }).aviso).toBeNull();
+  });
+});

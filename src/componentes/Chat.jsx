@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ROTULO_PRUEBA, esSimulado } from '../textos.js';
-import { AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
+import { AvisoDato, AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
 
 export const MAX_CARACTERES = 1000;
 
-export default function Chat({ modo, mensajes, sugerencias, ocupado, error, desdeConfirmacion, onEnviar, onReintentar, onReiniciar }) {
+export default function Chat({ modo, mensajes, sugerencias, ocupado, error, aviso, desdeConfirmacion, onEnviar, onReintentar, onReiniciar }) {
   const [texto, setTexto] = useState('');
   const fin = useRef(null);
   useEffect(() => {
@@ -40,6 +40,7 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, desd
         <div ref={fin} />
       </div>
 
+      <AvisoDato aviso={aviso} />
       <ErrorHonesto error={error} onReintentar={onReintentar} />
 
       {!ocupado && sugerencias.length > 0 && (

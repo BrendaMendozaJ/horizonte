@@ -26,12 +26,13 @@ export const estadoInicial = {
   ocupado: false,
   error: null, // { mensaje, reintento: 'inicio' | 'chat' | 'rutas' }
   desdeConfirmacion: false,
+  aviso: null, // aviso de privacidad (texto), si hay
 };
 
 const sinConfirmar = (perfil) => ({ ...perfil, confirmado: false });
 
 // Respuestas del servidor que pueden llegar tarde: si la persona ya empezó de nuevo, se ignoran.
-const RESPUESTAS_TARDIAS = ['chat_ok', 'rutas_ok', 'rutas_pregunta', 'falla'];
+const RESPUESTAS_TARDIAS = ['chat_ok', 'rutas_ok', 'rutas_pregunta', 'falla', 'privacidad'];
 
 export function reducir(estado, accion) {
   if (estado.paso === 'portada' && RESPUESTAS_TARDIAS.includes(accion.tipo)) return estado;
@@ -44,12 +45,12 @@ export function reducir(estado, accion) {
       return { ...estado, paso: 'cargando', error: null };
 
     case 'empezar':
-      return { ...estado, paso: 'chat', mensajes: [], sugerencias: [], perfil: perfilVacio(), rutas: [], ocupado: true, error: null, desdeConfirmacion: false };
+      return { ...estado, paso: 'chat', mensajes: [], sugerencias: [], perfil: perfilVacio(), rutas: [], ocupado: true, error: null, desdeConfirmacion: false, aviso: null };
     case 'usar_ejemplo':
-      return { ...estado, paso: 'confirmar', mensajes: [], sugerencias: [], perfil: sinConfirmar(accion.perfil), rutas: [], ocupado: false, error: null, desdeConfirmacion: false };
+      return { ...estado, paso: 'confirmar', mensajes: [], sugerencias: [], perfil: sinConfirmar(accion.perfil), rutas: [], ocupado: false, error: null, desdeConfirmacion: false, aviso: null };
 
     case 'estudiante_dice':
-      return { ...estado, mensajes: [...estado.mensajes, { rol: 'estudiante', texto: accion.texto }], sugerencias: [], ocupado: true, error: null };
+      return { ...estado, mensajes: [...estado.mensajes, { rol: 'estudiante', texto: accion.texto }], sugerencias: [], ocupado: true, error: null, aviso: null };
     case 'reintentando_chat':
       return { ...estado, ocupado: true, error: null };
     case 'chat_ok': {
@@ -63,7 +64,15 @@ export function reducir(estado, accion) {
         ocupado: false,
         error: null,
         desdeConfirmacion: false,
+        aviso: null,
       };
+    }
+    case 'aviso_privacidad':
+      return { ...estado, aviso: accion.texto, ocupado: false };
+    case 'privacidad': {
+      // El servidor detectó datos personales: esos mensajes salen del historial y se avisa.
+      const fuera = new Set(accion.descartar);
+      return { ...estado, mensajes: estado.mensajes.filter((_, i) => !fuera.has(i)), aviso: accion.texto, ocupado: false, error: null };
     }
 
     case 'editar_perfil':
@@ -72,7 +81,7 @@ export function reducir(estado, accion) {
       return { ...estado, paso: 'chat', perfil: sinConfirmar(estado.perfil), ocupado: false, error: null, desdeConfirmacion: true };
 
     case 'confirmar':
-      return { ...estado, perfil: { ...estado.perfil, confirmado: true }, ocupado: true, error: null };
+      return { ...estado, perfil: { ...estado.perfil, confirmado: true }, ocupado: true, error: null, aviso: null };
     case 'rutas_ok':
       // La puerta de confirmación: sin perfil confirmado, la respuesta se ignora.
       if (!estado.perfil.confirmado) return estado;

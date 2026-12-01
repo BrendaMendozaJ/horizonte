@@ -1,4 +1,5 @@
 // Orquesta las llamadas a la API y avisa al reductor (flujo.js). No usa React: se puede probar sin navegador.
+import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../backend/dominio/privacidad.js';
 import { ErrorApi, enviarChat, obtenerInicio, pedirRutas } from './api.js';
 import { mensajesParaEnviar, perfilVacio } from './flujo.js';
 
@@ -21,7 +22,12 @@ export function crearControlador({ dispatch, leer, api = API }) {
 
   async function llamarChat(mensajes, perfil) {
     try {
-      dispatch({ tipo: 'chat_ok', respuesta: await api.enviarChat(mensajes, perfil) });
+      const r = await api.enviarChat(mensajes, perfil);
+      if (r.tipo === 'privacidad') {
+        // El historial que se envió son los últimos mensajes: se traducen sus posiciones a las del estado completo.
+        const desplazamiento = leer().mensajes.length - mensajes.length;
+        dispatch({ tipo: 'privacidad', texto: r.texto, descartar: r.descartar.map((i) => i + desplazamiento) });
+      } else dispatch({ tipo: 'chat_ok', respuesta: r });
     } catch (e) {
       dispatch({ tipo: 'falla', mensaje: e.message, reintento: 'chat' });
     }
@@ -45,6 +51,12 @@ export function crearControlador({ dispatch, leer, api = API }) {
   };
 
   const enviar = (texto) => {
+    // Primera barrera: un dato personal ni siquiera sale del navegador.
+    const tipos = detectarDatosPersonales(texto);
+    if (tipos.length) {
+      dispatch({ tipo: 'aviso_privacidad', texto: avisoDatosPersonales(tipos) });
+      return Promise.resolve();
+    }
     const estado = leer();
     const mensajes = mensajesParaEnviar({ mensajes: [...estado.mensajes, { rol: 'estudiante', texto }] });
     dispatch({ tipo: 'estudiante_dice', texto });
@@ -53,6 +65,11 @@ export function crearControlador({ dispatch, leer, api = API }) {
 
   const confirmar = () => {
     const { perfil } = leer();
+    const tipos = tiposEnPerfil(perfil);
+    if (tipos.length) {
+      dispatch({ tipo: 'aviso_privacidad', texto: avisoDatosPersonales(tipos) });
+      return Promise.resolve();
+    }
     dispatch({ tipo: 'confirmar' });
     return llamarRutas(perfil);
   };

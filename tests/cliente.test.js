@@ -151,3 +151,50 @@ describe('errores honestos', () => {
     await expect(pedirRutas({ ...ejemplos[0].perfil, confirmado: false })).rejects.toThrow(/Primero confirma/);
   });
 });
+
+describe('datos personales en el navegador', () => {
+  it('no envía un mensaje con DNI: no llama a la API, no lo guarda en el historial y avisa', async () => {
+    let llamadas = 0;
+    const real = { obtenerInicio, enviarChat, pedirRutas };
+    const n = navegador({ ...real, enviarChat: (m, p) => (llamadas++, real.enviarChat(m, p)) });
+    await n.c.cargar();
+    await n.c.empezar();
+    const antes = llamadas;
+    await n.c.enviar('mi DNI es 72345678');
+    expect(llamadas).toBe(antes);
+    expect(n.e.mensajes.filter((m) => m.rol === 'estudiante')).toHaveLength(0);
+    expect(n.e.aviso).toMatch(/DNI/);
+    expect(JSON.stringify(n.e)).not.toContain('72345678');
+    await n.c.enviar('dibujar'); // luego sigue normal
+    expect(n.e.aviso).toBeNull();
+    expect(n.e.mensajes.filter((m) => m.rol === 'estudiante')).toHaveLength(1);
+  });
+
+  it('si algo se cuela y el servidor lo detecta, el navegador lo quita del historial', async () => {
+    const real = { obtenerInicio, enviarChat, pedirRutas };
+    // simula un detector local desactualizado: manda el texto tal cual y deja que el servidor responda
+    const n = navegador({ ...real });
+    await n.c.cargar();
+    await n.c.empezar();
+    n.dispatch({ tipo: 'estudiante_dice', texto: 'escríbeme a ana@gmail.com' });
+    const total = n.e.mensajes.length;
+    const r = await real.enviarChat(n.e.mensajes, n.e.perfil);
+    expect(r.tipo).toBe('privacidad');
+    n.dispatch({ tipo: 'privacidad', texto: r.texto, descartar: r.descartar.map((i) => i + (total - n.e.mensajes.length)) });
+    expect(JSON.stringify(n.e)).not.toContain('ana@gmail.com');
+    expect(n.e.aviso).toMatch(/correo/);
+  });
+
+  it('no pide rutas si un campo de texto del perfil trae datos personales', async () => {
+    let llamadas = 0;
+    const real = { obtenerInicio, enviarChat, pedirRutas };
+    const n = navegador({ ...real, pedirRutas: (p) => (llamadas++, real.pedirRutas(p)) });
+    await n.c.cargar();
+    n.dispatch({ tipo: 'usar_ejemplo', perfil: { ...n.e.ejemplos[0].perfil, preocupacion: 'llámame 987654321' } });
+    await n.c.confirmar();
+    expect(llamadas).toBe(0);
+    expect(n.e.paso).toBe('confirmar');
+    expect(n.e.perfil.confirmado).toBe(false);
+    expect(n.e.aviso).toMatch(/celular/);
+  });
+});
