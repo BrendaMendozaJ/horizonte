@@ -19,30 +19,103 @@ export const LIMITES_TEXTO = { porque: 400, frasesMaximo: 3 };
 // ---------------------------------------------------------------------------------------------------------------
 const lista = (items) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`);
 
-/** "Por qué aparece" armado solo con reglas y coincidencias reales. Frases claras y gramaticales (singular y plural). */
+// Cómo se dice cada interés dentro de una frase: con su artículo y si pide verbo en plural ("te interesan las redes sociales",
+// "te interesa dibujar"). Los verbos en infinitivo (dibujar, cocinar…) van sin artículo. Una prueba exige que las 49 etiquetas estén aquí.
+const SIN = (p = false) => ({ articulo: '', plural: p });
+export const INTERESES_CON_ARTICULO = {
+  alimentación: { articulo: 'la', plural: false },
+  analizar: SIN(),
+  'armar cosas': SIN(),
+  'atender personas': SIN(),
+  autos: { articulo: 'los', plural: true },
+  'ayudar a personas': SIN(),
+  circuitos: { articulo: 'los', plural: true },
+  cocinar: SIN(),
+  comunidad: { articulo: 'la', plural: false },
+  construcción: { articulo: 'la', plural: false },
+  'contar historias': SIN(),
+  'crear aplicaciones': SIN(),
+  creatividad: { articulo: 'la', plural: false },
+  datos: { articulo: 'los', plural: true },
+  debatir: SIN(),
+  deporte: { articulo: 'el', plural: false },
+  dibujar: SIN(),
+  diseño: { articulo: 'el', plural: false },
+  emprender: SIN(),
+  enseñar: SIN(),
+  escuchar: SIN(),
+  idiomas: { articulo: 'los', plural: true },
+  instalaciones: { articulo: 'las', plural: true },
+  investigar: SIN(),
+  justicia: { articulo: 'la', plural: false },
+  leer: SIN(),
+  liderar: SIN(),
+  máquinas: { articulo: 'las', plural: true },
+  'medio ambiente': { articulo: 'el', plural: false },
+  medios: { articulo: 'los', plural: true },
+  'mejorar procesos': SIN(),
+  naturaleza: { articulo: 'la', plural: false },
+  negocios: { articulo: 'los', plural: true },
+  números: { articulo: 'los', plural: true },
+  orden: { articulo: 'el', plural: false },
+  organizar: SIN(),
+  programar: SIN(),
+  redes: { articulo: 'las', plural: true },
+  'redes sociales': { articulo: 'las', plural: true },
+  'reparar equipos': SIN(),
+  'resolver problemas': SIN(),
+  robótica: { articulo: 'la', plural: false },
+  salud: { articulo: 'la', plural: false },
+  'seguridad digital': { articulo: 'la', plural: false },
+  sociedad: { articulo: 'la', plural: false },
+  tecnología: { articulo: 'la', plural: false },
+  'trabajo de campo': { articulo: 'el', plural: false },
+  'trabajo manual de precisión': { articulo: 'el', plural: false },
+  viajar: SIN(),
+};
+
+/** "dibujar y el diseño" + si el verbo va en plural. Una sola etiqueta en singular → "interesa"; varias, o una plural → "interesan". */
+export function frasearIntereses(etiquetas) {
+  const partes = etiquetas.map((e) => {
+    const { articulo = '' } = INTERESES_CON_ARTICULO[e] ?? {};
+    return articulo ? `${articulo} ${e}` : e;
+  });
+  const plural = etiquetas.length > 1 || (etiquetas.length === 1 && Boolean(INTERESES_CON_ARTICULO[etiquetas[0]]?.plural));
+  return { texto: lista(partes), plural, varios: etiquetas.length > 1 };
+}
+
+/**
+ * "Por qué aparece" armado solo con reglas y coincidencias reales. Cada frase se entiende sola (no remite a otras tarjetas).
+ * El catálogo solo dice que una carrera SE RELACIONA con cursos e intereses: nunca que "usa" o "incluye" un curso.
+ */
 export function plantillaPorque({ candidata }) {
   const { interesesCoinciden, cursosRelacionados, nivel } = candidata.evidencia;
   if (nivel === 'con evidencia') {
-    return interesesCoinciden.length === 1
-      ? `Aparece porque dijiste que te interesa ${interesesCoinciden[0]}, un tema que el catálogo relaciona con esta ruta.`
-      : `Aparece porque dijiste que te interesan ${lista(interesesCoinciden)}, temas que el catálogo relaciona con esta ruta.`;
+    const { texto, plural, varios } = frasearIntereses(interesesCoinciden);
+    return `Aparece porque dijiste que te ${plural ? 'interesan' : 'interesa'} ${texto}, ${varios ? 'temas' : 'un tema'} que el catálogo relaciona con esta ruta.`;
   }
   if (candidata.motivoExplorar === 'cursos') {
-    const fuertes = cursosRelacionados.filter((x) => x.nota === 'AD' || x.nota === 'A').map((x) => `${x.curso} (${x.nota})`);
-    return `Todavía sabemos poco de lo que te interesa. Aparece porque tus notas en ${lista(fuertes)} se relacionan con esta ruta.`;
+    const fuertes = cursosRelacionados.filter((x) => x.nota === 'AD' || x.nota === 'A').slice(0, 2);
+    const [primero, segundo] = fuertes.map((x) => `${x.curso}, un curso en el que tienes ${x.nota}`);
+    return `Todavía sabemos poco de lo que te interesa. Aparece porque se relaciona con ${primero}.${segundo ? ` También se relaciona con ${segundo}.` : ''}`;
   }
   if (candidata.motivoExplorar === 'area') {
-    return `Todavía sabemos poco de lo que te interesa. Aparece porque es del área de ${candidata.carrera.area}, igual que otras rutas que sí coinciden con lo que dijiste.`;
+    return `Todavía sabemos poco de lo que te interesa. Aparece como una idea para explorar porque es del área de ${candidata.carrera.area}, un área relacionada con lo que dijiste.`;
   }
   return 'Todavía sabemos poco de lo que te interesa. Aparece como una idea para explorar.';
 }
 
-/** Igual que plantillaPorque pero SIN las notas del estudiante (la hoja para casa no las lleva). */
+/** El mismo "por qué" para la hoja para casa: en primera persona, como "Lo que conté", y SIN las notas del estudiante. */
 export function plantillaPorqueHoja({ candidata }) {
-  if (candidata.evidencia.nivel !== 'con evidencia' && candidata.motivoExplorar === 'cursos') {
-    return 'Todavía sabemos poco de lo que te interesa. Aparece como una idea para explorar.';
+  const { interesesCoinciden, nivel } = candidata.evidencia;
+  if (nivel === 'con evidencia') {
+    const { texto, plural, varios } = frasearIntereses(interesesCoinciden);
+    return `Me ${plural ? 'interesan' : 'interesa'} ${texto}. El catálogo relaciona ${varios ? 'esos temas' : 'ese tema'} con esta ruta.`;
   }
-  return plantillaPorque({ candidata });
+  if (candidata.motivoExplorar === 'area') {
+    return `Todavía se sabe poco de lo que me interesa. Es una idea para explorar: es del área de ${candidata.carrera.area}, un área relacionada con lo que conté.`;
+  }
+  return 'Todavía se sabe poco de lo que me interesa. Es una idea para explorar.';
 }
 
 /** Saludo inicial: texto FIJO del código (no llama al modelo y no se presenta como texto de la IA). */
@@ -115,13 +188,12 @@ function formas(w) {
 // nunca con palabras de las categorías prohibidas de abajo.
 const PALABRAS_NEUTRAS = `que con por para una uno unos unas los las del como pero sino sus tus mis nos les esto esta estas estos eso esa esas esos ese este
   ante sin sobre entre desde hasta cuando donde cual cuales quien quienes porque son fue era soy eres tiene tienes tengo tienen puedo puedes pueden puede
-  podria podrias tambien ademas cada otro otra otros otras todo toda todos todas algo alguien algun alguna algunos algunas nada aun solo ahora antes despues
-  luego asi bien tema temas vez casa mismo misma mismos mismas segun hacia tras tres dos igual ver ser va vas vamos parte forma parecido parecida justo
+  podria podrias tambien ademas cada todo toda todos todas algo alguien algun alguna algunos algunas nada aun solo ahora antes despues
+  luego asi bien tema temas vez casa mismo misma mismos mismas segun hacia tras tres dos ver ser va vas vamos parte forma parecido parecida justo
   dijiste mencionaste contaste comentaste cuentas cuentan interesa interesan interes intereses gusta gustan encanta encantan relaciona relacionan
   relacionada relacionado relacion ruta rutas carrera carreras programa programas opcion opciones aparece aparecen catalogo nota notas curso cursos idea
-  explorar explorarla conecta conectan coincide coinciden coincidencia area areas tipo perfil todavia sabemos poco fortaleza fortalezas dan usa usan
-  combina combinan incluye incluyen enfoca enfocan estudia estudias estudian aprender aprendes aprenderas ejemplo hacer haces haz
-  lleva llevas ayuda ayudan sirve sirven servir mira miras campo gustos habilidad habilidades`.split(/\s+/).filter(Boolean);
+  explorar explorarla conecta conectan coincide coinciden coincidencia area areas tipo perfil todavia sabemos poco fortaleza fortalezas dan ejemplo
+  campo gustos habilidad habilidades`.split(/\s+/).filter(Boolean);
 
 // Categorías que el código vigila SIEMPRE, aunque el estudiante haya escrito la misma palabra (reglas 2 y 4 de CLAUDE.md).
 const NO_SABEMOS =
@@ -130,6 +202,10 @@ const EMPLEO = /\b(salidas?|trabaj\w*|laboral\w*)\b/; // las salidas laborales l
 const COMPARA = /\b(mas|menos|mejor(es)?|peor(es)?|mayor(es)?|menor(es)?|superior(es)?|inferior(es)?|ideal(es)?|perfect[oa]s?|unic[oa]s?)\b/;
 const CALIFICA =
   /\b(excelent\w*|sobresalient\w*|destacad\w*|brillant\w*|notable\w*|extraordinari\w*|magnific\w*|fantastic\w*|talentos\w*|geni[oa]\w*|buenas? notas|buenos? resultados|malas? notas|alto rendimiento|bajo rendimiento|debil\w*|fuerte|fuertes)\b/;
+// El catálogo solo dice que una carrera SE RELACIONA con cursos e intereses. No dice qué "usa", "incluye" ni qué se "aprende".
+const AFIRMA_CONTENIDO = /\b(usa|usan|utiliza\w*|emplea\w*|incluye|incluyen|ensena\w*|aprend\w*|estudiaras|llevaras|vas\s+a\s+(?:ver|estudiar|llevar|hacer))\b/;
+// Cada porqué debe entenderse solo: no puede depender de otra tarjeta ("como la anterior", "igual que otras rutas").
+const DEPENDE_DE_OTRA = /\b(otras?|otros?|anterior(?:es)?|siguiente|primera|segunda|tercera|igual\s+que|al\s+igual|lo\s+mismo|la\s+misma\s+que|como\s+la)\b/;
 const DECIDE = /\b(deberias|debes|debe|tienes que|te conviene|te recomiendo|recomiend\w*|elige|escoge|lo mejor|la mejor)\b/;
 const VERBOS_DE_INTERES = /\b(interesa|interesan|interes|intereses|gusta|gustan|apasiona|apasionan|atrae|atraen)\b/;
 
@@ -166,7 +242,7 @@ function notasDistintas(normal, perfil) {
       const i = normal.indexOf(nombre, desde);
       if (i < 0) break;
       desde = i + nombre.length;
-      const m = /^[\s(:,-]{0,4}(ad|a|b|c)\b/.exec(normal.slice(desde));
+      const m = /^(?:[\s(:,-]{0,4}|,?\s*(?:un\s+)?curso\s+en\s+el\s+que\s+tienes\s+)(ad|a|b|c)\b/.exec(normal.slice(desde));
       if (m && (perfil.notas?.[curso] ?? '').toLowerCase() !== m[1]) distintas.push(curso);
     }
   }
@@ -194,9 +270,9 @@ function nombraAlgoConcreto(normal, candidata) {
 
 /** Los ejemplos de FORMA que lleva el prompt. Si el modelo los copia tal cual, no es un texto propio. */
 export const EJEMPLOS_DE_FORMA = [
-  'Te interesan el deporte y la salud. Esta carrera es del área de Salud y usa cursos como Ciencia y Tecnología.',
-  'Mencionaste cocinar. En el catálogo esta ruta tiene que ver con la gastronomía y con Educación para el Trabajo.',
-  'Dijiste que te gusta escribir: Periodismo se relaciona con Comunicación, un curso donde tienes A.',
+  'Te interesan el deporte y la salud. Esta carrera es del área de Salud y se relaciona con Ciencia y Tecnología, un curso en el que tienes AD.',
+  'Mencionaste cocinar. En el catálogo, esta ruta se relaciona con la gastronomía y con Educación para el Trabajo.',
+  'Dijiste que te gusta escribir. Periodismo se relaciona con Comunicación, un curso en el que tienes A.',
 ];
 
 /** "dijiste que te interesa(n) X y esta ruta se relaciona con eso": el esqueleto que el modelo copió en las 3 tarjetas del segundo P03. */
@@ -227,6 +303,8 @@ export function validarPorque(texto, ctx) {
   if (COMPARA.test(normal)) marca('compara');
   if (CALIFICA.test(normal)) marca('califica');
   if (DECIDE.test(normal)) marca('decide_por_el');
+  if (AFIRMA_CONTENIDO.test(sinEtiquetas)) marca('afirma_contenido'); // "enseñar" puede ser un interés (etiqueta): nombrarlo no afirma contenido
+  if (DEPENDE_DE_OTRA.test(normal)) marca('depende_de_otra_tarjeta');
   if (notasDistintas(normal, perfil).length) marca('nota_distinta');
   if (fortalezaComoInteres(normal, perfil)) marca('fortaleza_como_interes');
 

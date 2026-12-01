@@ -69,12 +69,12 @@ describe('tarjeta de ruta (recibo de evidencia)', () => {
 
   it('muestra el estado del presupuesto con palabras, y nada si no dijo presupuesto', () => {
     const supera = { ...p09[0], presupuesto: 'supera' };
-    expect(renderToStaticMarkup(<TarjetaRuta ruta={supera} modo="simulado" presupuesto={300} />)).toMatch(/más alto que lo que dijiste/);
+    expect(renderToStaticMarkup(<TarjetaRuta ruta={supera} modo="simulado" presupuesto={300} />)).toMatch(/Con S\/ 300 al mes: el costo referencial es más alto/);
     const entra = { ...p09[0], presupuesto: 'entra' };
-    expect(renderToStaticMarkup(<TarjetaRuta ruta={entra} modo="simulado" presupuesto={3000} />)).toMatch(/dentro de lo que dijiste/);
+    expect(renderToStaticMarkup(<TarjetaRuta ruta={entra} modo="simulado" presupuesto={3000} />)).toMatch(/Con S\/ 3000 al mes: el costo referencial máximo entra/);
     const sin = { ...p09[0], presupuesto: null };
     const html = renderToStaticMarkup(<TarjetaRuta ruta={sin} modo="simulado" presupuesto={null} />);
-    expect(html).not.toMatch(/Con lo que dijiste/);
+    expect(html).not.toMatch(/Con S\/ \d+ al mes/);
   });
 
   it('si el costo mínimo es 0, aclara que no asegura ingreso ni que todo sea gratis', () => {

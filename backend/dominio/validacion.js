@@ -1,6 +1,7 @@
 // Validación de todo lo que llega de fuera (navegador o modelo). Nada se da por bueno sin pasar por aquí.
 // Cada función devuelve { ok:true, valor } o { ok:false, errores:[texto claro en español] }.
 import { CURSOS, etiquetaCanonica } from './catalogo.js';
+import { esTemaValido } from './entrevista.js';
 import { normalizarTexto } from './texto.js';
 
 export const LIMITES = {
@@ -50,7 +51,8 @@ export function validarMensajes(mensajes) {
     if (texto.length > LIMITES.mensajeCaracteres) {
       return errores.push(`El mensaje ${i + 1} es muy largo (máximo ${LIMITES.mensajeCaracteres} caracteres).`);
     }
-    valor.push({ rol: m.rol, texto });
+    // El tema solo viaja en lo que dijo el asistente (para contar seguimientos); lo que no se reconoce se descarta.
+    valor.push(m.rol === 'asistente' && esTemaValido(m.tema) ? { rol: m.rol, texto, tema: m.tema } : { rol: m.rol, texto });
   });
   if (!errores.length && valor.length && valor[valor.length - 1].rol !== 'estudiante') {
     errores.push('El último mensaje debe ser del estudiante.');

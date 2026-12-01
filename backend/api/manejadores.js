@@ -2,6 +2,7 @@
 // No saben nada de HTTP, así pueden moverse a Lambda sin cambios (ARQUITECTURA).
 import { buscarCandidatas } from '../dominio/coincidencias.js';
 import { GLOSARIO, terminosPublicables } from '../dominio/glosario.js';
+import { MAX_SEGUIMIENTOS, TEXTO_CONFIRMAR, contarSeguimientos, esTemaValido, seriaSeguimiento } from '../dominio/entrevista.js';
 import { hayRiesgoEnMensajes, hayRiesgoEnPerfil } from '../dominio/riesgo.js';
 import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../dominio/privacidad.js';
 import { SALUDO_INICIAL, avisosAntesDeElegir } from '../dominio/explicaciones.js';
@@ -88,7 +89,7 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
       if (mensajes.valor.length === 0) {
         return {
           status: 200,
-          cuerpo: { tipo: 'pregunta', texto: SALUDO_INICIAL, sugerencias: SUGERENCIAS_BASE, perfil: { ...perfil.valor, confirmado: false }, modo: modelo.modo, origen: 'fijo' },
+          cuerpo: { tipo: 'pregunta', texto: SALUDO_INICIAL, sugerencias: SUGERENCIAS_BASE, perfil: { ...perfil.valor, confirmado: false }, modo: modelo.modo, origen: 'fijo', tema: 'intereses' },
         };
       }
 
@@ -119,8 +120,18 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
       }
       const perfilNuevo = { ...nuevo.valor, confirmado: false };
 
+      // TOPE DE SEGUIMIENTOS (lo garantiza el código, no el prompt): máximo 2 preguntas de seguimiento en toda la entrevista.
+      // Si la pregunta que viene sería la 3.ª, NO se muestra: se pasa a "Esto entendí" (aunque todavía no haya intereses: ahí se agregan).
+      const { seguimientos, vistos } = contarSeguimientos(mensajes.valor);
+      const sinCupo = seguimientos >= MAX_SEGUIMIENTOS;
+      const forzarConfirmar = () => {
+        log({ evento: 'tope_seguimiento' });
+        return { status: 200, cuerpo: { tipo: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: perfilNuevo, modo: modelo.modo } };
+      };
+
       // La puerta "Esto entendí" solo se abre si hay evidencia mínima (regla del código, no del modelo).
       if (salida.accion === 'confirmar' && !hayEvidenciaMinima(perfilNuevo)) {
+        if (sinCupo) return forzarConfirmar(); // volver a preguntar sería la 3.ª pregunta de seguimiento
         return {
           status: 200,
           cuerpo: {
@@ -128,11 +139,18 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
             texto: 'Antes de seguir necesito saber un poco más de ti. ¿Qué cosas te gusta hacer?',
             sugerencias: SUGERENCIAS_BASE,
             perfil: perfilNuevo,
+            tema: 'seguimiento',
             modo: modelo.modo,
           },
         };
       }
       const respuesta = { tipo: salida.accion, texto: salida.texto.trim(), perfil: perfilNuevo, modo: modelo.modo };
+      if (salida.accion === 'pregunta') {
+        // Sin tema declarado (o con uno desconocido) la pregunta cuenta como seguimiento.
+        const tema = esTemaValido(salida.tema) ? salida.tema : 'seguimiento';
+        if (seriaSeguimiento(tema, vistos) && sinCupo) return forzarConfirmar();
+        respuesta.tema = tema;
+      }
       if (sugerencias.length) respuesta.sugerencias = sugerencias.map((s) => s.trim());
       return { status: 200, cuerpo: respuesta };
     },
@@ -162,6 +180,7 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
               'Todavía sé muy poco para proponerte rutas con sentido. Sin presión: ¿qué actividades concretas disfrutas, aunque sean pequeñas?',
             sugerencias: SUGERENCIAS_BASE,
             perfil: { ...perfil.valor, confirmado: false },
+            tema: 'seguimiento', // vuelve a preguntar por intereses: cuenta como seguimiento (aquí no se puede topar: sin rutas no hay nada que mostrar)
             modo: modelo.modo,
           },
         };

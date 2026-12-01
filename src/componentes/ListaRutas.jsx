@@ -1,9 +1,9 @@
 import { esSimulado, rotuloTexto, ROTULO_REGLAS } from '../textos.js';
 
 const ESTADO_PRESUPUESTO = {
-  entra: (p) => `El costo referencial máximo está dentro de lo que dijiste (S/ ${p} al mes).`,
-  'algunas opciones': (p) => `Algunas opciones podrían entrar en lo que dijiste (S/ ${p} al mes) y otras no.`,
-  supera: (p) => `El costo referencial es más alto que lo que dijiste (S/ ${p} al mes). Puede haber otras opciones: hay que averiguarlo.`,
+  entra: (p) => `Con S/ ${p} al mes: el costo referencial máximo entra.`,
+  'algunas opciones': (p) => `Con S/ ${p} al mes: algunas opciones podrían entrar y otras no.`,
+  supera: (p) => `Con S/ ${p} al mes: el costo referencial es más alto. Puede haber otras opciones: hay que averiguarlo.`,
 };
 
 function Bloque({ rotulo, clase = '', children }) {
@@ -39,7 +39,7 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
 
       <Bloque rotulo="Tú dijiste · de tu perfil">
         {ev.interesesCoinciden.length > 0 ? (
-          <p>Dijiste que te interesa: {ev.interesesCoinciden.join(', ')}.</p>
+          <p>Intereses que mencionaste: {ev.interesesCoinciden.join(', ')}.</p>
         ) : (
           <p>Todavía no dijiste algo que coincida directamente con esta ruta.</p>
         )}
@@ -68,7 +68,7 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
         <p>
           S/ {c.costoMin} a S/ {c.costoMax} al mes
         </p>
-        {ruta.presupuesto && presupuesto !== null && <p>Con lo que dijiste: {ESTADO_PRESUPUESTO[ruta.presupuesto](presupuesto)}</p>}
+        {ruta.presupuesto && presupuesto !== null && <p>{ESTADO_PRESUPUESTO[ruta.presupuesto](presupuesto)}</p>}
         {c.costoMin === 0 && <p className="suave">Existe oferta pública sin pensión. No asegura ingreso ni que todo sea gratis.</p>}
       </Bloque>
 

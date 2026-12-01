@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { crearAgente } from '../backend/agente/agente.js';
 import { crearApi } from '../backend/api/manejadores.js';
 import { buscarCandidatas } from '../backend/dominio/coincidencias.js';
-import { SALUDO_INICIAL } from '../backend/dominio/explicaciones.js';
+import { SALUDO_INICIAL, plantillaPorque } from '../backend/dominio/explicaciones.js';
 import { perfilVacio } from '../backend/dominio/validacion.js';
 import Chat from '../src/componentes/Chat.jsx';
 import ComoLlego from '../src/componentes/ComoLlego.jsx';
@@ -56,7 +56,7 @@ async function pedirRutas(modelo) {
 const interesesDe = (c) => c.evidencia.interesesCoinciden.join(' y ');
 const BUENO = [
   (c) => `Dijiste que te interesa ${c.evidencia.interesesCoinciden[0]}. ${c.carrera.nombre} tiene que ver con ese tema.`,
-  (c) => `Mencionaste ${interesesDe(c)}, y esta ruta incluye cursos como ${c.carrera.cursos[0]}.`,
+  (c) => `Mencionaste ${interesesDe(c)}, y esta ruta se relaciona con ${c.carrera.cursos[0]}.`,
   (c) => `Te interesa ${c.evidencia.interesesCoinciden[0]}: esta carrera está en el área de ${c.carrera.area}.`,
 ];
 
@@ -115,16 +115,16 @@ describe('el porqué: de quién es, y variado', () => {
   });
 
   it('si el modelo devuelve exactamente la plantilla, tampoco se rotula como IA', async () => {
-    const { cuerpo } = await pedirRutas(modeloCon((_i, c) => `Aparece porque dijiste que te interesan ${interesesDe(c)}, temas que el catálogo relaciona con esta ruta.`));
+    const { cuerpo } = await pedirRutas(modeloCon((_i, c) => plantillaPorque({ candidata: candidatas.find((x) => x.carrera.id === c.carrera.id) })));
     expect(cuerpo.rutas.some((r) => r.origen.porque === 'plantilla')).toBe(true);
-    for (const r of cuerpo.rutas) expect(r.porque).toMatch(/^Aparece porque dijiste que te interesan?/);
+    for (const r of cuerpo.rutas) expect(r.origen).toEqual({ porque: 'plantilla' });
   });
 
   it('la plantilla de respaldo es clara y concuerda en singular y plural', async () => {
     const { cuerpo } = await pedirRutas(modeloCon(() => 'no'));
     for (const r of cuerpo.rutas) {
       const n = r.evidencia.interesesCoinciden.length;
-      expect(r.porque).toMatch(n === 1 ? /te interesa [^,]+, un tema que/ : /te interesan .+, temas que/);
+      expect(r.porque).toMatch(n === 1 ? /te interesan? [^,]+, un tema que el catálogo relaciona con esta ruta\.$/ : /te interesan .+, temas que el catálogo relaciona con esta ruta\.$/);
     }
   });
 });
@@ -194,8 +194,8 @@ describe('Rutas: cada aviso se ve UNA vez', () => {
     const { cuerpo, html } = await pantalla();
     const estados = cuerpo.rutas.filter((r) => r.presupuesto).length;
     expect(estados).toBe(3);
-    expect(cuenta(html, 'Con lo que dijiste')).toBe(3);
-    expect(html).not.toContain('podrían entrar en lo que dijiste (S/ 600 al mes) y otras no.</li>'); // no se repite en un "Ojo"
+    expect(cuenta(html, 'Con S/ 600 al mes:')).toBe(3);
+    expect(cuenta(html, '600 al mes')).toBe(3); // ni se repite en un "Ojo" ni en "Antes de elegir"
   });
 
   it('la tarjeta solo muestra "Ojo" si tiene algo propio que decir (una nota C); si no, no aparece', async () => {
@@ -263,6 +263,8 @@ describe('Hoja para casa', () => {
   it('cada ruta trae "Por qué aparece", armado con reglas y coincidencias reales', async () => {
     const { cuerpo, h } = await hoja();
     expect((h.match(/Por qué aparece:/g) ?? []).length).toBe(3);
+    expect(h).not.toMatch(/Por qué aparece:<\/strong> Aparece/); // sin "Por qué aparece: Aparece porque"
+    expect((h.match(/Por qué aparece:<\/strong> Me interesan?/g) ?? []).length).toBe(3); // primera persona, como "Lo que conté"
     for (const r of cuerpo.rutas) {
       expect(h).toContain(r.porqueHoja);
       for (const interes of r.evidencia.interesesCoinciden) expect(r.porqueHoja).toContain(interes);

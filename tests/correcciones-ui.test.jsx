@@ -55,10 +55,10 @@ describe('costo: que no suene a "gratis" ni a visto bueno', () => {
   it('los estados del presupuesto se dicen como hechos del costo referencial, no como aprobación', () => {
     const r = rutas[0];
     const ver = (estado) => renderToStaticMarkup(<TarjetaRuta ruta={{ ...r, presupuesto: estado }} modo="simulado" presupuesto={800} />);
-    expect(ver('entra')).toMatch(/dentro de lo que dijiste/);
+    expect(ver('entra')).toMatch(/Con S\/ 800 al mes: el costo referencial máximo entra/);
     expect(ver('entra')).not.toMatch(/>Entra|Entra en/);
-    expect(ver('supera')).toMatch(/más alto que lo que dijiste/);
-    expect(ver('algunas opciones')).toMatch(/Algunas opciones podrían/);
+    expect(ver('supera')).toMatch(/Con S\/ 800 al mes: el costo referencial es más alto/);
+    expect(ver('algunas opciones')).toContain('Con S/ 800 al mes: algunas opciones podrían entrar y otras no.');
   });
 });
 

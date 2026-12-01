@@ -1,5 +1,6 @@
 // Herramientas del agente. Cada una VALIDA lo que manda el modelo: el modelo propone, el código decide.
 import { hechosDeCarrera } from '../dominio/catalogo.js';
+import { TEMAS, esTemaValido } from '../dominio/entrevista.js';
 import { detectarDatosPersonales, nombresDeTipos, tiposEnPerfil } from '../dominio/privacidad.js';
 import { normalizarTexto } from '../dominio/texto.js';
 import { validarPerfil, validarPresentarRutas } from '../dominio/validacion.js';
@@ -47,6 +48,10 @@ const ESPECIFICACIONES = {
     description: 'Pide mostrar la pantalla "Esto entendí" para que el estudiante revise y confirme. Solo si ya hay al menos un interés.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
+  tema_de_la_pregunta: {
+    description: 'Declara el tema de la pregunta que vas a hacer. Úsala antes de CADA pregunta. "seguimiento" = repreguntar, ampliar o repetir un tema. Sin declararlo, cuenta como seguimiento (máximo 2 en toda la entrevista).',
+    inputSchema: { type: 'object', properties: { tema: { type: 'string', enum: TEMAS } }, required: ['tema'], additionalProperties: false },
+  },
   senalar_riesgo: {
     description:
       'Señala que el estudiante expresó riesgo o angustia fuerte (ideas de morir o de hacerse daño, violencia, desesperanza), aunque sea con otras palabras. El sistema mostrará una ayuda FIJA. No escribas ayuda, consejos ni números: solo llama a esta herramienta, en lugar de seguir con la entrevista.',
@@ -81,7 +86,7 @@ const ESPECIFICACIONES = {
 };
 
 const POR_FASE = {
-  conversar: ['guardar_perfil', 'pedir_confirmacion', 'senalar_riesgo'],
+  conversar: ['guardar_perfil', 'pedir_confirmacion', 'tema_de_la_pregunta', 'senalar_riesgo'],
   rutas: ['buscar_carreras', 'ver_carrera', 'presentar_rutas'],
 };
 
@@ -140,6 +145,13 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     return ok({ mostrando: 'Esto entendí' }, { fin: { tipo: 'confirmar' } });
   };
 
+  let tema = null;
+  const temaDeLaPregunta = (entrada) => {
+    if (!esObjeto(entrada) || !esTemaValido(entrada.tema)) return mal(`El tema debe ser uno de: ${TEMAS.join(', ')}.`);
+    tema = entrada.tema;
+    return ok({ tema });
+  };
+
   // Solo una señal: no recibe datos y no guarda nada. La ayuda la muestra la pantalla con un texto fijo.
   const senalarRiesgo = () => ok({ senalado: true }, { fin: { tipo: 'riesgo' } });
 
@@ -175,7 +187,7 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     return ok({ recibido: true }, { fin: { tipo: 'rutas', valor: r.valor } });
   };
 
-  const ejecutores = { guardar_perfil: guardarPerfil, pedir_confirmacion: pedirConfirmacion, senalar_riesgo: senalarRiesgo, buscar_carreras: buscarCarreras, ver_carrera: verCarrera, presentar_rutas: presentarRutas };
+  const ejecutores = { guardar_perfil: guardarPerfil, pedir_confirmacion: pedirConfirmacion, senalar_riesgo: senalarRiesgo, tema_de_la_pregunta: temaDeLaPregunta, buscar_carreras: buscarCarreras, ver_carrera: verCarrera, presentar_rutas: presentarRutas };
 
   return {
     /** toolConfig de Converse con solo las herramientas de esta fase. Sin tool choice forzado. */
@@ -186,5 +198,7 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     },
     perfilActual: () => ({ ...structuredClone(actual), confirmado: false }),
     sugerencias: () => [...sugerencias],
+    /** Último tema declarado con tema_de_la_pregunta, o null si el modelo no declaró ninguno. */
+    temaDeclarado: () => tema,
   };
 }

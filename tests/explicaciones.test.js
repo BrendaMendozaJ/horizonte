@@ -5,10 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { evaluarCarrera } from '../backend/dominio/coincidencias.js';
 import {
   EJEMPLOS_DE_FORMA,
+  INTERESES_CON_ARTICULO,
   SALUDO_INICIAL,
   armarOjo,
   avisosAntesDeElegir,
   elegirPorque,
+  frasearIntereses,
   plantillaPorque,
   plantillaPorqueHoja,
   plantillaPreguntasCasa,
@@ -53,17 +55,18 @@ describe('validarPorque: las frases inventadas del primer P03 no pasan', () => {
 
 describe('validarPorque: acepta porqués válidos y VARIADOS (no obliga a una sola frase)', () => {
   const validos = [
-    ['Dijiste que te interesan dibujar y diseño. Diseño Gráfico tiene que ver con esos temas.', diseno],
-    ['Te interesa dibujar, y en el catálogo esta carrera usa cursos como Arte y Cultura y Comunicación.', diseno],
-    ['Contaste que te gusta dibujar. Esta ruta se enfoca en diseño, dibujo y creatividad.', diseno],
-    ['Mencionaste diseño: Diseño Gráfico combina diseño con dibujo y arte.', diseno],
+    ['Dijiste que te interesan dibujar y el diseño. Diseño Gráfico tiene que ver con esos temas.', diseno],
+    ['Te interesa dibujar, y esta carrera se relaciona con Arte y Cultura, un curso en el que tienes AD.', diseno],
+    ['Contaste que te gusta dibujar. Esta ruta se relaciona con el diseño, el dibujo y la creatividad.', diseno],
+    ['Mencionaste el diseño: Diseño Gráfico tiene que ver con el diseño y con el arte.', diseno],
     ['Por lo que dijiste de dibujar, esta ruta puede ser una idea para explorar.', diseno],
-    ['Te gusta dibujar. En Diseño Gráfico vas a aprender a dibujar y a diseñar.', diseno],
-    ['Dijiste que te interesa diseño, y en Arte y Cultura tienes AD, un curso relacionado con esta carrera.', diseno],
-    ['Mencionaste redes sociales. Marketing Digital y Publicidad está en el área de Comunicación.', marketing],
-    ['Te interesan las redes sociales, un tema que esta carrera incluye. Además usa el curso de Comunicación (A).', marketing],
+    ['Te gusta dibujar. Diseño Gráfico es una carrera universitaria del área de Arte y diseño.', diseno],
+    ['Dijiste que te interesa el diseño, y Arte y Cultura es un curso en el que tienes AD, relacionado con esta carrera.', diseno],
+    ['Mencionaste las redes sociales. Marketing Digital y Publicidad está en el área de Comunicación.', marketing],
+    ['Te interesan las redes sociales, un tema que el catálogo relaciona con esta carrera. Se relaciona con Comunicación, un curso en el que tienes A.', marketing],
     ['Dijiste que te interesa dibujar, y Diseño Gráfico es una carrera universitaria que tiene que ver con dibujar.', diseno],
   ];
+
   it.each(validos)('acepta «%s»', (frase, c) => {
     const r = validarPorque(frase, { candidata: c, perfil: p03 });
     expect(r, frase).toEqual({ ok: true, motivos: [] });
@@ -71,8 +74,45 @@ describe('validarPorque: acepta porqués válidos y VARIADOS (no obliga a una so
 
   it('reconoce "dibujo" como parte de "dibujar" y "diseñar" de "diseño" (misma raíz), pero no palabras ajenas', () => {
     const ctx = { candidata: diseno, perfil: p03 };
-    expect(validarPorque('Te interesa dibujar. Esta ruta usa el dibujo y el diseñar.', ctx).motivos).not.toContain('palabra_fuera_de_la_ficha');
-    expect(validarPorque('Te interesa dibujar. Esta ruta usa programación y contabilidad.', ctx).motivos).toContain('palabra_fuera_de_la_ficha');
+    expect(validarPorque('Te interesa dibujar. Esta ruta se relaciona con el dibujo y con diseñar.', ctx).motivos).not.toContain('palabra_fuera_de_la_ficha');
+    expect(validarPorque('Te interesa dibujar. Esta ruta se relaciona con programación y contabilidad.', ctx).motivos).toContain('palabra_fuera_de_la_ficha');
+  });
+
+  it('NO puede decir que la carrera "usa", "incluye" o "enseña" un curso o un tema: el catálogo solo dice que se relaciona', () => {
+    const c = { candidata: diseno, perfil: p03 };
+    for (const f of [
+      'Te interesa dibujar, y esta carrera usa cursos como Arte y Cultura y Comunicación.',
+      'Te interesa dibujar y esta carrera incluye el curso de Comunicación.',
+      'Te interesa dibujar y en esta carrera vas a aprender a diseñar.',
+      'Te interesa dibujar. Diseño Gráfico utiliza el curso de Arte y Cultura.',
+      'Te interesa dibujar, y aquí se enseña a diseñar.',
+    ]) {
+      const r = validarPorque(f, c);
+      expect(r.ok, f).toBe(false);
+      expect(r.motivos, f).toContain('afirma_contenido');
+    }
+  });
+
+  it('cada porqué debe entenderse solo: no puede depender de otra tarjeta', () => {
+    const c = { candidata: diseno, perfil: p03 };
+    for (const f of [
+      'Como la ruta anterior, se relaciona con lo que dijiste de dibujar.',
+      'Igual que otras rutas, tiene que ver con dibujar.',
+      'Te interesa dibujar, lo mismo que en la primera ruta.',
+      'Te interesa dibujar y también hay otras carreras parecidas.',
+    ]) {
+      const r = validarPorque(f, c);
+      expect(r.ok, f).toBe(false);
+      expect(r.motivos, f).toContain('depende_de_otra_tarjeta');
+    }
+  });
+
+  it('la nota se escribe como "curso en el que tienes AD" y se compara con la que dijo el estudiante', () => {
+    const c = { candidata: diseno, perfil: p03 }; // Arte y Cultura es AD; Comunicación es A
+    expect(validarPorque('Te interesa dibujar, y esta ruta se relaciona con Arte y Cultura, un curso en el que tienes AD.', c).ok).toBe(true);
+    expect(validarPorque('Te interesa dibujar, y esta ruta se relaciona con Comunicación, un curso en el que tienes A.', c).ok).toBe(true);
+    const mal = validarPorque('Te interesa dibujar, y esta ruta se relaciona con Arte y Cultura, un curso en el que tienes B.', c);
+    expect(mal.motivos).toContain('nota_distinta');
   });
 
   it('un texto que no nombra nada concreto no pasa, aunque sus palabras sean neutras', () => {
@@ -152,7 +192,7 @@ describe('elegirPorque: origen final del "porqué" (solo es "ia" si lo escribió
 
   it('los ejemplos de forma del prompt, copiados tal cual, tampoco se rotulan como IA', () => {
     // Un perfil y una ruta en los que el ejemplo SÍ sería válido: sin la regla, saldría como "ia".
-    const perfil = { ...p03, intereses: ['deporte', 'salud'], interesesLibres: ['cocinar', 'escribir'], notas: { ...p03.notas, Comunicación: 'A' } };
+    const perfil = { ...p03, intereses: ['deporte', 'salud'], interesesLibres: ['cocinar', 'escribir'], notas: { ...p03.notas, Comunicación: 'A', 'Ciencia y Tecnología': 'AD' } };
     const salud = candidata('C12', perfil);
     expect(validarPorque(EJEMPLOS_DE_FORMA[0], { candidata: salud, perfil }).ok).toBe(true);
     expect(elegirPorque({ candidata: salud, perfil, presentada: { porque: EJEMPLOS_DE_FORMA[0] } })).toMatchObject({ origen: 'plantilla', codigos: ['frase_modelo'] });
@@ -171,18 +211,24 @@ describe('plantillas: claras, gramaticales y seguras', () => {
   it('con un interés usa singular; con varios, plural', () => {
     const uno = candidata('C27', { ...p03, intereses: ['programar'] });
     expect(plantillaPorque({ candidata: uno })).toBe('Aparece porque dijiste que te interesa programar, un tema que el catálogo relaciona con esta ruta.');
-    expect(plantillaPorque({ candidata: diseno })).toBe('Aparece porque dijiste que te interesan dibujar y diseño, temas que el catálogo relaciona con esta ruta.');
+    expect(plantillaPorque({ candidata: diseno })).toBe('Aparece porque dijiste que te interesan dibujar y el diseño, temas que el catálogo relaciona con esta ruta.');
+    // Concordancia: una sola etiqueta en plural pide "interesan" y su artículo ("las redes sociales"); en singular, "interesa"
+    const redes = candidata('C39', { ...p03, intereses: ['redes sociales'] });
+    expect(plantillaPorque({ candidata: redes })).toBe('Aparece porque dijiste que te interesan las redes sociales, un tema que el catálogo relaciona con esta ruta.');
+    const tecno = candidata('C01', { ...p03, intereses: ['tecnología'] });
+    expect(plantillaPorque({ candidata: tecno })).toBe('Aparece porque dijiste que te interesa la tecnología, un tema que el catálogo relaciona con esta ruta.');
     const tres = candidata('C26', { ...p03, intereses: ['dibujar', 'diseño', 'creatividad'] });
-    expect(plantillaPorque({ candidata: tres })).toMatch(/te interesan dibujar, creatividad y diseño, temas/);
+    expect(plantillaPorque({ candidata: tres })).toMatch(/te interesan dibujar, la creatividad y el diseño, temas/);
   });
 
   it('para explorar: dice que sabemos poco, por notas o por área, sin adjetivos', () => {
     const base = candidata('C26', { ...p03, intereses: ['cocinar'] }); // Arte y Cultura (AD) es un curso relacionado
     expect(base.evidencia.nivel).toBe('para explorar');
     const cursos = plantillaPorque({ candidata: { ...base, motivoExplorar: 'cursos' } });
-    expect(cursos).toBe('Todavía sabemos poco de lo que te interesa. Aparece porque tus notas en Arte y Cultura (AD) y Comunicación (A) se relacionan con esta ruta.');
+    expect(cursos).toBe('Todavía sabemos poco de lo que te interesa. Aparece porque se relaciona con Arte y Cultura, un curso en el que tienes AD. También se relaciona con Comunicación, un curso en el que tienes A.');
+    expect(cursos).not.toMatch(/\busa\b|incluye|\(AD\)/);
     expect(plantillaPorque({ candidata: { ...base, motivoExplorar: 'area' } })).toBe(
-      `Todavía sabemos poco de lo que te interesa. Aparece porque es del área de ${base.carrera.area}, igual que otras rutas que sí coinciden con lo que dijiste.`,
+      `Todavía sabemos poco de lo que te interesa. Aparece como una idea para explorar porque es del área de ${base.carrera.area}, un área relacionada con lo que dijiste.`,
     );
     expect(plantillaPorque({ candidata: base })).toBe('Todavía sabemos poco de lo que te interesa. Aparece como una idea para explorar.');
   });
@@ -200,12 +246,30 @@ describe('plantillas: claras, gramaticales y seguras', () => {
     }
   });
 
-  it('el "por qué aparece" de la hoja nunca lleva notas ni cifras del estudiante', () => {
-    const base = candidata('C01', { ...p03, intereses: ['cocinar'] });
-    const t = plantillaPorqueHoja({ candidata: { ...base, motivoExplorar: 'cursos' } });
-    expect(t).toBe('Todavía sabemos poco de lo que te interesa. Aparece como una idea para explorar.');
-    for (const c of [diseno, comunicacion, marketing, { ...base, motivoExplorar: 'area' }]) expect(plantillaPorqueHoja({ candidata: c })).not.toMatch(/nota|\(AD\)|\(A\)|S\/|\d/);
-    expect(plantillaPorqueHoja({ candidata: diseno })).toMatch(/dibujar y diseño/); // solo coincidencias reales
+  it('el "por qué aparece" de la hoja va en primera persona, sin repetir "Aparece porque", y sin notas ni cifras del estudiante', () => {
+    const base = candidata('C26', { ...p03, intereses: ['cocinar'] });
+    const hoja = (c) => plantillaPorqueHoja({ candidata: c });
+    expect(hoja({ ...base, motivoExplorar: 'cursos' })).toBe('Todavía se sabe poco de lo que me interesa. Es una idea para explorar.');
+    expect(hoja({ ...base, motivoExplorar: 'area' })).toBe(`Todavía se sabe poco de lo que me interesa. Es una idea para explorar: es del área de ${base.carrera.area}, un área relacionada con lo que conté.`);
+    expect(hoja(diseno)).toBe('Me interesan dibujar y el diseño. El catálogo relaciona esos temas con esta ruta.');
+    expect(hoja(candidata('C27', { ...p03, intereses: ['programar'] }))).toBe('Me interesa programar. El catálogo relaciona ese tema con esta ruta.');
+    expect(hoja(candidata('C39', { ...p03, intereses: ['redes sociales'] }))).toBe('Me interesan las redes sociales. El catálogo relaciona ese tema con esta ruta.');
+    for (const c of [diseno, comunicacion, marketing, { ...base, motivoExplorar: 'area' }, { ...base, motivoExplorar: 'cursos' }]) {
+      expect(hoja(c)).not.toMatch(/Aparece|nota|\((AD|A|B|C)\)|tienes|S\/|\d/);
+    }
+  });
+
+  it('cada etiqueta del catálogo tiene su artículo y su número (si se agrega una, esta prueba avisa)', () => {
+    for (const etiqueta of catalogo.etiquetas) expect(INTERESES_CON_ARTICULO, etiqueta).toHaveProperty([etiqueta]);
+    for (const etiqueta of Object.keys(INTERESES_CON_ARTICULO)) expect(catalogo.etiquetas, etiqueta).toContain(etiqueta);
+  });
+
+  it('concuerda: "te interesa dibujar", "te interesan las redes sociales", "te interesan dibujar y el diseño"', () => {
+    expect(frasearIntereses(['dibujar'])).toEqual({ texto: 'dibujar', plural: false, varios: false });
+    expect(frasearIntereses(['tecnología'])).toEqual({ texto: 'la tecnología', plural: false, varios: false });
+    expect(frasearIntereses(['redes sociales'])).toEqual({ texto: 'las redes sociales', plural: true, varios: false });
+    expect(frasearIntereses(['dibujar', 'diseño'])).toEqual({ texto: 'dibujar y el diseño', plural: true, varios: true });
+    expect(frasearIntereses(['dibujar', 'diseño', 'redes sociales']).texto).toBe('dibujar, el diseño y las redes sociales');
   });
 
   it('el siguiente paso y las preguntas de casa son fijas, mandan a un docente o familiar y no prometen nada', () => {

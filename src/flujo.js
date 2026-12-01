@@ -1,6 +1,8 @@
 // Máquina de estados de la interfaz: una función pura, fácil de probar y de explicar.
 // Pasos: cargando → portada → chat ⇄ confirmar → rutas. Las rutas SOLO se aceptan con el perfil confirmado.
 
+import { esTemaValido } from '../backend/dominio/entrevista.js';
+
 export const LIMITE_MENSAJES = 20; // el servidor no acepta más historial que esto
 
 export const perfilVacio = () => ({
@@ -35,7 +37,7 @@ export const estadoInicial = {
 
 const sinConfirmar = (perfil) => ({ ...perfil, confirmado: false });
 /** `origen: 'fijo'` marca un texto escrito por el código (el saludo inicial): la pantalla no lo presenta como de la IA. */
-const mensajeAsistente = (r) => (r.origen === 'fijo' ? { rol: 'asistente', texto: r.texto, origen: 'fijo' } : { rol: 'asistente', texto: r.texto });
+const mensajeAsistente = (r) => ({ rol: 'asistente', texto: r.texto, ...(r.origen === 'fijo' ? { origen: 'fijo' } : {}), ...(esTemaValido(r.tema) ? { tema: r.tema } : {}) });
 
 // Respuestas del servidor que pueden llegar tarde: si la persona ya empezó de nuevo, se ignoran.
 const RESPUESTAS_TARDIAS = ['chat_ok', 'rutas_ok', 'rutas_pregunta', 'falla', 'privacidad'];
@@ -133,4 +135,5 @@ export function reducir(estado, accion) {
 }
 
 /** Lo que se manda al servidor: solo los últimos mensajes que él acepta. */
-export const mensajesParaEnviar = (estado) => estado.mensajes.slice(-LIMITE_MENSAJES).map(({ rol, texto }) => ({ rol, texto }));
+export const mensajesParaEnviar = (estado) =>
+  estado.mensajes.slice(-LIMITE_MENSAJES).map(({ rol, texto, tema }) => (rol === 'asistente' && esTemaValido(tema) ? { rol, texto, tema } : { rol, texto }));

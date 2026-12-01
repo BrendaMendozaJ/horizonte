@@ -8,6 +8,7 @@
 //   await modelo.presentarRutas({ perfil, candidatas, catalogo }) → { rutas:[{ id, porque }] }  (lo demás lo arma el código)
 // El modelo propone; el código valida todo lo que devuelve (backend/api/manejadores.js).
 import { CURSOS } from '../dominio/catalogo.js';
+import { TEXTO_CONFIRMAR } from '../dominio/entrevista.js';
 import { SALUDO_INICIAL, plantillaPorque } from '../dominio/explicaciones.js';
 import { normalizarTexto } from '../dominio/texto.js';
 
@@ -41,7 +42,8 @@ const PREGUNTAS = {
     sugerencias: ['El costo', 'Elegir mal', 'No saber qué hay', 'La opinión de mi familia'],
   },
 };
-const TEXTO_CONFIRMAR = 'Esto entendí de lo que me contaste. Revisa cada parte y corrige lo que no sea cierto.';
+// Tema de cada pregunta del guion (para contar seguimientos): repreguntar por una respuesta vaga es un seguimiento.
+const TEMA_DE = { intereses: 'intereses', concreto: 'seguimiento', cursos: 'cursos', fortalezas: 'fortalezas', presupuesto: 'presupuesto', preferencia: 'preferencia', preocupacion: 'preocupacion' };
 
 const SIGUIENTE = {
   intereses: 'cursos',
@@ -147,6 +149,7 @@ const pregunta = (clave, perfil) => ({
   accion: 'pregunta',
   texto: PREGUNTAS[clave].texto,
   sugerencias: PREGUNTAS[clave].sugerencias,
+  tema: TEMA_DE[clave],
   perfil,
 });
 

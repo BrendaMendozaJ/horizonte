@@ -2,6 +2,7 @@
 // (conversar y presentarRutas), así la API no sabe cuál de los dos usa.
 import { PLAZO_TOTAL_MS, ejecutarBucle } from './bucle.js';
 import { crearHerramientas } from './herramientas.js';
+import { contarSeguimientos } from '../dominio/entrevista.js';
 import { MAX_PREGUNTAS, TEXTO_CONFIRMAR, contextoConversar, contextoRutas, promptConversar, promptRutas } from './prompt.js';
 
 const MAX_TOKENS_CONVERSAR = 700;
@@ -35,7 +36,7 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
       const mensajesConverse = aMensajesConverse(mensajes);
       // El perfil guardado trae texto libre del estudiante: va como DATO en el primer mensaje de usuario, nunca en `system`.
       const preguntasHechas = mensajes.filter((m) => m.rol === 'asistente').length;
-      mensajesConverse[0].content[0].text = `${contextoConversar(herramientas.perfilActual(), { preguntasHechas })}\n\n${mensajesConverse[0].content[0].text}`;
+      mensajesConverse[0].content[0].text = `${contextoConversar(herramientas.perfilActual(), { preguntasHechas, seguimientos: contarSeguimientos(mensajes).seguimientos })}\n\n${mensajesConverse[0].content[0].text}`;
       const r = await ejecutarBucle({
         tarea: 'conversar',
         converse,
@@ -58,7 +59,8 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
       if (preguntasHechas >= MAX_PREGUNTAS && nuevo.intereses.length + nuevo.interesesLibres.length > 0) {
         return { accion: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: nuevo };
       }
-      return { accion: 'pregunta', texto: r.texto, sugerencias: herramientas.sugerencias(), perfil: nuevo };
+      const tema = herramientas.temaDeclarado();
+      return { accion: 'pregunta', texto: r.texto, sugerencias: herramientas.sugerencias(), perfil: nuevo, ...(tema ? { tema } : {}) };
     },
 
     async presentarRutas({ perfil, candidatas }) {
