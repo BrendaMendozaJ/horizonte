@@ -98,10 +98,10 @@ export function crearServidor(api, { log = (x) => console.log(JSON.stringify(x))
   });
 }
 
-function iniciar() {
+async function iniciar() {
   const puerto = Number(process.env.PUERTO) || PUERTO_POR_DEFECTO;
   const catalogo = cargarCatalogo();
-  const modelo = crearModelo({ modo: process.env.MODO_IA || 'simulado', catalogo });
+  const modelo = await crearModelo({ modo: process.env.MODO_IA || 'simulado', catalogo, log: (x) => console.log(JSON.stringify(x)) });
   const api = crearApi({ catalogo, ejemplos: cargarPerfilesEjemplo(catalogo), modelo, log: (x) => console.log(JSON.stringify(x)) });
   const servidor = crearServidor(api);
   servidor.listen(puerto, '127.0.0.1', () => {
@@ -113,10 +113,8 @@ function iniciar() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try {
-    iniciar();
-  } catch (e) {
+  iniciar().catch((e) => {
     console.error(`No se pudo iniciar el backend: ${e.message}`);
     process.exit(1);
-  }
+  });
 }

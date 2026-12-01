@@ -1,0 +1,95 @@
+// Bucle manual de herramientas sobre Converse, con los límites de ARQUITECTURA:
+//  - máximo 5 llamadas al modelo por solicitud;
+//  - no se depende de tool choice forzado ni de salidas estructuradas: se VALIDA y se reintenta UNA vez
+//    indicando el error; si vuelve a fallar, error honesto;
+//  - solo se registran cifras (tokens, latencia, herramientas, código de error), nunca texto.
+
+export const MAX_LLAMADAS = 5;
+export const MAX_CORRECCIONES = 1;
+const MAX_TEXTO = 1000;
+
+const MENSAJES = {
+  modelo: 'No pude hablar con el modelo de IA.',
+  limite: 'El agente usó demasiadas llamadas sin terminar.',
+  salida_invalida: 'El modelo devolvió una respuesta que no se puede usar.',
+};
+
+/** Error del agente: lleva un código estable y un mensaje genérico, sin detalles del proveedor. */
+export class ErrorAgente extends Error {
+  constructor(codigo) {
+    super(MENSAJES[codigo] ?? 'Falla del agente.');
+    this.name = 'ErrorAgente';
+    this.codigo = codigo;
+  }
+}
+
+const textoDe = (mensaje) => mensaje.content.filter((b) => typeof b?.text === 'string').map((b) => b.text).join('\n').trim();
+
+/**
+ * @param aceptaTexto  true: la fase termina con un mensaje de texto (conversar). false: debe terminar con una
+ *                     herramienta que devuelva `fin` (presentar_rutas).
+ * @returns { texto } o { fin }, más las métricas
+ */
+export async function ejecutarBucle({ tarea, converse, system, mensajes, herramientas, maxTokens, temperature, aceptaTexto, registrar = () => {} }) {
+  const m = { tarea, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, codigoError: null };
+  const inicio = Date.now();
+  const conversacion = [...mensajes];
+  let correcciones = 0;
+
+  const corregir = (instruccion) => {
+    if (correcciones >= MAX_CORRECCIONES) throw new ErrorAgente('salida_invalida');
+    correcciones++;
+    conversacion.push({ role: 'user', content: [{ text: instruccion }] });
+  };
+
+  try {
+    for (;;) {
+      if (m.llamadas >= MAX_LLAMADAS) throw new ErrorAgente('limite');
+      m.llamadas++;
+      let respuesta;
+      try {
+        respuesta = await converse({ system, messages: conversacion, toolConfig: herramientas.toolConfig(), maxTokens, temperature });
+      } catch {
+        throw new ErrorAgente('modelo'); // el mensaje original puede traer ARN o datos de la cuenta: no se propaga
+      }
+      m.tokensEntrada += Number(respuesta?.usage?.inputTokens) || 0;
+      m.tokensSalida += Number(respuesta?.usage?.outputTokens) || 0;
+
+      const mensaje = respuesta?.output?.message;
+      if (mensaje?.role !== 'assistant' || !Array.isArray(mensaje.content)) throw new ErrorAgente('salida_invalida');
+      conversacion.push(mensaje);
+
+      const usos = mensaje.content.filter((b) => b?.toolUse);
+      if (usos.length) {
+        const resultados = [];
+        let fin = null;
+        for (const { toolUse } of usos) {
+          m.herramientas++;
+          const r = herramientas.ejecutar(toolUse.name, toolUse.input);
+          if (r.fin) fin = r.fin;
+          resultados.push({ toolResult: { toolUseId: toolUse.toolUseId, content: [{ text: JSON.stringify(r.datos) }], status: r.estado } });
+        }
+        if (fin) return { fin, metricas: m };
+        conversacion.push({ role: 'user', content: resultados });
+        continue;
+      }
+
+      const texto = textoDe(mensaje);
+      if (respuesta.stopReason !== 'end_turn') {
+        corregir('Tu respuesta se cortó o no terminó bien. Responde de nuevo, más corto.');
+      } else if (!aceptaTexto) {
+        corregir('No uses texto suelto: termina llamando a la herramienta presentar_rutas con tres o más rutas válidas.');
+      } else if (!texto || texto.length > MAX_TEXTO) {
+        corregir(!texto ? 'Tu respuesta llegó vacía: escribe una pregunta o un texto.' : `Tu respuesta fue demasiado larga (máximo ${MAX_TEXTO} caracteres): hazla más corta.`);
+      } else {
+        return { texto, metricas: m };
+      }
+    }
+  } catch (e) {
+    m.codigoError = e instanceof ErrorAgente ? e.codigo : 'interno';
+    throw e instanceof ErrorAgente ? e : new ErrorAgente('salida_invalida');
+  } finally {
+    m.ms = Date.now() - inicio;
+    registrar({ ...m });
+  }
+}

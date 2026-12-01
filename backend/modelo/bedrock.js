@@ -1,0 +1,39 @@
+// Adaptador MÍNIMO a Amazon Bedrock (API Converse). Solo llama al modelo: no decide nada.
+// El bucle del agente, las herramientas y las validaciones viven en backend/agente/.
+//
+// La región y el ID del modelo salen SIEMPRE del entorno (AWS_REGION, BEDROCK_MODEL_ID): no hay valores
+// por defecto ni inventados. Las credenciales las resuelve el SDK (perfil local de AWS_PROFILE);
+// este archivo nunca las lee ni las muestra.
+const ESPERA_MAXIMA_MS = 25000;
+
+/** Lee y valida la configuración. El mensaje de error nombra las variables que faltan, nunca sus valores. */
+export function leerConfiguracion(env = process.env) {
+  const region = String(env.AWS_REGION ?? '').trim();
+  const modelId = String(env.BEDROCK_MODEL_ID ?? '').trim();
+  const faltan = [!region && 'AWS_REGION', !modelId && 'BEDROCK_MODEL_ID'].filter(Boolean);
+  if (faltan.length) {
+    throw new Error(`Falta configurar: ${faltan.join(' y ')}. Cópialas de la consola de AWS (ver docs/PRUEBA_BEDROCK.md); no se inventan.`);
+  }
+  return { region, modelId };
+}
+
+/**
+ * @param cliente  (solo para pruebas) algo con send(comando); si no se da, se crea el cliente real del SDK.
+ * @returns { converse(solicitud) } con la solicitud { system, messages, toolConfig?, maxTokens, temperature? }
+ */
+export async function crearClienteBedrock({ region, modelId, cliente }) {
+  const sdk = await import('@aws-sdk/client-bedrock-runtime');
+  const clienteSdk = cliente ?? new sdk.BedrockRuntimeClient({ region });
+  return {
+    async converse({ system, messages, toolConfig, maxTokens, temperature }) {
+      const input = {
+        modelId,
+        system: [{ text: system }],
+        messages,
+        ...(toolConfig ? { toolConfig } : {}),
+        inferenceConfig: { maxTokens, ...(temperature === undefined ? {} : { temperature }) },
+      };
+      return clienteSdk.send(new sdk.ConverseCommand(input), { abortSignal: AbortSignal.timeout(ESPERA_MAXIMA_MS) });
+    },
+  };
+}

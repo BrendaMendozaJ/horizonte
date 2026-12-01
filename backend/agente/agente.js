@@ -1,0 +1,67 @@
+// El agente: un solo modelo con herramientas. Tiene la misma interfaz que el modelo simulado
+// (conversar y presentarRutas), así la API no sabe cuál de los dos usa.
+import { ejecutarBucle } from './bucle.js';
+import { crearHerramientas } from './herramientas.js';
+import { TEXTO_CONFIRMAR, contextoRutas, promptConversar, promptRutas } from './prompt.js';
+
+const MAX_TOKENS_CONVERSAR = 700;
+const MAX_TOKENS_RUTAS = 2000;
+const TEMPERATURA = 0.3;
+const INICIO = 'Inicio de la conversación.';
+
+/**
+ * Historial del navegador → mensajes de Converse. Solo "user" y "assistant" (nunca "system"), el primero
+ * es de usuario y no hay dos turnos seguidos del mismo rol.
+ */
+export function aMensajesConverse(mensajes) {
+  const salida = [];
+  for (const m of mensajes) {
+    const rol = m.rol === 'asistente' ? 'assistant' : 'user';
+    const ultimo = salida.at(-1);
+    if (ultimo && ultimo.role === rol) ultimo.content[0].text += `\n${m.texto}`;
+    else salida.push({ role: rol, content: [{ text: m.texto }] });
+  }
+  if (!salida.length || salida[0].role !== 'user') salida.unshift({ role: 'user', content: [{ text: INICIO }] });
+  if (salida.at(-1).role !== 'user') salida.push({ role: 'user', content: [{ text: 'Continúa con la siguiente pregunta.' }] });
+  return salida;
+}
+
+export function crearAgente({ converse, catalogo, registrar = () => {} }) {
+  return {
+    modo: 'bedrock',
+
+    async conversar({ mensajes, perfil }) {
+      const herramientas = crearHerramientas({ catalogo, perfil, fase: 'conversar' });
+      const r = await ejecutarBucle({
+        tarea: 'conversar',
+        converse,
+        system: promptConversar({ catalogo, perfil: herramientas.perfilActual() }),
+        mensajes: aMensajesConverse(mensajes),
+        herramientas,
+        maxTokens: MAX_TOKENS_CONVERSAR,
+        temperature: TEMPERATURA,
+        aceptaTexto: true,
+        registrar,
+      });
+      const nuevo = herramientas.perfilActual();
+      if (r.fin?.tipo === 'confirmar') return { accion: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: nuevo };
+      return { accion: 'pregunta', texto: r.texto, sugerencias: herramientas.sugerencias(), perfil: nuevo };
+    },
+
+    async presentarRutas({ perfil, candidatas }) {
+      const herramientas = crearHerramientas({ catalogo, perfil, candidatas, fase: 'rutas' });
+      const r = await ejecutarBucle({
+        tarea: 'presentarRutas',
+        converse,
+        system: promptRutas(),
+        mensajes: [{ role: 'user', content: [{ text: contextoRutas(perfil) }] }],
+        herramientas,
+        maxTokens: MAX_TOKENS_RUTAS,
+        temperature: TEMPERATURA,
+        aceptaTexto: false,
+        registrar,
+      });
+      return { rutas: r.fin.valor };
+    },
+  };
+}

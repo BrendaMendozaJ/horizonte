@@ -1,8 +1,14 @@
-// Elige el modelo según MODO_IA. Hoy solo existe el simulado; Bedrock llega en R3.
+// Elige el modelo según MODO_IA: "simulado" (desarrollo, sin IA) o "bedrock" (agente real).
+import { crearAgente } from '../agente/agente.js';
+import { crearClienteBedrock, leerConfiguracion } from './bedrock.js';
 import { crearModeloSimulado } from './simulado.js';
 
-export function crearModelo({ modo = 'simulado', catalogo }) {
+export async function crearModelo({ modo = 'simulado', catalogo, env = process.env, cliente, log = () => {} }) {
   if (modo === 'simulado') return crearModeloSimulado({ catalogo });
-  if (modo === 'bedrock') throw new Error('MODO_IA=bedrock todavía no está disponible (llega en R3). Usa MODO_IA=simulado.');
-  throw new Error(`MODO_IA desconocido: «${String(modo).slice(0, 20)}». Usa simulado.`);
+  if (modo === 'bedrock') {
+    const configuracion = leerConfiguracion(env); // falla con un mensaje claro si falta algo; no llama a AWS
+    const bedrock = await crearClienteBedrock({ ...configuracion, cliente });
+    return crearAgente({ converse: bedrock.converse, catalogo, registrar: (m) => log({ evento: 'modelo', ...m }) });
+  }
+  throw new Error(`MODO_IA desconocido: «${String(modo).slice(0, 20)}». Usa "simulado" o "bedrock".`);
 }
