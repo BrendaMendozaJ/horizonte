@@ -22,6 +22,9 @@ export default function HojaCasa({ perfil, rutas, modo, onVolver }) {
           <strong>Me interesa:</strong> {intereses.length ? intereses.join(', ') : 'todavía no lo sé'}.
         </p>
         <p>
+          <strong>Prefiero:</strong> {perfil.preferencia ?? 'todavía no lo sé'}
+        </p>
+        <p>
           <strong>Me preocupa:</strong> {perfil.preocupacion ?? 'no dije nada por ahora'}
         </p>
       </div>
@@ -35,6 +38,11 @@ export default function HojaCasa({ perfil, rutas, modo, onVolver }) {
             <p>
               {r.catalogo.tipo} · {r.catalogo.area} · dura {r.catalogo.duracionAnios} años
             </p>
+            {r.porqueHoja && (
+              <p>
+                <strong>Por qué aparece:</strong> {r.porqueHoja}
+              </p>
+            )}
             <p>
               Costo referencial: S/ {r.catalogo.costoMin} a S/ {r.catalogo.costoMax} al mes (no es tarifa oficial).
             </p>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { detectarDatosPersonales } from '../../backend/dominio/privacidad.js';
-import { ROTULO_PRUEBA, esSimulado } from '../textos.js';
+import { ROTULO_PRUEBA, ROTULO_SALUDO, esSimulado } from '../textos.js';
 import { AvisoDato, AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
 
 export const MAX_CARACTERES = 1000;
@@ -31,7 +31,8 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
           <div key={i} className={`mensaje ${m.rol}`}>
             <span className="solo-lector">{m.rol === 'estudiante' ? 'Tú: ' : 'Horizonte: '}</span>
             <p>{m.texto}</p>
-            {m.rol === 'asistente' && esSimulado(modo) && <span className="rotulo">{ROTULO_PRUEBA}</span>}
+            {m.rol === 'asistente' && m.origen === 'fijo' && <span className="rotulo">{ROTULO_SALUDO}</span>}
+            {m.rol === 'asistente' && m.origen !== 'fijo' && esSimulado(modo) && <span className="rotulo">{ROTULO_PRUEBA}</span>}
           </div>
         ))}
         {ocupado && (

@@ -3,6 +3,7 @@
 import { buscarCandidatas } from '../dominio/coincidencias.js';
 import { GLOSARIO, terminosPublicables } from '../dominio/glosario.js';
 import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../dominio/privacidad.js';
+import { SALUDO_INICIAL, avisosAntesDeElegir } from '../dominio/explicaciones.js';
 import { armarRutas, diferenciasConCatalogo } from '../dominio/rutas.js';
 import { validarMensajes, validarPerfil, validarPresentarRutas } from '../dominio/validacion.js';
 
@@ -66,6 +67,15 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         return {
           status: 200,
           cuerpo: { tipo: 'privacidad', texto: avisoDatosPersonales(tipos, 'servidor'), descartar, perfil: { ...perfil.valor, confirmado: false }, modo: modelo.modo },
+        };
+      }
+
+      // Sin mensajes es el saludo inicial: texto FIJO del código. No se llama al modelo (ahorra una llamada por conversación)
+      // y la pantalla no lo presenta como texto de la IA (origen: 'fijo').
+      if (mensajes.valor.length === 0) {
+        return {
+          status: 200,
+          cuerpo: { tipo: 'pregunta', texto: SALUDO_INICIAL, sugerencias: SUGERENCIAS_BASE, perfil: { ...perfil.valor, confirmado: false }, modo: modelo.modo, origen: 'fijo' },
         };
       }
 
@@ -154,14 +164,14 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
       }
 
       try {
-        // Los textos del modelo se validan aquí; los que no pasan se cambian por plantillas sin otra llamada.
-        // Se registra solo el código del motivo (nunca el texto del modelo ni el del estudiante).
+        // El "porque" del modelo se valida aquí; si no pasa, se usa la plantilla sin otra llamada.
+        // Se registra el origen final y el código del motivo (nunca el texto del modelo ni el del estudiante).
         const rutas = armarRutas(catalogo, candidatas, presentadas.valor, perfil.valor, {
-          alReemplazar: ({ id, campo, codigos }) => log({ evento: 'texto_reemplazado', ruta: id, campo, codigos }),
+          alElegirPorque: ({ id, origen, codigos }) => log({ evento: 'porque_origen', ruta: id, origen, codigos }),
         });
         // Última barrera: ningún dato de catálogo puede salir distinto al CSV.
         if (rutas.some((r) => diferenciasConCatalogo(r, catalogo).length > 0)) throw new Error('Hechos distintos al catálogo');
-        return { status: 200, cuerpo: { tipo: 'rutas', rutas, modo: modelo.modo } };
+        return { status: 200, cuerpo: { tipo: 'rutas', rutas, antesDeElegir: avisosAntesDeElegir(perfil.valor), modo: modelo.modo } };
       } catch (e) {
         registrarFalla('rutas', e);
         return error(500, MENSAJE_FALLA_INTERNA);

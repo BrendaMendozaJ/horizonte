@@ -63,11 +63,10 @@ describe('costo: que no suene a "gratis" ni a visto bueno', () => {
 });
 
 describe('palabras que quizá nadie explicó', () => {
-  it('si el glosario aún no está revisado, dice qué hacer mientras tanto', () => {
-    const h = renderToStaticMarkup(<ComoLlego ruta={rutas[0]} modo="simulado" glosario={[]} glosarioPendiente={7} onVolver={nada} onHoja={nada} />);
-    expect(h).toMatch(/Mientras tanto, pregunta a un docente o a un familiar/);
-    expect(h).toMatch(/pensión/);
-    expect(h).toMatch(/examen de admisión/);
+  it('si el glosario aún no está revisado, la sección completa no se muestra (ni título ni aviso)', () => {
+    const h = renderToStaticMarkup(<ComoLlego ruta={rutas[0]} modo="simulado" glosario={[]} onVolver={nada} onHoja={nada} />);
+    expect(h).not.toMatch(/Palabras que quizá nadie te explicó/);
+    expect(h).not.toMatch(/revisando|Mientras tanto/);
   });
   it('explica qué es una ruta y qué es el catálogo', () => {
     const h = renderToStaticMarkup(<ListaRutas rutas={rutas} modo="simulado" presupuesto={800} onNinguna={nada} onReiniciar={nada} onComoLlego={nada} onHoja={nada} />);
@@ -75,7 +74,7 @@ describe('palabras que quizá nadie explicó', () => {
     expect(h).toMatch(/catálogo de Horizonte/);
   });
   it('"fuentes oficiales" dice dónde mirar', () => {
-    const h = renderToStaticMarkup(<ComoLlego ruta={rutas[0]} modo="simulado" glosario={[]} glosarioPendiente={0} onVolver={nada} onHoja={nada} />);
+    const h = renderToStaticMarkup(<ComoLlego ruta={rutas[0]} modo="simulado" glosario={[]} onVolver={nada} onHoja={nada} />);
     expect(h).toMatch(/página o la oficina de admisión/);
   });
 });
@@ -104,7 +103,8 @@ describe('hoja: espacio para escribir', () => {
 describe('textos del guion de prueba más claros', () => {
   it('una nota C no "descarta" y la preocupación no empuja a decidir', async () => {
     const p = { ...ejemplo('P06'), notas: { ...ejemplo('P06').notas, 'Ciencia y Tecnología': 'C' }, confirmado: true };
-    const r = (await api.rutas({ perfil: p })).cuerpo.rutas.map((x) => x.ojo.join(' ')).join(' ');
+    const { rutas: tarjetas, antesDeElegir } = (await api.rutas({ perfil: p })).cuerpo;
+    const r = [...tarjetas.flatMap((x) => x.ojo), ...antesDeElegir].join(' ');
     expect(r).not.toMatch(/descarta|antes de decidir/);
     expect(r).toMatch(/No significa que no puedas explorar esta ruta/);
     expect(r).toMatch(/buen tema para conversar en casa/i);

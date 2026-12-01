@@ -4,9 +4,9 @@
 (`docs/PRUEBA_BEDROCK.md`). R0 sin AWS, R1, R2 y R4 hechas en la rama `noche/r3-r4` (sobre `noche/r1-r2`), sin unir a `main` y a la espera de
 revisión del equipo. R5 no empezó. Ver `docs/INFORME_NOCHE.md` y `docs/INFORME_NOCHE_2.md`.
 
-**Prueba real de P03 (1 dic, gpt-oss-120b): 3 rutas, pero NO pasa calidad** (el texto de la IA inventó becas, modalidades, comparaciones, "freelance",
-una salida laboral y calificativos de notas). Ver `eval/RESULTADOS.md`. Se corrigió en código (el "Ojo" lo arma el código; los textos de la IA pasan
-una validación de lista cerrada o se cambian por plantilla) **y está probado solo con un modelo falso: falta repetir P03 con IA real.**
+**Pruebas reales de P03 (1 dic, gpt-oss-120b):** la primera **no pasó calidad** (el texto de la IA inventó datos); en la segunda, tras los primeros cambios, no se vieron datos
+inventados pero el porqué salió repetido y rotulado como IA (era la frase modelo del prompt copiada). Se corrigió en código (el modelo solo escribe el porqué; lo demás lo arma el código;
+saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y está probado solo con modelos falsos: falta repetir P03 con IA real.** Ver `eval/RESULTADOS.md`.
 
 ## Hecho
 - Kit de planificación e identidad Horizonte.
@@ -24,14 +24,15 @@ una validación de lista cerrada o se cambian por plantilla) **y está probado s
 ## Funciona y está comprobado
 - Textos de las rutas con un modelo falso que devuelve lo que inventó la IA real: no llegan a la pantalla (`tests/explicaciones.test.js`, `tests/textos-ruta.test.jsx`).
 - Controlador: una petición a la vez y respuestas tardías descartadas (`tests/controlador.test.js`).
-- `npm ci`, `npm test` (22 archivos, 333 pruebas; **después del ajuste de P03: 26 archivos, 396 pruebas**) y `npm run build`: comprobados en la Mac con Node 22.22.2 en `noche/r3-r4`. Repetir en cada equipo.
+- `npm ci`, `npm test` (22 archivos, 333 pruebas; **tras los ajustes de P03: 26 archivos, 425 pruebas**) y `npm run build`: comprobados en la Mac con Node 22.22.2 en `noche/r3-r4`. Repetir en cada equipo.
 - `npm run dev` abre API (127.0.0.1:8787) y web (127.0.0.1:5173) en modo simulado; el flujo completo se probó contra la API y el servidor HTTP.
 - El agente (bucle, herramientas, límites, errores, salidas inválidas) se probó **solo con un cliente Converse falso**.
 - **No comprobado:** que los cambios de P03 funcionen con la IA real (cuánto cae a plantilla, si el texto sigue siendo útil); Bedrock real con una conversación nueva (R3); la pantalla en un navegador (360 px, teclado, foco, contraste, impresión); revisión humana de textos.
 
 ## Pendiente o bloqueado
-- **Repetir P03 con IA real** tras el ajuste y medir qué % de textos cae a plantilla (`texto_reemplazado` en el registro). Decidir: ¿el "porqué" siempre plantilla? ¿el saludo inicial como texto fijo (ahorra 1 llamada por conversación)?
-- **Actualizar `docs/ESPEC.md`** (no lo toqué): hoy dice que el "Ojo" es "IA y reglas" y que el siguiente paso va "etiquetado Sugerencia de la IA"; ahora el Ojo es del código y los textos de la IA pueden ser plantilla.
+- **Repetir P03 con IA real** tras el segundo ajuste y medir, en el registro, `porque_origen` (cuántos `ia` y cuántos `plantilla`, con qué código). Decidir: ¿el "porqué" siempre plantilla?
+- **Actualizar `docs/ESPEC.md`** (no lo toqué): hoy dice que el "Ojo" es "IA y reglas" y que el siguiente paso va "etiquetado Sugerencia de la IA"; ahora el "Ojo", "Antes de elegir, averigua", el siguiente paso y las preguntas de casa son del código, y el porqué puede ser plantilla.
+- **Glosario: revisar las 7 definiciones** (`backend/dominio/glosario.js`). Mientras ninguna esté revisada, la sección "Palabras que quizá nadie te explicó" **no se muestra**.
 - Confirmar la tarifa de gpt-oss-120b en us-east-1 (el costo US$ 0,0038 de P03 es estimado con una tarifa no confirmada).
 - **Ejecutar la prueba de Bedrock** (`docs/PRUEBA_BEDROCK.md`) y cerrar R3 con P03 y una conversación nueva con IA real. Confirmar el tipo de crédito de AWS.
 - Revisar `noche/r3-r4`, abrirla en el navegador (celular 360 px, teclado, imprimir la hoja) y recién entonces unir a `main`.
@@ -51,7 +52,7 @@ una validación de lista cerrada o se cambian por plantilla) **y está probado s
 | Mié 2 dic (madrugada) | Rutas sin interés exacto no se proponen; se pregunta más | Es el caso P10; evita rutas sin evidencia |
 | Mié 2 dic (madrugada) | Interfaz del modelo por tareas (`conversar`, `presentarRutas`); el bucle del agente va en `backend/agente/` y `bedrock.js` solo llama al modelo | Aprobado por el equipo |
 | Mié 2 dic | Se mantienen 3 rutas; `cumplePreferencia` entra al contrato; "corta" sola no significa programa técnico | Aprobado por el equipo |
-| Mar 1 dic (tras P03 real) | El "Ojo" lo arma el código; "porqué", siguiente paso y preguntas de casa pasan por lista cerrada o se cambian por plantilla sin otra llamada | La IA inventó datos en P03; el prompt solo no basta (regla 1) |
+| Mar 1 dic (tras P03 real) | El código arma "Ojo", "Antes de elegir, averigua", siguiente paso y preguntas de casa; el modelo solo escribe el "porqué" (validado, o plantilla sin otra llamada); "Interpretación de la IA" solo si lo escribió el modelo; saludo inicial fijo; glosario oculto mientras no se revise | La IA inventó datos en el primer P03 y repitió la frase modelo del prompt en el segundo; el prompt solo no basta (regla 1) |
 | Mié 2 dic | Glosario en borrador: la app no muestra términos sin revisión humana | Regla de ESPEC; el equipo debe revisarlo |
 
 ## Uso de agentes (para la rúbrica y el README)

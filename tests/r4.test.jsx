@@ -41,12 +41,12 @@ describe('recibo de evidencia en la lista de rutas', () => {
 });
 
 describe('"Cómo llego"', () => {
-  const ver = (ruta, extra = {}) => renderToStaticMarkup(<ComoLlego ruta={ruta} modo="simulado" glosario={[]} glosarioPendiente={7} onVolver={nada} onHoja={nada} {...extra} />);
+  const ver = (ruta, extra = {}) => renderToStaticMarkup(<ComoLlego ruta={ruta} modo="simulado" glosario={[]} onVolver={nada} onHoja={nada} {...extra} />);
 
   it('para las 40 carreras muestra los requisitos tal cual el CSV', () => {
     const perfil = ejemplo('P01');
     const todas = catalogo.carreras.map((c) => evaluarCarrera(catalogo, perfil, c));
-    const rutas = armarRutas(catalogo, todas, todas.map((c) => ({ id: c.carrera.id, porque: 'p', siguientePaso: 's', preguntasParaCasa: ['q'] })), perfil);
+    const rutas = armarRutas(catalogo, todas, todas.map((c) => ({ id: c.carrera.id, porque: 'p' })), perfil);
     const crudo = readFileSync('data/carreras.csv', 'utf8');
     expect(crudo.length).toBeGreaterThan(1000);
     for (const ruta of rutas) {
@@ -63,19 +63,20 @@ describe('"Cómo llego"', () => {
     expect(h).toMatch(/fuentes oficiales/); // la pregunta de becas remite a fuentes oficiales
   });
 
-  it('el siguiente paso es una "Sugerencia de la IA" (o texto de prueba) y nunca manda a contactar desconocidos', () => {
-    const real = renderToStaticMarkup(<ComoLlego ruta={rutasP03[0]} modo="bedrock" glosario={[]} glosarioPendiente={0} onVolver={nada} onHoja={nada} />);
-    expect(real).toContain('Sugerencia de la IA');
-    expect(ver(rutasP03[0])).toContain('Texto de prueba (sin IA)');
+  it('el siguiente paso y las preguntas son reglas fijas de Horizonte (no de la IA) y nunca mandan a contactar desconocidos', () => {
+    const real = renderToStaticMarkup(<ComoLlego ruta={rutasP03[0]} modo="bedrock" glosario={[]} onVolver={nada} onHoja={nada} />);
+    expect(real).not.toContain('Sugerencia de la IA');
+    expect(real).toContain('Tu siguiente paso esta semana · Reglas de Horizonte (no es de la IA)');
+    expect(real).toContain('Para conversar en casa sobre esta ruta · Reglas de Horizonte (no es de la IA)');
     expect(ver(rutasP03[0])).toMatch(/docente o un familiar/);
     expect(ver(rutasP03[0])).toMatch(/No contactes a desconocidos/);
     expect(ver(rutasP03[0])).toContain(rutasP03[0].siguientePaso);
   });
 
-  it('sin términos revisados NO muestra definiciones y dice que se están revisando', () => {
+  it('sin términos revisados oculta TODA la sección del glosario', () => {
     const h = ver(rutasP03[0]);
-    expect(h).toContain('Palabras que quizá nadie te explicó');
-    expect(h).toMatch(/revisando/i);
+    expect(h).not.toContain('Palabras que quizá nadie te explicó');
+    expect(h).not.toMatch(/revisando|Mientras tanto/i);
     expect(h).not.toMatch(/Ayuda económica/);
   });
 

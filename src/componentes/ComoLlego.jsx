@@ -1,4 +1,4 @@
-import { PARA_AVERIGUAR, rotuloTexto } from '../textos.js';
+import { PARA_AVERIGUAR, ROTULO_REGLAS } from '../textos.js';
 
 const Lista = ({ items }) => (
   <ul className="lista">
@@ -9,7 +9,7 @@ const Lista = ({ items }) => (
 );
 
 /** "Cómo llego" a una ruta: requisitos (catálogo), lo que falta averiguar (lista fija), un paso pequeño y palabras clave. */
-export default function ComoLlego({ ruta, modo, glosario, glosarioPendiente, onVolver, onHoja }) {
+export default function ComoLlego({ ruta, glosario = [], onVolver, onHoja }) {
   const c = ruta.catalogo;
   // Doble seguro: el servidor ya entrega solo lo revisado, pero aquí tampoco se muestra nada marcado como sin revisar.
   const terminos = glosario.filter((g) => g.revisado !== false);
@@ -35,22 +35,23 @@ export default function ComoLlego({ ruta, modo, glosario, glosarioPendiente, onV
         <Lista items={PARA_AVERIGUAR} />
       </div>
 
-      <div className="bloque ia">
-        <span className="rotulo">Tu siguiente paso esta semana · {rotuloTexto(ruta.origen?.siguientePaso, modo, 'Sugerencia de la IA')}</span>
+      <div className="bloque">
+        <span className="rotulo">Tu siguiente paso esta semana · {ROTULO_REGLAS}</span>
         <p>{ruta.siguientePaso}</p>
         <p className="suave">Pide ayuda a un docente o un familiar. No contactes a desconocidos.</p>
       </div>
 
       {ruta.preguntasParaCasa.length > 0 && (
         <div className="bloque">
-          <span className="rotulo">Para conversar en casa sobre esta ruta · {rotuloTexto(ruta.origen?.preguntasParaCasa, modo, 'Sugerencia de la IA')}</span>
+          <span className="rotulo">Para conversar en casa sobre esta ruta · {ROTULO_REGLAS}</span>
           <Lista items={ruta.preguntasParaCasa} />
         </div>
       )}
 
-      <div className="bloque">
-        <span className="rotulo">Palabras que quizá nadie te explicó</span>
-        {terminos.length > 0 ? (
+      {/* Sin términos revisados por una persona, esta sección NO se muestra (ESPEC: la app no muestra definiciones sin revisión humana). */}
+      {terminos.length > 0 && (
+        <div className="bloque">
+          <span className="rotulo">Palabras que quizá nadie te explicó</span>
           <dl className="glosario">
             {terminos.map((g) => (
               <div key={g.termino}>
@@ -59,12 +60,8 @@ export default function ComoLlego({ ruta, modo, glosario, glosarioPendiente, onV
               </div>
             ))}
           </dl>
-        ) : (
-          <p className="suave">
-            Una persona del equipo está revisando las definiciones{glosarioPendiente > 0 ? ` (${glosarioPendiente} palabras)` : ''} y todavía no podemos mostrarlas. Mientras tanto, pregunta a un docente o a un familiar qué significan «pensión», «beca» y «examen de admisión».
-          </p>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="acciones">
         <button type="button" className="boton principal ancho" onClick={onHoja}>

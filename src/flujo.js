@@ -25,6 +25,7 @@ export const estadoInicial = {
   sugerencias: [],
   perfil: perfilVacio(),
   rutas: [],
+  antesDeElegir: [], // avisos que valen para todas las rutas (los arma el servidor)
   rutaId: null, // ruta abierta en "Cómo llego"
   ocupado: false,
   error: null, // { mensaje, reintento: 'inicio' | 'chat' | 'rutas' }
@@ -33,6 +34,8 @@ export const estadoInicial = {
 };
 
 const sinConfirmar = (perfil) => ({ ...perfil, confirmado: false });
+/** `origen: 'fijo'` marca un texto escrito por el código (el saludo inicial): la pantalla no lo presenta como de la IA. */
+const mensajeAsistente = (r) => (r.origen === 'fijo' ? { rol: 'asistente', texto: r.texto, origen: 'fijo' } : { rol: 'asistente', texto: r.texto });
 
 // Respuestas del servidor que pueden llegar tarde: si la persona ya empezó de nuevo, se ignoran.
 const RESPUESTAS_TARDIAS = ['chat_ok', 'rutas_ok', 'rutas_pregunta', 'falla', 'privacidad'];
@@ -61,7 +64,7 @@ export function reducir(estado, accion) {
       return {
         ...estado,
         paso: r.tipo === 'confirmar' ? 'confirmar' : 'chat',
-        mensajes: [...estado.mensajes, { rol: 'asistente', texto: r.texto }],
+        mensajes: [...estado.mensajes, mensajeAsistente(r)],
         sugerencias: r.sugerencias ?? [],
         perfil: sinConfirmar(r.perfil),
         ocupado: false,
@@ -88,13 +91,13 @@ export function reducir(estado, accion) {
     case 'rutas_ok':
       // La puerta de confirmación: sin perfil confirmado, la respuesta se ignora.
       if (!estado.perfil.confirmado) return estado;
-      return { ...estado, paso: 'rutas', rutas: accion.rutas, ocupado: false, error: null };
+      return { ...estado, paso: 'rutas', rutas: accion.rutas, antesDeElegir: accion.antesDeElegir ?? [], ocupado: false, error: null };
     case 'rutas_pregunta': {
       const r = accion.respuesta;
       return {
         ...estado,
         paso: 'chat',
-        mensajes: [...estado.mensajes, { rol: 'asistente', texto: r.texto }],
+        mensajes: [...estado.mensajes, mensajeAsistente(r)],
         sugerencias: r.sugerencias ?? [],
         perfil: sinConfirmar(r.perfil),
         ocupado: false,
@@ -117,7 +120,7 @@ export function reducir(estado, accion) {
       return { ...estado, paso: 'rutas', rutaId: null };
 
     case 'ninguna_convence':
-      return { ...estado, paso: 'chat', rutas: [], rutaId: null, perfil: sinConfirmar(estado.perfil), ocupado: false, error: null, desdeConfirmacion: true };
+      return { ...estado, paso: 'chat', rutas: [], antesDeElegir: [], rutaId: null, perfil: sinConfirmar(estado.perfil), ocupado: false, error: null, desdeConfirmacion: true };
     case 'reiniciar':
       return { ...estadoInicial, paso: 'portada', modo: estado.modo, etiquetas: estado.etiquetas, ejemplos: estado.ejemplos, glosario: estado.glosario, glosarioPendiente: estado.glosarioPendiente };
     default:
@@ -126,4 +129,4 @@ export function reducir(estado, accion) {
 }
 
 /** Lo que se manda al servidor: solo los últimos mensajes que él acepta. */
-export const mensajesParaEnviar = (estado) => estado.mensajes.slice(-LIMITE_MENSAJES);
+export const mensajesParaEnviar = (estado) => estado.mensajes.slice(-LIMITE_MENSAJES).map(({ rol, texto }) => ({ rol, texto }));

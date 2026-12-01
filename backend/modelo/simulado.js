@@ -5,15 +5,15 @@
 // Interfaz de un modelo (la misma que tendrá modelo/bedrock.js en R3):
 //   modelo.modo                                                   'simulado' | 'bedrock'
 //   await modelo.conversar({ mensajes, perfil, catalogo })        → { accion:'pregunta'|'confirmar', texto, sugerencias?, perfil }
-//   await modelo.presentarRutas({ perfil, candidatas, catalogo }) → { rutas:[{ id, porque, siguientePaso, preguntasParaCasa }] }  (el "ojo" lo arma el código)
+//   await modelo.presentarRutas({ perfil, candidatas, catalogo }) → { rutas:[{ id, porque }] }  (lo demás lo arma el código)
 // El modelo propone; el código valida todo lo que devuelve (backend/api/manejadores.js).
 import { CURSOS } from '../dominio/catalogo.js';
-import { plantillaPorque, plantillaPreguntasCasa, plantillaSiguientePaso } from '../dominio/explicaciones.js';
+import { SALUDO_INICIAL, plantillaPorque } from '../dominio/explicaciones.js';
 import { normalizarTexto } from '../dominio/texto.js';
 
 const PREGUNTAS = {
   intereses: {
-    texto: '¿Qué actividades disfrutas o harías aunque nadie te las pida?',
+    texto: SALUDO_INICIAL,
     sugerencias: ['tecnología', 'dibujar', 'ayudar a personas', 'negocios', 'medio ambiente', 'máquinas'],
   },
   concreto: {
@@ -178,9 +178,7 @@ export function crearModeloSimulado({ catalogo }) {
       // Texto de prueba: son las mismas plantillas fijas que usa el código cuando un texto de la IA no pasa la validación.
       const rutas = candidatas.slice(0, 3).map((c) => ({
         id: c.carrera.id,
-        porque: plantillaPorque({ candidata: c, perfil }),
-        siguientePaso: plantillaSiguientePaso(),
-        preguntasParaCasa: plantillaPreguntasCasa(),
+        porque: plantillaPorque({ candidata: c }),
       }));
       return { rutas };
     },

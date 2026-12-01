@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buscarCandidatas } from '../backend/dominio/coincidencias.js';
-import { elegirTextos } from '../backend/dominio/explicaciones.js';
+import { elegirPorque } from '../backend/dominio/explicaciones.js';
 import { perfilVacio, validarPresentarRutas } from '../backend/dominio/validacion.js';
 import { crearModeloSimulado } from '../backend/modelo/simulado.js';
 import { catalogo, ejemplo } from './ayudas.js';
@@ -62,13 +62,14 @@ describe('modelo simulado: presentarRutas', () => {
     for (const interes of dicho) expect(primera.porque).toContain(interes);
   });
 
-  it('sus textos pasan la misma validación que los de la IA (son las plantillas del código)', async () => {
+  it('su texto es la plantilla del código (la pantalla no lo presenta como IA)', async () => {
     const perfil = ejemplo('P03');
     const { candidatas } = buscarCandidatas(catalogo, perfil);
     const { rutas } = await modelo.presentarRutas({ perfil, candidatas });
     for (const r of rutas) {
-      const t = elegirTextos({ candidata: candidatas.find((c) => c.carrera.id === r.id), perfil, presentada: r });
-      expect(t.origen, r.id).toEqual({ porque: 'ia', siguientePaso: 'ia', preguntasParaCasa: 'ia' });
+      expect(Object.keys(r).sort(), r.id).toEqual(['id', 'porque']); // lo demás lo arma el código
+      const t = elegirPorque({ candidata: candidatas.find((c) => c.carrera.id === r.id), perfil, presentada: r });
+      expect(t.origen, r.id).toBe('plantilla'); // y por eso la pantalla nunca lo presenta como texto de la IA
     }
   });
 });

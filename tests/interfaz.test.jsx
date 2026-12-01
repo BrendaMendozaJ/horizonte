@@ -37,16 +37,27 @@ describe('tarjeta de ruta (recibo de evidencia)', () => {
     expect(html).toMatch(/no es tarifa oficial/i);
   });
 
-  it('en modo de prueba rotula el texto como "Texto de prueba (sin IA)" y no dice "Interpretación de la IA"', () => {
+  it('el texto del modo de prueba es una plantilla del código: dice "Reglas de Horizonte" y nunca "Interpretación de la IA"', () => {
+    expect(p03[0].origen.porque).toBe('plantilla');
     const html = renderToStaticMarkup(<TarjetaRuta ruta={p03[0]} modo="simulado" presupuesto={600} />);
-    expect(html).toContain('Texto de prueba (sin IA)');
+    expect(html).toContain('Reglas de Horizonte (no es de la IA)');
     expect(html).not.toContain('Interpretación de la IA');
   });
 
-  it('con IA real el rótulo es "Interpretación de la IA"', () => {
-    const html = renderToStaticMarkup(<TarjetaRuta ruta={p03[0]} modo="bedrock" presupuesto={600} />);
-    expect(html).toContain('Interpretación de la IA');
-    expect(html).not.toContain('Texto de prueba');
+  it('"Interpretación de la IA" solo sale si el texto lo escribió el modelo y pasó la validación (origen "ia")', () => {
+    const ia = { ...p03[0], origen: { porque: 'ia' } };
+    expect(renderToStaticMarkup(<TarjetaRuta ruta={ia} modo="bedrock" presupuesto={600} />)).toContain('Interpretación de la IA');
+    const plantilla = { ...p03[0], origen: { porque: 'plantilla' } };
+    const h = renderToStaticMarkup(<TarjetaRuta ruta={plantilla} modo="bedrock" presupuesto={600} />);
+    expect(h).not.toContain('Interpretación de la IA');
+    expect(h).toContain('Reglas de Horizonte (no es de la IA)');
+  });
+
+  it('en modo de prueba, un texto "ia" se rotula como texto de prueba, nunca como IA', () => {
+    const ia = { ...p03[0], origen: { porque: 'ia' } };
+    const h = renderToStaticMarkup(<TarjetaRuta ruta={ia} modo="simulado" presupuesto={600} />);
+    expect(h).toContain('Texto de prueba (sin IA)');
+    expect(h).not.toContain('Interpretación de la IA');
   });
 
   it('marca "Para explorar: todavía sabemos poco" solo en las rutas con evidencia débil', () => {

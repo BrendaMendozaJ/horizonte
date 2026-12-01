@@ -124,3 +124,31 @@ describe('tope de 7 preguntas en el código', () => {
     expect(r.accion).toBe('pregunta');
   });
 });
+
+describe('el razonamiento del modelo no se mezcla con lo que se muestra', () => {
+  it('solo se usa el bloque de texto: el bloque reasoningContent se ignora, aunque venga primero', async () => {
+    const respuesta = {
+      output: {
+        message: {
+          role: 'assistant',
+          content: [{ reasoningContent: { reasoningText: { text: 'RAZONAMIENTO-INTERNO: el estudiante parece indeciso', signature: 'x' } } }, { text: '¿En qué cursos te va mejor?' }],
+        },
+      },
+      stopReason: 'end_turn',
+      usage: { inputTokens: 10, outputTokens: 200 },
+    };
+    const cliente = clienteFalso([respuesta]);
+    const agente = crearAgente({ converse: cliente.converse, catalogo });
+    const r = await agente.conversar({ mensajes: [est('dibujar')], perfil: perfilVacio() });
+    expect(r.texto).toBe('¿En qué cursos te va mejor?');
+    expect(JSON.stringify(r)).not.toContain('RAZONAMIENTO');
+  });
+
+  it('si el modelo solo devolvió razonamiento (sin texto), no se muestra: se pide corregir una vez', async () => {
+    const soloRazona = { output: { message: { role: 'assistant', content: [{ reasoningContent: { reasoningText: { text: 'pienso…' } } }] } }, stopReason: 'end_turn', usage: { inputTokens: 1, outputTokens: 1 } };
+    const cliente = clienteFalso([soloRazona, decir('¿Qué te gusta hacer?')]);
+    const r = await crearAgente({ converse: cliente.converse, catalogo }).conversar({ mensajes: [est('hola')], perfil: perfilVacio() });
+    expect(r.texto).toBe('¿Qué te gusta hacer?');
+    expect(cliente.solicitudes).toHaveLength(2);
+  });
+});

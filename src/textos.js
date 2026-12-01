@@ -2,6 +2,7 @@
 export const ROTULO_PRUEBA = 'Texto de prueba (sin IA)';
 export const esSimulado = (modo) => modo === 'simulado';
 
+export const ROTULO_SALUDO = 'Saludo fijo de Horizonte (no es de la IA)';
 export const ROTULO_REGLAS = 'Reglas de Horizonte (no es de la IA)';
 /**
  * Rótulo de un texto de la ruta según quién lo escribió. `origen` lo pone el servidor: 'ia' si el texto del modelo pasó

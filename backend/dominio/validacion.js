@@ -147,9 +147,9 @@ export function validarPerfil(perfil, catalogo) {
 
 /**
  * Herramienta presentar_rutas: 3 o más IDs distintos, del catálogo y entre las candidatas.
- * Aquí solo se valida la ESTRUCTURA. Los textos del modelo (porque, siguientePaso, preguntasParaCasa) se dejan tal cual
- * y NO son de fiar: los revisa armarRutas con backend/dominio/explicaciones.js y, si no pasan, usa plantillas
- * (así un texto malo no obliga a otra llamada al modelo). El "ojo" y cualquier otro campo (costos, sueldos…) se descartan.
+ * Aquí solo se valida la ESTRUCTURA. El "porque" del modelo se deja tal cual y NO es de fiar: lo revisa armarRutas con
+ * backend/dominio/explicaciones.js y, si no pasa, usa la plantilla (así un texto malo no obliga a otra llamada al modelo).
+ * Cualquier otro campo (ojo, siguientePaso, preguntasParaCasa, costos, sueldos…) se descarta: los pone el código.
  */
 export function validarPresentarRutas(entrada, candidatas) {
   if (!esObjeto(entrada) || !Array.isArray(entrada.rutas)) {
@@ -168,7 +168,7 @@ export function validarPresentarRutas(entrada, candidatas) {
     if (vistos.has(id)) return errores.push(`La ruta ${id} está repetida.`);
     vistos.add(id);
     if (!permitidos.has(id)) return errores.push(`La ruta ${id.slice(0, 20)} no está entre las candidatas.`);
-    valor.push({ id, porque: r.porque, siguientePaso: r.siguientePaso, preguntasParaCasa: r.preguntasParaCasa });
+    valor.push({ id, porque: r.porque });
   });
   return resultado(errores, valor);
 }

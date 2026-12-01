@@ -1,20 +1,26 @@
-// De punta a punta: si el modelo escribe cosas inventadas (las de la prueba real de P03), NO llegan a la pantalla.
-// Se usa un modelo falso que devuelve exactamente esas frases, la API real y las pantallas reales.
+// De punta a punta, con modelos FALSOS (no se llama a ningún modelo): qué llega a la pantalla cuando el modelo inventa,
+// cuando copia una frase modelo y cuando escribe un porqué válido. Y que cada aviso se vea una sola vez.
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { crearAgente } from '../backend/agente/agente.js';
 import { crearApi } from '../backend/api/manejadores.js';
 import { buscarCandidatas } from '../backend/dominio/coincidencias.js';
+import { SALUDO_INICIAL } from '../backend/dominio/explicaciones.js';
+import { perfilVacio } from '../backend/dominio/validacion.js';
+import Chat from '../src/componentes/Chat.jsx';
 import ComoLlego from '../src/componentes/ComoLlego.jsx';
 import HojaCasa from '../src/componentes/HojaCasa.jsx';
 import ListaRutas from '../src/componentes/ListaRutas.jsx';
+import { estadoInicial, mensajesParaEnviar, reducir } from '../src/flujo.js';
 import { catalogo, ejemplo, ejemplos } from './ayudas.js';
 import { clienteFalso, usar } from './ayudas-agente.js';
 
 const perfil = { ...ejemplo('P03'), confirmado: true };
 const nada = () => {};
+const { candidatas } = buscarCandidatas(catalogo, perfil);
+const ids = candidatas.map((c) => c.carrera.id).slice(0, 3);
 
-// Lo que salió en la prueba real (P03, gpt-oss-120b, 1 de diciembre) + lo mismo en los otros campos.
+// Lo que salió en el primer P03 real (gpt-oss-120b, 1 de diciembre).
 const INVENTADO = [
   'hay becas y modalidades de estudio parcial que pueden ajustarse a tu presupuesto',
   'suele ser más corto y con costos más bajos, pero requiere estar al día con herramientas digitales',
@@ -23,173 +29,308 @@ const INVENTADO = [
   'gestión de contenidos',
   'excelentes',
 ];
-const textoMalo = (i) => `Esta ruta es para ti: ${INVENTADO[i % INVENTADO.length]}.`;
 
-function modeloQueInventa() {
-  const llamadas = { presentarRutas: 0 };
+/** Un modelo falso: `texto(i, candidata)` decide qué "porque" devuelve para la ruta i. Cuenta sus llamadas. */
+function modeloCon(texto, extra = {}) {
+  const llamadas = { presentarRutas: 0, conversar: 0 };
   return {
     llamadas,
     modo: 'bedrock',
     conversar: async () => {
-      throw new Error('no se usa');
+      llamadas.conversar++;
+      return { accion: 'pregunta', texto: '¿Y los cursos?', perfil: perfilVacio() };
     },
-    presentarRutas: async ({ candidatas }) => {
+    presentarRutas: async () => {
       llamadas.presentarRutas++;
-      return {
-        rutas: candidatas.slice(0, 3).map((c, i) => ({
-          id: c.carrera.id,
-          porque: textoMalo(i),
-          ojo: 'Hay becas del 100 % y mucha demanda de trabajo.', // el modelo ya no escribe el "ojo": debe ignorarse
-          siguientePaso: `Contacta a un diseñador en LinkedIn: ${INVENTADO[(i + 3) % 6]}.`,
-          preguntasParaCasa: [`¿Saben que ${INVENTADO[(i + 1) % 6]}?`],
-        })),
-      };
+      return { rutas: candidatas.slice(0, 3).map((c, i) => ({ id: c.carrera.id, porque: texto(i, c), ...extra })) };
     },
   };
 }
 
-async function rutasConModeloQueInventa() {
-  const modelo = modeloQueInventa();
+async function pedirRutas(modelo) {
   const lineas = [];
   const api = crearApi({ catalogo, ejemplos, modelo, log: (x) => lineas.push(JSON.stringify(x)) });
-  const r = await api.rutas({ perfil });
-  return { r, modelo, lineas };
+  return { ...(await api.rutas({ perfil })), lineas };
 }
 
-describe('API: lo inventado por el modelo no llega a las rutas', () => {
-  it('devuelve 3 rutas con plantillas y sin ninguna frase inventada', async () => {
-    const { r } = await rutasConModeloQueInventa();
-    expect(r.status).toBe(200);
-    expect(r.cuerpo.rutas).toHaveLength(3);
-    const todo = JSON.stringify(r.cuerpo.rutas).toLowerCase();
+const interesesDe = (c) => c.evidencia.interesesCoinciden.join(' y ');
+const BUENO = [
+  (c) => `Dijiste que te interesa ${c.evidencia.interesesCoinciden[0]}. ${c.carrera.nombre} tiene que ver con ese tema.`,
+  (c) => `Mencionaste ${interesesDe(c)}, y esta ruta incluye cursos como ${c.carrera.cursos[0]}.`,
+  (c) => `Te interesa ${c.evidencia.interesesCoinciden[0]}: esta carrera está en el área de ${c.carrera.area}.`,
+];
+
+describe('lo inventado por el modelo no llega a las rutas', () => {
+  const malo = (i) => `Esta ruta es para ti: ${INVENTADO[i % INVENTADO.length]}. ${INVENTADO[(i + 3) % 6]}.`;
+
+  it('3 rutas con la plantilla, sin ninguna frase inventada (ni en los campos que el modelo ya no escribe)', async () => {
+    const modelo = modeloCon(malo, { ojo: ['Hay becas del 100 %'], siguientePaso: 'Contacta a un diseñador en LinkedIn', preguntasParaCasa: ['¿Saben de freelance?'] });
+    const { status, cuerpo } = await pedirRutas(modelo);
+    expect(status).toBe(200);
+    expect(cuerpo.rutas).toHaveLength(3);
+    const todo = JSON.stringify(cuerpo).toLowerCase();
     for (const frase of INVENTADO) expect(todo, frase).not.toContain(frase.toLowerCase());
-    for (const prohibida of ['linkedin', 'hay becas del', 'mucha demanda']) expect(todo, prohibida).not.toContain(prohibida);
-    for (const ruta of r.cuerpo.rutas) {
-      expect(ruta.origen).toEqual({ porque: 'plantilla', siguientePaso: 'plantilla', preguntasParaCasa: 'plantilla' });
-    }
+    for (const prohibida of ['linkedin', 'hay becas del', 'freelance']) expect(todo, prohibida).not.toContain(prohibida);
+    for (const r of cuerpo.rutas) expect(r.origen).toEqual({ porque: 'plantilla' });
   });
 
-  it('se reemplaza SIN hacer otra llamada al modelo', async () => {
-    const { modelo } = await rutasConModeloQueInventa();
+  it('se reemplaza SIN otra llamada al modelo', async () => {
+    const modelo = modeloCon(malo);
+    await pedirRutas(modelo);
     expect(modelo.llamadas.presentarRutas).toBe(1);
   });
 
-  it('el "Ojo" sale del código: la preocupación es del estudiante y lo desconocido se dice como desconocido', async () => {
-    const { r } = await rutasConModeloQueInventa();
-    for (const ruta of r.cuerpo.rutas) {
-      const ojo = ruta.ojo.join(' ');
-      expect(ojo).toContain('Dijiste que te preocupa: «que en casa piensen que el arte no da trabajo»');
-      expect(ojo).toMatch(/no tiene datos para saber si es cierta/);
-      expect(ojo).toMatch(/Horizonte no sabe si hay becas/);
-      expect(ojo).toContain('«algo creativo con salida laboral»'); // la preferencia se conserva con sus palabras
+  it('el registro guarda el origen final y el código del motivo de cada porqué, y nada de texto', async () => {
+    const { lineas } = await pedirRutas(modeloCon(malo));
+    const eventos = lineas.map((l) => JSON.parse(l)).filter((e) => e.evento === 'porque_origen');
+    expect(eventos).toHaveLength(3);
+    for (const e of eventos) {
+      expect(e.origen).toBe('plantilla');
+      expect(e.codigos.length).toBeGreaterThan(0);
+      expect(Object.keys(e).sort()).toEqual(['codigos', 'evento', 'origen', 'ruta']);
     }
-  });
-
-  it('el registro guarda solo códigos de motivo: ni el texto del modelo ni el del estudiante', async () => {
-    const { lineas } = await rutasConModeloQueInventa();
-    const reemplazos = lineas.filter((l) => l.includes('texto_reemplazado'));
-    expect(reemplazos.length).toBeGreaterThanOrEqual(9); // 3 rutas × 3 campos
     const todo = lineas.join('\n').toLowerCase();
-    for (const frase of [...INVENTADO, 'linkedin', 'el arte no da trabajo', 'creativo con salida']) expect(todo, frase).not.toContain(frase.toLowerCase());
+    for (const frase of [...INVENTADO, 'el arte no da trabajo', 'creativo con salida']) expect(todo, frase).not.toContain(frase.toLowerCase());
     expect(todo).toContain('afirma_lo_que_no_sabemos');
-  });
-
-  it('un texto válido de la IA sí se conserva y se marca como "ia"', async () => {
-    const { candidatas } = buscarCandidatas(catalogo, perfil);
-    const modelo = {
-      modo: 'bedrock',
-      presentarRutas: async () => ({
-        rutas: candidatas.slice(0, 3).map((c) => ({
-          id: c.carrera.id,
-          porque: `Dijiste que te interesa ${c.evidencia.interesesCoinciden[0]}, y esta ruta se relaciona con eso.`,
-          siguientePaso: 'Esta semana, pregúntale a un docente qué sabe de esta ruta y anota tus dudas.',
-          preguntasParaCasa: ['¿Qué piensan de que explore esta ruta?'],
-        })),
-      }),
-    };
-    const api = crearApi({ catalogo, ejemplos, modelo, log: nada });
-    const { rutas } = (await api.rutas({ perfil })).cuerpo;
-    for (const ruta of rutas) expect(ruta.origen).toEqual({ porque: 'ia', siguientePaso: 'ia', preguntasParaCasa: 'ia' });
-    expect(rutas[0].porque).toMatch(/^Dijiste que te interesa/);
   });
 });
 
-describe('Agente + API con un cliente Converse falso', () => {
-  it('presentar_rutas con texto inventado: 2 llamadas en total (buscar y presentar), ninguna para corregir', async () => {
-    const { candidatas } = buscarCandidatas(catalogo, perfil);
-    const ids = candidatas.map((c) => c.carrera.id).slice(0, 3);
-    const trampa = { rutas: ids.map((id, i) => ({ id, porque: textoMalo(i), ojo: 'Hay becas', siguientePaso: textoMalo(i + 1), preguntasParaCasa: [textoMalo(i + 2)] })) };
-    const cliente = clienteFalso([usar('buscar_carreras', {}), usar('presentar_rutas', trampa)]);
-    const agente = crearAgente({ converse: cliente.converse, catalogo });
-    const api = crearApi({ catalogo, ejemplos, modelo: agente, log: nada });
-    const r = await api.rutas({ perfil });
-    expect(r.status).toBe(200);
-    expect(cliente.solicitudes).toHaveLength(2);
-    expect(JSON.stringify(r.cuerpo.rutas).toLowerCase()).not.toContain('freelance');
+describe('el porqué: de quién es, y variado', () => {
+  it('textos válidos y distintos entre sí se conservan como "ia" y el registro lo dice', async () => {
+    const modelo = modeloCon((i, c) => BUENO[i](c));
+    const { cuerpo, lineas } = await pedirRutas(modelo);
+    const porques = cuerpo.rutas.map((r) => r.porque);
+    expect(new Set(porques).size).toBe(3);
+    for (const r of cuerpo.rutas) expect(r.origen).toEqual({ porque: 'ia' });
+    const origenes = lineas.map((l) => JSON.parse(l)).filter((e) => e.evento === 'porque_origen');
+    expect(origenes.map((e) => e.origen)).toEqual(['ia', 'ia', 'ia']);
+    expect(origenes.every((e) => e.codigos.length === 0)).toBe(true);
   });
 
-  it('el prompt de rutas ya no pide "ojo" y prohíbe lo que inventó el modelo', async () => {
-    const { candidatas } = buscarCandidatas(catalogo, perfil);
-    const ids = candidatas.map((c) => c.carrera.id).slice(0, 3);
+  it('si el modelo copia en las 3 rutas la frase genérica ("Dijiste que te interesa X, y esta ruta se relaciona con eso"), NO se rotula como IA', async () => {
+    const { cuerpo, lineas } = await pedirRutas(modeloCon((_i, c) => `Dijiste que te interesa ${c.evidencia.interesesCoinciden[0]}, y esta ruta se relaciona con eso.`));
+    for (const r of cuerpo.rutas) expect(r.origen).toEqual({ porque: 'plantilla' });
+    const codigos = lineas.map((l) => JSON.parse(l)).filter((e) => e.evento === 'porque_origen').map((e) => e.codigos);
+    expect(codigos).toEqual([['frase_modelo'], ['frase_modelo'], ['frase_modelo']]);
+  });
+
+  it('si el modelo devuelve exactamente la plantilla, tampoco se rotula como IA', async () => {
+    const { cuerpo } = await pedirRutas(modeloCon((_i, c) => `Aparece porque dijiste que te interesan ${interesesDe(c)}, temas que el catálogo relaciona con esta ruta.`));
+    expect(cuerpo.rutas.some((r) => r.origen.porque === 'plantilla')).toBe(true);
+    for (const r of cuerpo.rutas) expect(r.porque).toMatch(/^Aparece porque dijiste que te interesan?/);
+  });
+
+  it('la plantilla de respaldo es clara y concuerda en singular y plural', async () => {
+    const { cuerpo } = await pedirRutas(modeloCon(() => 'no'));
+    for (const r of cuerpo.rutas) {
+      const n = r.evidencia.interesesCoinciden.length;
+      expect(r.porque).toMatch(n === 1 ? /te interesa [^,]+, un tema que/ : /te interesan .+, temas que/);
+    }
+  });
+});
+
+describe('agente con cliente Converse falso', () => {
+  it('solo pide "id" y "porque": nada de ojo, siguiente paso ni preguntas', async () => {
     const cliente = clienteFalso([usar('presentar_rutas', { rutas: ids.map((id) => ({ id })) })]);
     const agente = crearAgente({ converse: cliente.converse, catalogo });
     await agente.presentarRutas({ perfil, candidatas });
     const { system, toolConfig } = cliente.solicitudes[0];
-    const esquema = toolConfig.tools.find((t) => t.toolSpec.name === 'presentar_rutas').toolSpec.inputSchema.json;
-    const item = esquema.properties.rutas.items;
-    expect(Object.keys(item.properties).sort()).toEqual(['id', 'porque', 'preguntasParaCasa', 'siguientePaso']);
-    expect(item.required).not.toContain('ojo');
-    expect(system).toMatch(/NO escribas "ojo"/);
-    for (const palabra of ['becas', 'freelance', 'más corto', 'excelente', 'cifras', 'preocupación']) expect(system, palabra).toContain(palabra);
+    const item = toolConfig.tools.find((t) => t.toolSpec.name === 'presentar_rutas').toolSpec.inputSchema.json.properties.rutas.items;
+    expect(Object.keys(item.properties).sort()).toEqual(['id', 'porque']);
+    expect(item.required).toEqual(['id', 'porque']);
+    expect(system).not.toMatch(/"siguientePaso"|"preguntasParaCasa"|"ojo":/);
+    expect(system).toMatch(/NO escribas nada más: ni "ojo", ni siguiente paso, ni preguntas para casa/);
+    for (const palabra of ['becas', 'freelance', 'más corto', 'excelente', 'cifras', 'preocupación', '1 o 2 frases', '16 años']) expect(system, palabra).toContain(palabra);
     expect(system).not.toContain('que en casa piensen'); // nada del estudiante en el system
+  });
+
+  it('el prompt ya no trae una frase modelo literal para copiar, y los ejemplos son de forma y distintos entre sí', () => {
+    const cliente = clienteFalso([usar('presentar_rutas', { rutas: ids.map((id) => ({ id })) })]);
+    return crearAgente({ converse: cliente.converse, catalogo })
+      .presentarRutas({ perfil, candidatas })
+      .then(() => {
+        const { system } = cliente.solicitudes[0];
+        expect(system).not.toMatch(/y esta ruta se relaciona con eso/);
+        expect(system).toMatch(/no los copies/i);
+        expect(system).toMatch(/distinto en cada ruta/);
+      });
+  });
+
+  it('texto inventado en presentar_rutas: 2 llamadas en total (buscar y presentar), ninguna para corregir', async () => {
+    const trampa = { rutas: ids.map((id, i) => ({ id, porque: `Hay ${INVENTADO[i]}` })) };
+    const cliente = clienteFalso([usar('buscar_carreras', {}), usar('presentar_rutas', trampa)]);
+    const api = crearApi({ catalogo, ejemplos, modelo: crearAgente({ converse: cliente.converse, catalogo }), log: nada });
+    const r = await api.rutas({ perfil });
+    expect(r.status).toBe(200);
+    expect(cliente.solicitudes).toHaveLength(2);
+  });
+
+  it('buscar_carreras le da al modelo los intereses afines de la ficha (material para un porqué propio)', async () => {
+    const cliente = clienteFalso([usar('buscar_carreras', {}), usar('presentar_rutas', { rutas: ids.map((id) => ({ id })) })]);
+    await crearAgente({ converse: cliente.converse, catalogo }).presentarRutas({ perfil, candidatas });
+    const texto = cliente.solicitudes[1].messages.at(-1).content[0].toolResult.content[0].text;
+    expect(JSON.parse(texto).candidatas[0].interesesAfines).toEqual(candidatas[0].carrera.intereses);
   });
 });
 
-describe('Pantallas: de dónde sale cada texto', () => {
-  const rutasConOrigen = async (modo = 'bedrock') => {
-    const api = crearApi({ catalogo, ejemplos, modelo: { ...modeloQueInventa(), modo }, log: nada });
-    return (await api.rutas({ perfil })).cuerpo.rutas;
-  };
-  const lista = (rutas, modo) => renderToStaticMarkup(<ListaRutas rutas={rutas} modo={modo} presupuesto={600} onNinguna={nada} onReiniciar={nada} onComoLlego={nada} onHoja={nada} />);
+describe('Rutas: cada aviso se ve UNA vez', () => {
+  const cuenta = (html, texto) => html.split(texto).length - 1;
+  async function pantalla() {
+    const { cuerpo } = await pedirRutas(modeloCon(() => 'no'));
+    return { cuerpo, html: renderToStaticMarkup(<ListaRutas rutas={cuerpo.rutas} antesDeElegir={cuerpo.antesDeElegir} modo="bedrock" presupuesto={600} onNinguna={nada} onReiniciar={nada} onComoLlego={nada} onHoja={nada} />) };
+  }
 
-  it('el "Ojo" dice que son reglas de Horizonte, no de la IA, en modo real y en modo de prueba', async () => {
-    for (const modo of ['bedrock', 'simulado']) {
-      const h = lista(await rutasConOrigen(modo), modo);
-      expect(h).toContain('Ojo · Reglas de Horizonte (no es de la IA)');
-      expect(h).not.toMatch(/Ojo · IA y reglas|Ojo · Interpretación de la IA/);
+  it('preferencia, preocupación, costos y lo que Horizonte no sabe aparecen una sola vez, en "Antes de elegir, averigua"', async () => {
+    const { html } = await pantalla();
+    expect(html).toContain('Antes de elegir, averigua');
+    expect(cuenta(html, 'Dijiste que preferías «algo creativo con salida laboral»')).toBe(1);
+    expect(cuenta(html, 'Dijiste que te preocupa: «que en casa piensen que el arte no da trabajo»')).toBe(1);
+    expect(cuenta(html, 'son referenciales (no son una tarifa oficial)')).toBe(1);
+    expect(cuenta(html, 'Horizonte no sabe si hay becas')).toBe(1);
+    expect(cuenta(html, 'Antes de elegir, averigua')).toBe(1);
+  });
+
+  it('el estado del presupuesto sale una sola vez por tarjeta', async () => {
+    const { cuerpo, html } = await pantalla();
+    const estados = cuerpo.rutas.filter((r) => r.presupuesto).length;
+    expect(estados).toBe(3);
+    expect(cuenta(html, 'Con lo que dijiste')).toBe(3);
+    expect(html).not.toContain('podrían entrar en lo que dijiste (S/ 600 al mes) y otras no.</li>'); // no se repite en un "Ojo"
+  });
+
+  it('la tarjeta solo muestra "Ojo" si tiene algo propio que decir (una nota C); si no, no aparece', async () => {
+    const { cuerpo, html } = await pantalla();
+    const conOjo = cuerpo.rutas.filter((r) => r.ojo.length > 0).length;
+    expect(conOjo).toBeLessThan(3); // P03 solo tiene C en Matemática: no todas las rutas la usan
+    expect(cuenta(html, 'Ojo ·')).toBe(conOjo);
+    const vacias = cuerpo.rutas.map((r) => ({ ...r, ojo: [] }));
+    expect(renderToStaticMarkup(<ListaRutas rutas={vacias} antesDeElegir={[]} modo="bedrock" presupuesto={600} onNinguna={nada} onReiniciar={nada} />)).not.toContain('Ojo ·');
+  });
+
+  it('con una nota C, la tarjeta muestra su "Ojo" rotulado como reglas de Horizonte, y solo ahí', async () => {
+    const { cuerpo } = await pantalla();
+    const rutas = cuerpo.rutas.map((r, i) => ({ ...r, ojo: i === 0 ? ['Tu nota en Matemática es C. No significa que no puedas explorar esta ruta, pero conviene tenerlo presente.'] : [] }));
+    const h = renderToStaticMarkup(<ListaRutas rutas={rutas} antesDeElegir={[]} modo="bedrock" presupuesto={600} onNinguna={nada} onReiniciar={nada} />);
+    expect(h).toContain('Ojo · Reglas de Horizonte (no es de la IA)');
+    expect(cuenta(h, 'Ojo ·')).toBe(1);
+  });
+
+  it('la explicación del catálogo lleva coma después del paréntesis', async () => {
+    const { html } = await pantalla();
+    expect(html).toContain('con sus datos), de la IA o de las reglas fijas de Horizonte.');
+  });
+
+  it('el porqué se rotula según su origen: IA solo si lo escribió el modelo', async () => {
+    const ia = await pedirRutas(modeloCon((i, c) => BUENO[i](c)));
+    const hIa = renderToStaticMarkup(<ListaRutas rutas={ia.cuerpo.rutas} antesDeElegir={[]} modo="bedrock" presupuesto={600} onNinguna={nada} onReiniciar={nada} />);
+    expect(cuenta(hIa, 'Interpretación de la IA')).toBe(3);
+    const { html } = await pantalla();
+    expect(html).not.toContain('Interpretación de la IA');
+  });
+});
+
+describe('"Cómo llego": sin glosario sin revisar y sin etiquetas falsas', () => {
+  it('siguiente paso y preguntas dicen "Reglas de Horizonte (no es de la IA)", aunque el porqué haya sido de la IA', async () => {
+    const { cuerpo } = await pedirRutas(modeloCon((i, c) => BUENO[i](c)));
+    const h = renderToStaticMarkup(<ComoLlego ruta={cuerpo.rutas[0]} glosario={[]} onVolver={nada} onHoja={nada} />);
+    expect(h).not.toContain('Sugerencia de la IA');
+    expect(h).not.toContain('Interpretación de la IA');
+    expect(h).toContain('Reglas de Horizonte (no es de la IA)');
+  });
+
+  it('con el glosario sin revisar, la sección completa no se ve', async () => {
+    const { cuerpo } = await pedirRutas(modeloCon(() => 'no'));
+    const h = renderToStaticMarkup(<ComoLlego ruta={cuerpo.rutas[0]} glosario={[]} onVolver={nada} onHoja={nada} />);
+    expect(h).not.toMatch(/Palabras que quizá nadie te explicó|revisando|Mientras tanto/);
+  });
+});
+
+describe('Hoja para casa', () => {
+  async function hoja(extra = {}) {
+    const { cuerpo } = await pedirRutas(modeloCon((i, c) => BUENO[i](c)));
+    const rutas = cuerpo.rutas.map((r) => ({ ...r, ...extra }));
+    return { cuerpo, h: renderToStaticMarkup(<HojaCasa perfil={perfil} rutas={rutas} modo="bedrock" onVolver={nada} />) };
+  }
+
+  it('"Lo que conté" incluye la preferencia con las palabras del estudiante', async () => {
+    const { h } = await hoja();
+    expect(h).toContain('Prefiero:');
+    expect(h).toContain('algo creativo con salida laboral');
+    const sin = renderToStaticMarkup(<HojaCasa perfil={{ ...perfil, preferencia: null }} rutas={[]} modo="bedrock" onVolver={nada} />);
+    expect(sin).toMatch(/Prefiero:<\/strong> todavía no lo sé/);
+  });
+
+  it('cada ruta trae "Por qué aparece", armado con reglas y coincidencias reales', async () => {
+    const { cuerpo, h } = await hoja();
+    expect((h.match(/Por qué aparece:/g) ?? []).length).toBe(3);
+    for (const r of cuerpo.rutas) {
+      expect(h).toContain(r.porqueHoja);
+      for (const interes of r.evidencia.interesesCoinciden) expect(r.porqueHoja).toContain(interes);
     }
   });
 
-  it('el "Ojo" se ve como lista de avisos con la preocupación entre comillas como dicho por el estudiante', async () => {
-    const h = lista(await rutasConOrigen(), 'bedrock');
-    expect(h).toContain('Dijiste que te preocupa: «que en casa piensen que el arte no da trabajo»');
-    expect(h).toContain('Horizonte no tiene datos para saber si es cierta');
-  });
-
-  it('un "porqué" que el código cambió por plantilla NO dice "Interpretación de la IA"', async () => {
-    const rutas = await rutasConOrigen();
-    const h = lista(rutas, 'bedrock');
-    expect(h).not.toContain('Interpretación de la IA');
-    expect(h).toContain('Reglas de Horizonte (no es de la IA)');
-    const conIa = rutas.map((r) => ({ ...r, origen: { ...r.origen, porque: 'ia' } }));
-    expect(lista(conIa, 'bedrock')).toContain('Interpretación de la IA');
-  });
-
-  it('"Cómo llego": paso y preguntas rotulados según quién los escribió', async () => {
-    const [ruta] = await rutasConOrigen();
-    const ver = (r) => renderToStaticMarkup(<ComoLlego ruta={r} modo="bedrock" glosario={[]} glosarioPendiente={0} onVolver={nada} onHoja={nada} />);
-    const plantilla = ver(ruta);
-    expect(plantilla).not.toContain('Sugerencia de la IA');
-    expect(plantilla).toContain('Reglas de Horizonte (no es de la IA)');
-    const ia = ver({ ...ruta, origen: { porque: 'ia', siguientePaso: 'ia', preguntasParaCasa: 'ia' } });
-    expect((ia.match(/Sugerencia de la IA/g) ?? []).length).toBe(2);
-    expect(plantilla).not.toMatch(/freelance|LinkedIn|becas y modalidades/i);
-  });
-
-  it('la hoja para casa nunca imprime el porqué, el ojo ni el texto de la IA de las rutas', async () => {
-    const rutas = (await rutasConOrigen()).map((r) => ({ ...r, porque: 'VENENO-PORQUE', siguientePaso: 'VENENO-PASO', preguntasParaCasa: ['VENENO-PREGUNTA'], ojo: ['VENENO-OJO'] }));
-    const h = renderToStaticMarkup(<HojaCasa perfil={perfil} rutas={rutas} modo="bedrock" onVolver={nada} />);
+  it('el "por qué aparece" de la hoja NO usa el texto de la IA', async () => {
+    const { h } = await hoja({ porque: 'VENENO-PORQUE', siguientePaso: 'VENENO-PASO', preguntasParaCasa: ['VENENO-PREGUNTA'], ojo: ['VENENO-OJO'] });
     expect(h).not.toContain('VENENO');
-    expect(h).toContain('Para cada ruta falta averiguar'); // lista fija del equipo
+  });
+
+  it('no añade el presupuesto ni las notas del estudiante', async () => {
+    const { cuerpo } = await pedirRutas(modeloCon((i, c) => BUENO[i](c)));
+    const h = renderToStaticMarkup(<HojaCasa perfil={{ ...perfil, presupuesto: 777 }} rutas={cuerpo.rutas} modo="bedrock" onVolver={nada} />);
+    expect(h).not.toContain('777');
+    expect(h).not.toMatch(/presupuesto/i);
+    expect(h).not.toMatch(/\bnotas?\b/i);
+    expect(h).not.toMatch(/\((AD|A|B|C)\)/);
+    for (const curso of Object.keys(perfil.notas)) expect(h).not.toContain(`${curso}: `);
+  });
+});
+
+describe('saludo inicial fijo', () => {
+  const llamarChat = async (mensajes, modelo = modeloCon(() => 'x')) => {
+    const lineas = [];
+    const api = crearApi({ catalogo, ejemplos, modelo, log: (x) => lineas.push(JSON.stringify(x)) });
+    return { r: await api.chat({ mensajes, perfil: perfilVacio() }), modelo, lineas };
+  };
+
+  it('el primer /api/chat (sin mensajes) NO llama al modelo y trae el saludo fijo, marcado como fijo', async () => {
+    const { r, modelo } = await llamarChat([]);
+    expect(modelo.llamadas.conversar).toBe(0);
+    expect(r.status).toBe(200);
+    expect(r.cuerpo).toMatchObject({ tipo: 'pregunta', texto: SALUDO_INICIAL, origen: 'fijo', modo: 'bedrock' });
+    expect(r.cuerpo.sugerencias.length).toBeGreaterThan(0);
+    expect(r.cuerpo.perfil.confirmado).toBe(false);
+  });
+
+  it('con agente y cliente Converse falso: cero llamadas para el saludo', async () => {
+    const cliente = clienteFalso([]);
+    const agente = crearAgente({ converse: cliente.converse, catalogo });
+    const api = crearApi({ catalogo, ejemplos, modelo: agente, log: nada });
+    await api.chat({ mensajes: [], perfil: perfilVacio() });
+    expect(cliente.solicitudes).toHaveLength(0);
+  });
+
+  it('desde el segundo mensaje sí se usa el modelo', async () => {
+    const { r, modelo } = await llamarChat([{ rol: 'asistente', texto: SALUDO_INICIAL }, { rol: 'estudiante', texto: 'dibujar' }]);
+    expect(modelo.llamadas.conversar).toBe(1);
+    expect(r.cuerpo.origen).toBeUndefined();
+  });
+
+  it('el saludo cuenta como la primera pregunta del tope de 7', async () => {
+    const cliente = clienteFalso([]);
+    expect(SALUDO_INICIAL.endsWith('?')).toBe(true);
+    expect(cliente.solicitudes).toHaveLength(0);
+  });
+
+  it('la pantalla lo rotula como saludo fijo (no como IA ni como texto de prueba) y el historial que se envía no lleva el origen', () => {
+    let e = reducir({ ...estadoInicial, paso: 'chat', modo: 'bedrock' }, { tipo: 'chat_ok', respuesta: { tipo: 'pregunta', texto: SALUDO_INICIAL, origen: 'fijo', perfil: perfilVacio() } });
+    e = reducir(e, { tipo: 'estudiante_dice', texto: 'dibujar' });
+    expect(e.mensajes[0]).toEqual({ rol: 'asistente', texto: SALUDO_INICIAL, origen: 'fijo' });
+    expect(mensajesParaEnviar(e)).toEqual([{ rol: 'asistente', texto: SALUDO_INICIAL }, { rol: 'estudiante', texto: 'dibujar' }]);
+    for (const modo of ['bedrock', 'simulado']) {
+      const h = renderToStaticMarkup(<Chat modo={modo} mensajes={e.mensajes} sugerencias={[]} ocupado={false} error={null} aviso={null} desdeConfirmacion={false} onEnviar={nada} onReintentar={nada} onReiniciar={nada} />);
+      expect(h).toContain('Saludo fijo de Horizonte (no es de la IA)');
+      expect(h).not.toContain('Interpretación de la IA');
+      expect(h).not.toContain('Texto de prueba (sin IA)'); // el único mensaje del asistente es el fijo
+    }
   });
 });

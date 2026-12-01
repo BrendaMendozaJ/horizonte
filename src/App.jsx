@@ -64,7 +64,7 @@ export default function App() {
           }
           paso={1}
         >
-          <ListaRutas rutas={estado.rutas} modo={modo} presupuesto={perfil.presupuesto} onNinguna={() => dispatch({ tipo: 'ninguna_convence' })} onReiniciar={reiniciar} onComoLlego={(id) => dispatch({ tipo: 'ver_como_llego', id })} onHoja={() => dispatch({ tipo: 'ver_hoja' })} />
+          <ListaRutas rutas={estado.rutas} antesDeElegir={estado.antesDeElegir} modo={modo} presupuesto={perfil.presupuesto} onNinguna={() => dispatch({ tipo: 'ninguna_convence' })} onReiniciar={reiniciar} onComoLlego={(id) => dispatch({ tipo: 'ver_como_llego', id })} onHoja={() => dispatch({ tipo: 'ver_hoja' })} />
         </Marco>
       );
     case 'como_llego': {
@@ -81,7 +81,7 @@ export default function App() {
           }
           paso={2}
         >
-          <ComoLlego ruta={ruta} modo={modo} glosario={estado.glosario} glosarioPendiente={estado.glosarioPendiente} onVolver={() => dispatch({ tipo: 'volver_rutas' })} onHoja={() => dispatch({ tipo: 'ver_hoja' })} />
+          <ComoLlego ruta={ruta} modo={modo} glosario={estado.glosario} onVolver={() => dispatch({ tipo: 'volver_rutas' })} onHoja={() => dispatch({ tipo: 'ver_hoja' })} />
         </Marco>
       );
     }

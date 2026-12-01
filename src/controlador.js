@@ -53,7 +53,7 @@ export function crearControlador({ dispatch, leer, api = API }) {
       // La confirmación la da la persona al pulsar el botón; aquí solo se envía lo que ya confirmó.
       const r = await api.pedirRutas({ ...perfil, confirmado: true });
       if (mia !== generacion) return;
-      if (r.tipo === 'rutas') dispatch({ tipo: 'rutas_ok', rutas: r.rutas });
+      if (r.tipo === 'rutas') dispatch({ tipo: 'rutas_ok', rutas: r.rutas, antesDeElegir: r.antesDeElegir });
       else if (r.tipo === 'pregunta') dispatch({ tipo: 'rutas_pregunta', respuesta: r });
       else throw new ErrorApi('No pude entender la respuesta. Inténtalo de nuevo.');
     } catch (e) {

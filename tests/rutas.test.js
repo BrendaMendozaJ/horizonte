@@ -48,7 +48,7 @@ describe('armarRutas: los hechos los pone el código, idénticos al CSV', () => 
     const rutas = armarRutas(catalogo, cs, ['C27', 'C03', 'C01'].map(textos), perfil);
     expect(rutas.map((r) => r.id)).toEqual(['C27', 'C03', 'C01']);
     expect(Object.keys(rutas[0]).sort()).toEqual(
-      ['catalogo', 'cumplePreferencia', 'evidencia', 'id', 'ojo', 'origen', 'porque', 'preguntasParaCasa', 'presupuesto', 'siguientePaso'].sort(),
+      ['catalogo', 'cumplePreferencia', 'evidencia', 'id', 'ojo', 'origen', 'porque', 'porqueHoja', 'preguntasParaCasa', 'presupuesto', 'siguientePaso'].sort(),
     );
   });
 });

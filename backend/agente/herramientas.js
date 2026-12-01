@@ -57,7 +57,7 @@ const ESPECIFICACIONES = {
   },
   presentar_rutas: {
     description:
-      'Entrega las rutas (3 o más, sin repetir, solo IDs devueltos por buscar_carreras) con tus textos. El sistema agrega los datos del catálogo y el aviso "Ojo". Si un texto tuyo menciona algo que no está en la ficha o en lo que dijo el estudiante, el sistema lo cambia por una frase fija.',
+      'Entrega las rutas (3 o más, sin repetir, solo IDs devueltos por buscar_carreras), cada una con su "porque". El sistema agrega todo lo demás. Si tu "porque" menciona algo que no está en la ficha o en lo que dijo el estudiante, o repite una frase modelo, el sistema lo cambia por una frase fija.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -65,8 +65,8 @@ const ESPECIFICACIONES = {
           type: 'array',
           items: {
             type: 'object',
-            properties: { id: { type: 'string' }, porque: { type: 'string' }, siguientePaso: { type: 'string' }, preguntasParaCasa: lista },
-            required: ['id', 'porque', 'siguientePaso', 'preguntasParaCasa'],
+            properties: { id: { type: 'string' }, porque: { type: 'string' } },
+            required: ['id', 'porque'],
           },
         },
       },
@@ -149,6 +149,7 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
         motivoExplorar: c.motivoExplorar,
         presupuesto: c.presupuesto,
         cumplePreferencia: c.cumplePreferencia,
+        interesesAfines: c.carrera.intereses, // lo que el catálogo relaciona con la carrera: material para el "porque"
       })),
     });
   };

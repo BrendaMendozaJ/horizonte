@@ -1,32 +1,34 @@
 // Arma las Rutas del contrato: los hechos y la evidencia los pone el CÓDIGO; los textos, quien presenta.
 import { hechosDeCarrera } from './catalogo.js';
-import { armarOjo, elegirTextos } from './explicaciones.js';
+import { armarOjo, elegirPorque, plantillaPorqueHoja, plantillaPreguntasCasa, plantillaSiguientePaso } from './explicaciones.js';
 
 /**
  * @param candidatas  resultado de buscarCandidatas (aporta evidencia, presupuesto y preferencia)
- * @param presentadas [{id, porque, siguientePaso, preguntasParaCasa}] lo que propuso el modelo (NO confiable todavía)
- * @param perfil      perfil confirmado (para el "Ojo" y para validar lo que propuso el modelo)
- * @param alReemplazar  se llama { id, campo, codigos } cada vez que un texto del modelo se cambió por la plantilla
+ * @param presentadas [{id, porque}] lo que propuso el modelo (NO confiable todavía; solo se usa el "porque")
+ * @param perfil      perfil confirmado (para validar el "porque")
+ * @param alElegirPorque  se llama { id, origen, codigos } una vez por ruta: origen final del "porque" y, si se reemplazó, el código
+ *                        del motivo. Nunca recibe texto.
  */
-export function armarRutas(catalogo, candidatas, presentadas, perfil, { alReemplazar = () => {} } = {}) {
+export function armarRutas(catalogo, candidatas, presentadas, perfil, { alElegirPorque = () => {} } = {}) {
   if (!perfil) throw new Error('armarRutas: falta el perfil');
   return presentadas.map((p) => {
     const candidata = candidatas.find((c) => c.carrera.id === p.id);
     const carrera = catalogo.porId.get(p.id);
     if (!candidata || !carrera) throw new Error(`armarRutas: ${p.id} no es una candidata del catálogo`);
-    const textos = elegirTextos({ candidata, perfil, presentada: p });
-    for (const m of textos.motivos) alReemplazar({ id: carrera.id, ...m });
+    const porque = elegirPorque({ candidata, perfil, presentada: p });
+    alElegirPorque({ id: carrera.id, origen: porque.origen, codigos: porque.codigos });
     return {
       id: carrera.id,
       catalogo: hechosDeCarrera(carrera), // CÓDIGO
       evidencia: structuredClone(candidata.evidencia), // CÓDIGO
       presupuesto: candidata.presupuesto, // CÓDIGO
       cumplePreferencia: candidata.cumplePreferencia, // CÓDIGO (contrato aprobado: ver ARQUITECTURA)
-      ojo: armarOjo({ candidata, perfil }), // CÓDIGO: plantillas fijas + catálogo + perfil (el modelo ya no lo escribe)
-      porque: textos.porque, // IA si pasó la validación; si no, plantilla del código
-      siguientePaso: textos.siguientePaso, // ídem
-      preguntasParaCasa: textos.preguntasParaCasa, // ídem
-      origen: textos.origen, // { porque, siguientePaso, preguntasParaCasa }: 'ia' | 'plantilla' (la pantalla rotula según esto)
+      ojo: armarOjo({ candidata }), // CÓDIGO: solo lo propio de esta ruta (puede ir vacío)
+      porque: porque.porque, // IA si pasó la validación y no es igual a la plantilla; si no, plantilla del código
+      porqueHoja: plantillaPorqueHoja({ candidata }), // CÓDIGO: "Por qué aparece" de la hoja para casa (sin notas)
+      siguientePaso: plantillaSiguientePaso(), // CÓDIGO (frase fija)
+      preguntasParaCasa: plantillaPreguntasCasa(), // CÓDIGO (frases fijas)
+      origen: { porque: porque.origen }, // 'ia' | 'plantilla': la pantalla rotula según esto
     };
   });
 }

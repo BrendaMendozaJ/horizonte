@@ -76,14 +76,16 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
         <p>{ruta.porque}</p>
       </Bloque>
 
-      {/* El "Ojo" lo arma el código con el catálogo, tu perfil y frases fijas: la IA no lo escribe. */}
-      <Bloque rotulo={`Ojo · ${ROTULO_REGLAS}`} clase="ojo">
-        <ul className="lista">
-          {ruta.ojo.map((aviso) => (
-            <li key={aviso}>{aviso}</li>
-          ))}
-        </ul>
-      </Bloque>
+      {/* El "Ojo" lo arma el código con el catálogo y tu perfil: la IA no lo escribe. Solo trae lo propio de esta ruta. */}
+      {ruta.ojo.length > 0 && (
+        <Bloque rotulo={`Ojo · ${ROTULO_REGLAS}`} clase="ojo">
+          <ul className="lista">
+            {ruta.ojo.map((aviso) => (
+              <li key={aviso}>{aviso}</li>
+            ))}
+          </ul>
+        </Bloque>
+      )}
 
       {onComoLlego && (
         <button type="button" className="boton principal ancho separado" aria-label={`Cómo llego a ${c.nombre}`} onClick={() => onComoLlego(ruta.id)}>
@@ -94,18 +96,31 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
   );
 }
 
-export default function ListaRutas({ rutas, modo, presupuesto, onNinguna, onReiniciar, onComoLlego, onHoja }) {
+export default function ListaRutas({ rutas, antesDeElegir = [], modo, presupuesto, onNinguna, onReiniciar, onComoLlego, onHoja }) {
   return (
     <section aria-label="Tus rutas">
       <p>No hay un orden de mejor a peor. Son ideas para explorar con calma.</p>
       <p className="suave">
-        Una ruta es una carrera o un programa que podrías explorar. Cada bloque dice de dónde sale: de lo que tú contaste, del catálogo de Horizonte (una lista fija de carreras y programas con sus datos) de {esSimulado(modo) ? 'un texto de prueba (sin IA)' : 'la IA'} o de las reglas fijas de Horizonte.
+        Una ruta es una carrera o un programa que podrías explorar. Cada bloque dice de dónde sale: de lo que tú contaste, del catálogo de Horizonte (una lista fija de carreras y programas con sus datos), de {esSimulado(modo) ? 'un texto de prueba (sin IA)' : 'la IA'} o de las reglas fijas de Horizonte.
       </p>
       <div className="rutas">
         {rutas.map((r) => (
           <TarjetaRuta key={r.id} ruta={r} modo={modo} presupuesto={presupuesto} onComoLlego={onComoLlego} />
         ))}
       </div>
+      {antesDeElegir.length > 0 && (
+        <aside className="bloque ojo antes-de-elegir" aria-labelledby="antes-de-elegir">
+          <h3 id="antes-de-elegir" className="rotulo">
+            Antes de elegir, averigua · {ROTULO_REGLAS}
+          </h3>
+          <p className="suave">Esto vale para todas las rutas.</p>
+          <ul className="lista">
+            {antesDeElegir.map((aviso) => (
+              <li key={aviso}>{aviso}</li>
+            ))}
+          </ul>
+        </aside>
+      )}
       <p className="frase-final">Es una guía para conversar, no una decisión.</p>
       <div className="acciones">
         {onHoja && (
