@@ -1,6 +1,7 @@
 // Herramientas del agente. Cada una VALIDA lo que manda el modelo: el modelo propone, el código decide.
 import { hechosDeCarrera } from '../dominio/catalogo.js';
 import { TEMAS, esTemaValido } from '../dominio/entrevista.js';
+import { esRespuestaVacia } from '../dominio/respuestaVacia.js';
 import { hayTextoNoMostrableEnPerfil, motivoDeTextoNoMostrable } from '../dominio/textoVisible.js';
 import { detectarDatosPersonales, nombresDeTipos, tiposEnPerfil } from '../dominio/privacidad.js';
 import { normalizarTexto } from '../dominio/texto.js';
@@ -114,13 +115,22 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     }
     if ('notas' in entrada && !esObjeto(entrada.notas)) return mal('"notas" debe ser un objeto curso → nota.');
 
+    // REGLA: una respuesta vacía ("", "—", null, "no sé", "no lo sé aún"…) NUNCA sobrescribe un dato guardado. Solo el contenido lo reemplaza o lo amplía.
     const nuevo = structuredClone(actual);
+    const ignorados = [];
     for (const campo of ['intereses', 'interesesLibres', 'fortalezas']) {
-      if (campo in entrada) nuevo[campo] = [...nuevo[campo], ...entrada[campo]];
+      if (campo in entrada) nuevo[campo] = [...nuevo[campo], ...entrada[campo].filter((x) => !esRespuestaVacia(x))];
     }
     if ('notas' in entrada) nuevo.notas = { ...nuevo.notas, ...entrada.notas };
-    for (const campo of ['presupuesto', 'preocupacion']) if (campo in entrada) nuevo[campo] = entrada[campo];
-    if ('preferencia' in entrada) nuevo.preferencia = unirPreferencia(nuevo.preferencia, entrada.preferencia);
+    for (const campo of ['presupuesto', 'preocupacion']) {
+      if (!(campo in entrada)) continue;
+      if (esRespuestaVacia(entrada[campo])) ignorados.push(campo);
+      else nuevo[campo] = entrada[campo];
+    }
+    if ('preferencia' in entrada) {
+      if (esRespuestaVacia(entrada.preferencia)) ignorados.push('preferencia');
+      else nuevo.preferencia = unirPreferencia(nuevo.preferencia, entrada.preferencia);
+    }
 
     const valido = validarPerfil({ ...nuevo, confirmado: false }, catalogo);
     if (!valido.ok) return mal(valido.errores.join(' '), { sin_cambios: true });
@@ -138,7 +148,7 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     }
     actual = valido.valor;
     if (propuestas.length) sugerencias = propuestas;
-    return ok({ guardado: true, perfil: actual });
+    return ok({ guardado: true, perfil: actual, ...(ignorados.length ? { ignorados_por_vacios: ignorados } : {}) });
   };
 
   const pedirConfirmacion = () => {

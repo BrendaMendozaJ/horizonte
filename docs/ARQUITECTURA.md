@@ -167,6 +167,12 @@ Ver `docs/PRUEBAS.md`. Usa `crearApi` y `crearModelo` tal cual; mide llamadas y 
 **configurable y no confirmada**; se detiene ante un error de acceso (el agente ahora guarda en las métricas el **nombre** del error del proveedor, solo si está en una lista conocida:
 `errorProveedor`, nunca el mensaje) o si pasa el tope. Los resultados se guardan en `eval/salidas/` (ignorada por git), sin variables de entorno ni claves.
 
+## Los datos no se borran (`dominio/respuestaVacia.js`, `dominio/fusion.js`)
+Regla: una respuesta **vacía** ("", "—", null, "no sé", "no lo sé", "no lo sé aún", "prefiero no decirlo"…) **nunca** sobrescribe un campo ya guardado (intereses, presupuesto, preferencia, preocupación, notas, fortalezas); solo una respuesta con contenido lo reemplaza o lo amplía.
+Se aplica en dos lugares: `guardar_perfil` (ignora el campo vacío y avisa `ignorados_por_vacios`) y la API (`fusionarSinBorrar` sobre lo que devuelve el modelo, aunque no pase por la herramienta).
+Causa del caso real (P09, 1 de dic): `herramientas.js` hacía `nuevo.preocupacion = entrada.preocupacion` sin mirar si venía vacío, y la API aceptaba el perfil del modelo tal cual.
+"no sé si me alcanzará la plata" **no** es vacío: solo cuentan las frases completas de la lista.
+
 ## Texto del modelo que NO se puede mostrar (`dominio/textoVisible.js`)
 Caso real (P03, 1 de dic): el modelo escribió una llamada a herramienta como texto (`<functions.pedir_confirmacion>{}</functions.pedir_confirmacion`) y la app la mostró como pregunta de seguimiento.
 - **Filtro (en el código, no solo en el prompt):** un texto del modelo que vaya a la pantalla se rechaza si trae `<` o `>`, "functions"/"tool_use"/"tool_call", el nombre de una herramienta o parece JSON

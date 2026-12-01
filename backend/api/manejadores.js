@@ -3,6 +3,7 @@
 import { seleccionarRutas } from '../dominio/coincidencias.js';
 import { GLOSARIO, terminosPublicables } from '../dominio/glosario.js';
 import { MAX_SEGUIMIENTOS, TEXTO_CONFIRMAR, contarSeguimientos, esTemaValido, seriaSeguimiento } from '../dominio/entrevista.js';
+import { fusionarSinBorrar } from '../dominio/fusion.js';
 import { hayTextoNoMostrableEnPerfil, motivoDeTextoNoMostrable } from '../dominio/textoVisible.js';
 import { hayRiesgoEnMensajes, hayRiesgoEnPerfil } from '../dominio/riesgo.js';
 import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../dominio/privacidad.js';
@@ -127,7 +128,8 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         registrarFalla('chat', { name: 'SalidaInvalida' });
         return error(502, MENSAJE_FALLA_IA);
       }
-      const perfilNuevo = { ...nuevo.valor, confirmado: false };
+      // Red de seguridad: lo que ya estaba guardado NO se borra aunque el modelo devuelva un perfil con campos vacíos.
+      const perfilNuevo = fusionarSinBorrar(perfilActual, nuevo.valor);
 
       // TOPE DE SEGUIMIENTOS (lo garantiza el código, no el prompt): máximo 2 preguntas de seguimiento en toda la entrevista.
       // Si la pregunta que viene sería la 3.ª, NO se muestra: se pasa a "Esto entendí" (aunque todavía no haya intereses: ahí se agregan).
