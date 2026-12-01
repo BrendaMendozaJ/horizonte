@@ -54,6 +54,8 @@ Padres o universitarios, idealmente de primera generación. Con un perfil **fict
 Preguntar: ¿Qué entendiste? ¿De dónde sale cada recomendación? ¿Qué harías después? ¿Qué te confundió?
 Anotar sin nombres. Es una prueba pequeña, no una validación con el público objetivo.
 
+**P10 ("todavía no sé")** ya no debe terminar en una pregunta: debe recibir **3 rutas "para explorar"** (sin coincidencias de interés), con la señal `sinCoincidencias` y **a lo sumo 1 pregunta de seguimiento** en la entrevista (comprobación `p10_rutas_para_explorar`).
+
 ## El modo simulado solo prueba el cableado (importante)
 `MODO_IA=simulado` y `npm run eval -- --simulado` usan un guion fijo, **sin IA**. Sirven para comprobar que las pantallas, la API, los topes, los filtros, la selección de rutas y los informes están bien conectados.
 **No dicen nada de la calidad de la IA**: no prueban que entienda al estudiante, que sus textos sean claros, que no invente, ni que llame bien a las herramientas. Nunca presentar un resultado simulado como un resultado del modelo.

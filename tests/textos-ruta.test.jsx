@@ -6,11 +6,13 @@ import { crearAgente } from '../backend/agente/agente.js';
 import { crearApi } from '../backend/api/manejadores.js';
 import { seleccionarRutas } from '../backend/dominio/coincidencias.js';
 import { SALUDO_INICIAL, plantillaPorque } from '../backend/dominio/explicaciones.js';
+import { TEXTOS_DEL_BANCO } from '../backend/dominio/banco.js';
 import { perfilVacio } from '../backend/dominio/validacion.js';
 import Chat from '../src/componentes/Chat.jsx';
 import ComoLlego from '../src/componentes/ComoLlego.jsx';
 import HojaCasa from '../src/componentes/HojaCasa.jsx';
 import ListaRutas from '../src/componentes/ListaRutas.jsx';
+import { crearControlador, preguntaParaContarMas } from '../src/controlador.js';
 import { estadoInicial, mensajesParaEnviar, reducir } from '../src/flujo.js';
 import { catalogo, ejemplo, ejemplos } from './ayudas.js';
 import { clienteFalso, usar } from './ayudas-agente.js';
@@ -335,5 +337,96 @@ describe('saludo inicial fijo', () => {
       expect(h).not.toContain('Interpretación de la IA');
       expect(h).not.toContain('Texto de prueba (sin IA)'); // el único mensaje del asistente es el fijo
     }
+  });
+});
+
+describe('sin coincidencias: nunca cero rutas, con un texto fijo encima', () => {
+  const TEXTO = 'Está bien no saber todavía. Estas ideas salen de lo que sí me contaste, por ejemplo tus notas. Son para explorar, no para decidir.';
+  const rutasP10 = async () => {
+    const api = crearApi({ catalogo, ejemplos, modelo: { ...modeloCon(() => 'no'), presentarRutas: async ({ candidatas }) => ({ rutas: candidatas.map((c) => ({ id: c.carrera.id, porque: 'x' })) }) }, log: nada });
+    return (await api.rutas({ perfil: { ...ejemplo('P10'), confirmado: true } })).cuerpo;
+  };
+
+  it('el texto fijo sale ENCIMA de las rutas solo cuando no hubo coincidencias, rotulado como reglas de Horizonte (no de la IA)', async () => {
+    const c = await rutasP10();
+    expect(c.sinCoincidencias).toBe(true);
+    const con = renderToStaticMarkup(<ListaRutas rutas={c.rutas} antesDeElegir={c.antesDeElegir} sinCoincidencias modo="bedrock" presupuesto={1000} onNinguna={nada} onReiniciar={nada} />);
+    expect(con).toContain(TEXTO);
+    expect(con.indexOf(TEXTO)).toBeLessThan(con.indexOf('<article'));
+    expect(con).toContain('Reglas de Horizonte (no es de la IA)');
+    const sin = renderToStaticMarkup(<ListaRutas rutas={c.rutas} antesDeElegir={c.antesDeElegir} modo="bedrock" presupuesto={1000} onNinguna={nada} onReiniciar={nada} />);
+    expect(sin).not.toContain(TEXTO);
+  });
+
+  it('cada tarjeta lleva la insignia "Para explorar: todavía sabemos poco" y el porqué de "sabemos poco"; ninguna dice "Dijiste que te interesa"', async () => {
+    const c = await rutasP10();
+    const h = renderToStaticMarkup(<ListaRutas rutas={c.rutas} antesDeElegir={c.antesDeElegir} sinCoincidencias modo="bedrock" presupuesto={1000} onNinguna={nada} onReiniciar={nada} />);
+    expect((h.match(/Para explorar: todavía sabemos poco/g) ?? []).length).toBe(3);
+    expect(h).not.toMatch(/dijiste que te interesa/i);
+    for (const r of c.rutas) expect(r.porque).toMatch(/^Todavía sabemos poco de lo que te interesa\./);
+    expect(h).toContain('Todavía no dijiste algo que coincida directamente con esta ruta.');
+  });
+
+  it('el estado del navegador recuerda la señal y la borra al volver al chat', () => {
+    let e = reducir({ ...estadoInicial, paso: 'confirmar', perfil: { ...perfilVacio(), confirmado: true } }, { tipo: 'rutas_ok', rutas: [{ id: 'C01' }], antesDeElegir: [], sinCoincidencias: true });
+    expect(e.sinCoincidencias).toBe(true);
+    e = reducir(e, { tipo: 'ninguna_convence' });
+    expect(e.sinCoincidencias).toBe(false);
+    e = reducir({ ...estadoInicial, paso: 'confirmar', perfil: { ...perfilVacio(), confirmado: true } }, { tipo: 'rutas_ok', rutas: [{ id: 'C01' }], antesDeElegir: [] });
+    expect(e.sinCoincidencias).toBe(false);
+  });
+});
+
+describe('botón opcional "Contarme más" (solo cuando no hubo coincidencias)', () => {
+  const rutas = [{ id: 'C01' }];
+  const enRutas = (extra = {}) => ({ ...estadoInicial, paso: 'rutas', modo: 'bedrock', rutas, sinCoincidencias: true, perfil: { ...perfilVacio(), interesesLibres: ['música'], confirmado: true }, mensajes: [{ rol: 'asistente', texto: SALUDO_INICIAL, tema: 'intereses', origen: 'fijo' }, { rol: 'estudiante', texto: 'música' }], ...extra });
+
+  it('reabre UNA pregunta del banco fijo en el chat: la siguiente que no se hizo, marcada como pregunta fija', () => {
+    const e = enRutas();
+    const p = preguntaParaContarMas(e);
+    expect(TEXTOS_DEL_BANCO).toContain(p.texto);
+    expect(p.texto).not.toBe(SALUDO_INICIAL);
+    const s = reducir(e, { tipo: 'contar_mas', pregunta: p });
+    expect(s.paso).toBe('chat');
+    expect(s.mensajes.at(-1)).toEqual({ rol: 'asistente', texto: p.texto, origen: 'fijo', tema: p.tema });
+    expect(s.mensajes).toHaveLength(3); // UNA pregunta más
+    expect(s.perfil.confirmado).toBe(false);
+    expect(s.rutas).toEqual([]);
+    expect(s.sinCoincidencias).toBe(false);
+  });
+
+  it('nunca repite una pregunta ya hecha: si se pide otra vez, sale una distinta', () => {
+    let e = enRutas();
+    const vistos = new Set([SALUDO_INICIAL]);
+    for (let i = 0; i < 4; i++) {
+      const p = preguntaParaContarMas(e);
+      if (!p) break;
+      expect(vistos.has(p.texto)).toBe(false);
+      vistos.add(p.texto);
+      e = enRutas({ mensajes: [...e.mensajes, { rol: 'asistente', texto: p.texto, tema: p.tema }, { rol: 'estudiante', texto: 'no lo sé aún' }] });
+    }
+    expect(vistos.size).toBeGreaterThan(2);
+  });
+
+  it('el controlador lo hace, y no hace nada fuera de las rutas', () => {
+    const caja = { e: enRutas() };
+    const dispatch = (a) => {
+      caja.e = reducir(caja.e, a);
+    };
+    const c = crearControlador({ dispatch, leer: () => caja.e, api: {} });
+    c.contarMas();
+    expect(caja.e.paso).toBe('chat');
+    const antes = caja.e;
+    c.contarMas(); // ya no está en las rutas
+    expect(caja.e).toBe(antes);
+  });
+
+  it('la pantalla muestra el botón solo si se le pasa la acción', async () => {
+    const modelo = { modo: 'bedrock', presentarRutas: async ({ candidatas }) => ({ rutas: candidatas.map((x) => ({ id: x.carrera.id, porque: 'x' })) }) };
+    const api = crearApi({ catalogo, ejemplos, modelo, log: nada });
+    const c = (await api.rutas({ perfil: { ...ejemplo('P10'), confirmado: true } })).cuerpo;
+    const props = { rutas: c.rutas, antesDeElegir: c.antesDeElegir, sinCoincidencias: true, modo: 'bedrock', presupuesto: 1000, onNinguna: nada, onReiniciar: nada };
+    expect(renderToStaticMarkup(<ListaRutas {...props} onContarMas={nada} />)).toContain('Contarme más');
+    expect(renderToStaticMarkup(<ListaRutas {...props} />)).not.toContain('Contarme más');
   });
 });

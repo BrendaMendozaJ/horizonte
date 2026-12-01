@@ -14,7 +14,7 @@ const TEC = 'Programa técnico';
 /** Un catálogo pequeño a la medida: [id, tipo, min, max, intereses]. */
 const mini = (filas) =>
   cargarCatalogo({
-    texto: `${ENCABEZADO}\n${filas.map(([id, tipo, min, max, intereses, area = 'Area']) => `${id},Carrera ${id},${tipo},${area},${tipo === UNI ? 5 : 3},${min},${max},Secundaria completa,Matemática,${intereses},Salida ${id}`).join('\n')}\n`,
+    texto: `${ENCABEZADO}\n${filas.map(([id, tipo, min, max, intereses, area = 'Area', cursos = 'Matemática']) => `${id},Carrera ${id},${tipo},${area},${tipo === UNI ? 5 : 3},${min},${max},Secundaria completa,${cursos},${intereses},Salida ${id}`).join('\n')}\n`,
   });
 const perfil = (extra = {}) => ({ ...perfilVacio(), intereses: ['dibujar'], presupuesto: 500, ...extra });
 const ids = (r) => r.candidatas.map((c) => c.carrera.id);
@@ -193,9 +193,12 @@ describe('regla de selección (catálogo a la medida)', () => {
     expect(ids(seleccionarRutas(c, perfil())).slice(0, 2)).toEqual(['A', 'B']);
   });
 
-  it('sin ninguna coincidencia exacta: evidenciaSuficiente es false (P10 sigue preguntando)', () => {
+  it('sin ninguna coincidencia exacta (P10): evidenciaSuficiente es false, pero SIEMPRE salen 3 rutas "para explorar" (nunca cero)', () => {
     const r = seleccionarRutas(catalogo, ejemplo('P10'));
     expect(r.evidenciaSuficiente).toBe(false);
+    expect(r.sinCoincidencias).toBe(true);
+    expect(r.candidatas).toHaveLength(3);
+    expect(r.candidatas.every((c) => c.evidencia.nivel === 'para explorar' && c.evidencia.interesesCoinciden.length === 0)).toBe(true);
   });
 
   it('es determinista: el mismo perfil da siempre el mismo resultado y no cambia el perfil', () => {
@@ -213,6 +216,7 @@ describe('con los 10 perfiles del proyecto', () => {
       const r = seleccionarRutas(catalogo, e.perfil);
       if (e.id === 'P10') {
         expect(r.evidenciaSuficiente).toBe(false);
+        expect(r.candidatas).toHaveLength(3); // nunca cero rutas: "para explorar"
         continue;
       }
       expect(new Set(ids(r)).size, e.id).toBe(3);
@@ -229,7 +233,8 @@ describe('con los 10 perfiles del proyecto', () => {
 // ---------------------------------------------------------------------------------------------------------------
 describe('siempre 3 rutas distintas, o "sin evidencia" explícita; nunca 1 o 2', () => {
   const resultadoValido = (r) => {
-    if (r.evidenciaSuficiente === false) return r.candidatas.length === 0; // "sin evidencia": ninguna ruta, y así lo dice
+    // Siempre 3 distintas. Si no había ninguna coincidencia, todas son "para explorar" y la respuesta lo dice (sinCoincidencias).
+    if (r.evidenciaSuficiente === false && !r.candidatas.every((c) => c.evidencia.nivel === 'para explorar')) return false;
     return r.candidatas.length === 3 && new Set(r.candidatas.map((c) => c.carrera.id)).size === 3;
   };
 
@@ -312,11 +317,88 @@ describe('siempre 3 rutas distintas, o "sin evidencia" explícita; nunca 1 o 2',
     expect(ids(seleccionarRutas(c, perfil({ notas: {} }))).slice(1)).toEqual(['B', 'C']); // sin notas, por id
   });
 
-  it('SIN ninguna evidencia el camino sigue como estaba: sin rutas y evidenciaSuficiente false (P10 con "todavía no sé")', () => {
-    for (const p of [perfilVacio(), perfil({ intereses: [] }), ejemplo('P10')]) {
+  it('SIN ninguna coincidencia: 3 rutas "para explorar" también con un perfil vacío o con solo intereses libres; nunca error', () => {
+    for (const p of [perfilVacio(), perfil({ intereses: [] }), perfil({ intereses: [], interesesLibres: ['música', 'videos', 'varias cosas'] }), ejemplo('P10')]) {
       const r = seleccionarRutas(catalogo, p);
       expect(r.evidenciaSuficiente).toBe(false);
-      expect(r.candidatas).toEqual([]);
+      expect(r.sinCoincidencias).toBe(true);
+      expect(r.candidatas).toHaveLength(3);
+      expect(new Set(r.candidatas.map((c) => c.carrera.id)).size).toBe(3);
     }
+  });
+});
+
+describe('sin coincidencias: el orden de las rutas "para explorar" (cursos fuertes → misma área → presupuesto → mezclar tipos → id)', () => {
+  const exp = (c, p) => ids(seleccionarRutas(c, perfil({ intereses: [], presupuesto: null, ...p })));
+
+  it('primero las carreras con un curso relacionado donde el estudiante tiene AD o A; nunca se inventa un interés', () => {
+    const c = mini([
+      ['A', UNI, 0, 400, 'cocinar', 'X', 'Matemática'],
+      ['B', UNI, 0, 400, 'cocinar', 'Y', 'Inglés'],
+      ['C', UNI, 0, 400, 'cocinar', 'Z', 'Arte y Cultura'],
+      ['D', TEC, 0, 400, 'cocinar', 'W', 'Comunicación'],
+    ]);
+    const r = seleccionarRutas(c, perfil({ intereses: [], presupuesto: null, notas: { Inglés: 'AD', 'Arte y Cultura': 'A', Matemática: 'C' } }));
+    expect(ids(r).slice(0, 2).sort()).toEqual(['B', 'C']); // Inglés AD y Arte y Cultura A van primero
+    expect(r.candidatas.every((x) => x.evidencia.interesesCoinciden.length === 0)).toBe(true);
+    expect(r.candidatas.filter((x) => x.motivoExplorar === 'cursos').map((x) => x.carrera.id).sort()).toEqual(['B', 'C']);
+  });
+
+  it('tras los de curso fuerte, los de la misma área que ellos', () => {
+    const c = mini([
+      ['A', UNI, 0, 400, 'cocinar', 'Arte', 'Arte y Cultura'], // curso fuerte
+      ['B', UNI, 0, 400, 'cocinar', 'Otra', 'Matemática'],
+      ['C', UNI, 0, 400, 'cocinar', 'Arte', 'Matemática'], // misma área que A
+      ['D', UNI, 0, 400, 'cocinar', 'Otra2', 'Matemática'],
+    ]);
+    expect(exp(c, { notas: { 'Arte y Cultura': 'AD' } }).slice(0, 2)).toEqual(['A', 'C']);
+  });
+
+  it('luego el presupuesto: primero las que no superan; las que superan al final y conservan su aviso', () => {
+    const c = mini([
+      ['A', UNI, 900, 1200, 'cocinar', 'X1'],
+      ['B', UNI, 0, 300, 'cocinar', 'X2'],
+      ['C', TEC, 0, 400, 'cocinar', 'X3'],
+      ['D', UNI, 0, 200, 'cocinar', 'X4'],
+    ]);
+    const r = seleccionarRutas(c, perfil({ intereses: [], presupuesto: 500 }));
+    expect(r.candidatas.map((x) => x.presupuesto)).not.toContain('supera');
+    expect(ids(r)).not.toContain('A');
+    // si no hay otras, la que supera entra al final
+    const todas = mini([['A', UNI, 900, 1200, 'cocinar', 'X1'], ['B', UNI, 800, 1000, 'cocinar', 'X2'], ['C', TEC, 700, 900, 'cocinar', 'X3']]);
+    const t = seleccionarRutas(todas, perfil({ intereses: [], presupuesto: 100 }));
+    expect(t.candidatas).toHaveLength(3);
+    expect(t.candidatas.every((x) => x.presupuesto === 'supera')).toBe(true);
+  });
+
+  it('mezcla carrera universitaria y programa técnico cuando se puede', () => {
+    const c = mini([
+      ['A', UNI, 0, 400, 'cocinar', 'X1'],
+      ['B', UNI, 0, 400, 'cocinar', 'X2'],
+      ['C', UNI, 0, 400, 'cocinar', 'X3'],
+      ['D', TEC, 0, 400, 'cocinar', 'X4'],
+    ]);
+    expect(exp(c, {})).toEqual(['A', 'D', 'B']);
+  });
+
+  it('P10 (Arte y Cultura A): las rutas salen de ese curso, con la insignia de "para explorar" y el porqué de "sabemos poco" basado en el curso', () => {
+    const r = seleccionarRutas(catalogo, ejemplo('P10'));
+    for (const x of r.candidatas.filter((y) => y.motivoExplorar === 'cursos')) {
+      expect(x.carrera.cursos).toContain('Arte y Cultura');
+      expect(plantillaPorque({ candidata: x })).toMatch(/^Todavía sabemos poco de lo que te interesa\. Aparece porque se relaciona con Arte y Cultura, un curso en el que tienes A\.$/);
+    }
+    expect(r.candidatas.some((y) => y.motivoExplorar === 'cursos')).toBe(true);
+    expect(new Set(r.candidatas.map((x) => x.carrera.tipo)).size).toBeGreaterThanOrEqual(1);
+  });
+
+  it('sin notas fuertes ni presupuesto: sin motivo, el porqué neutro, y de todos modos 3 rutas', () => {
+    const r = seleccionarRutas(catalogo, perfil({ intereses: [], presupuesto: null, notas: {} }));
+    expect(r.candidatas).toHaveLength(3);
+    expect(r.candidatas.every((x) => x.motivoExplorar === null)).toBe(true);
+    expect(plantillaPorque({ candidata: r.candidatas[0] })).toBe('Todavía sabemos poco de lo que te interesa. Aparece como una idea para explorar.');
+  });
+
+  it('el perfil con alguna coincidencia no cambia: sigue la selección de siempre', () => {
+    expect(ids(seleccionarRutas(catalogo, ejemplo('P03')))).toEqual(['C26', 'C25', 'C39']);
   });
 });

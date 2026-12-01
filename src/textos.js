@@ -19,6 +19,10 @@ export const ROTULO_REGLA_FIJA = 'Regla fija de Horizonte (no es de la IA)';
 export const TEXTO_AYUDA_RIESGO =
   'Lo que acabas de contar es importante y no tienes que pasarlo a solas. Horizonte solo orienta sobre estudios y no puede darte la ayuda que necesitas. Habla hoy con una persona adulta de confianza, como alguien de tu familia, tu tutor o un docente. También puedes llamar gratis al 113 y elegir la opción 5, de salud mental del Minsa. Si corres peligro ahora, busca a un adulto que esté cerca y pidan atención de emergencia.';
 
+// Texto FIJO sobre las rutas cuando no hubo ninguna coincidencia de interés (el servidor solo manda la señal `sinCoincidencias`).
+// ⚠️ PROPUESTA de Claude, PENDIENTE de revisión por una persona del equipo (NO está marcada como revisada).
+export const TEXTO_SIN_COINCIDENCIAS = 'Está bien no saber todavía. Estas ideas salen de lo que sí me contaste, por ejemplo tus notas. Son para explorar, no para decidir.';
+
 // Textos fijos del equipo (no los escribe la IA). Escritos el 2 de dic de 2026 por Claude; PENDIENTES de revisión humana.
 /** "Qué te falta averiguar": no se inventan respuestas, solo se dice qué preguntar (ESPEC). */
 export const PARA_AVERIGUAR = [

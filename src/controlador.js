@@ -1,5 +1,6 @@
 // Orquesta las llamadas a la API y avisa al reductor (flujo.js). No usa React: se puede probar sin navegador.
 import { hayRiesgoEnMensajes, hayRiesgoEnPerfil } from '../backend/dominio/riesgo.js';
+import { elegirPregunta } from '../backend/dominio/banco.js';
 import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../backend/dominio/privacidad.js';
 import { ErrorApi, enviarChat, obtenerInicio, pedirRutas } from './api.js';
 import { mensajesParaEnviar, perfilVacio } from './flujo.js';
@@ -11,6 +12,9 @@ const API = { obtenerInicio, enviarChat, pedirRutas };
  * @param leer      devuelve el estado actual (siempre el más reciente)
  * @param api       se puede cambiar en las pruebas
  */
+/** La pregunta del banco que reabriría "Contarme más" (o null si ya no queda ninguna que valga la pena). Pura: la usa también la pantalla para decidir si muestra el botón. */
+export const preguntaParaContarMas = (estado) => elegirPregunta({ mensajes: estado.mensajes, perfil: estado.perfil, temaSugerido: undefined, puedeSeguimiento: true });
+
 export function crearControlador({ dispatch, leer, api = API }) {
   // Una sola petición de chat o de rutas a la vez, y las respuestas de una conversación ya cerrada se descartan.
   // `generacion` sube cada vez que se empieza de nuevo; `enVuelo` guarda la generación de la petición en curso.
@@ -59,7 +63,7 @@ export function crearControlador({ dispatch, leer, api = API }) {
       const r = await api.pedirRutas({ ...perfil, confirmado: true });
       if (mia !== generacion) return;
       if (r.tipo === 'riesgo') dispatch({ tipo: 'riesgo' });
-      else if (r.tipo === 'rutas') dispatch({ tipo: 'rutas_ok', rutas: r.rutas, antesDeElegir: r.antesDeElegir });
+      else if (r.tipo === 'rutas') dispatch({ tipo: 'rutas_ok', rutas: r.rutas, antesDeElegir: r.antesDeElegir, sinCoincidencias: r.sinCoincidencias === true });
       else if (r.tipo === 'pregunta') dispatch({ tipo: 'rutas_pregunta', respuesta: r });
       else throw new ErrorApi('No pude entender la respuesta. Inténtalo de nuevo.');
     } catch (e) {
@@ -127,10 +131,17 @@ export function crearControlador({ dispatch, leer, api = API }) {
     return confirmar();
   };
 
+  const contarMas = () => {
+    const estado = leer();
+    if (estado.paso !== 'rutas' || haySolicitudEnCurso()) return;
+    const pregunta = preguntaParaContarMas(estado);
+    if (pregunta) dispatch({ tipo: 'contar_mas', pregunta });
+  };
+
   const reiniciar = () => {
     generacion++; // lo que esté en camino ya no pertenece a esta conversación
     dispatch({ tipo: 'reiniciar' });
   };
 
-  return { cargar, empezar, enviar, confirmar, reintentar, reiniciar };
+  return { cargar, empezar, enviar, confirmar, reintentar, reiniciar, contarMas };
 }

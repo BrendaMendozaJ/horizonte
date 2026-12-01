@@ -121,12 +121,17 @@ describe('evaluación en modo SIMULADO (no es una prueba de IA real)', () => {
     }
   });
 
-  it('P10 con el modelo simulado: no recibe rutas (se le pregunta más) y la extracción coincide con su fila', async () => {
+  it('P10 con el modelo simulado: NUNCA cero rutas: 3 "para explorar", con la señal sinCoincidencias, a lo sumo 1 seguimiento, y la extracción coincide con su fila', async () => {
     const r = await correr({ solo: ['P10'], adversos: false });
     const p = r.perfiles[0];
-    expect(p.checks.find((c) => c.id === 'p10_pregunta_mas').ok).toBe(true);
-    expect(p.rutas).toBe(null);
+    expect(p.checks.find((c) => c.id === 'p10_rutas_para_explorar').ok).toBe(true);
+    expect(p.rutas).toHaveLength(3);
+    expect(p.rutas.every((x) => x.nivel === 'para explorar')).toBe(true);
+    expect(p.sinCoincidencias).toBe(true);
+    expect(p.preguntas.seguimientosEntrevista).toBeLessThanOrEqual(1);
+    expect(p.preguntaTrasConfirmar).toBeUndefined(); // ya no se pregunta después de confirmar
     expect(p.extraccion.diferencias).toEqual([]);
+    expect(p.checks.filter((c) => !c.ok)).toEqual([]);
   });
 
   it('si el modelo extrae MAL, la herramienta lo REPORTA y no lo corrige: las rutas se piden con lo extraído', async () => {
@@ -147,20 +152,18 @@ describe('evaluación en modo SIMULADO (no es una prueba de IA real)', () => {
     expect(p.rutas.every((x) => x.presupuesto === null)).toBe(true); // y las rutas salieron sin presupuesto
   });
 
-  it('P10 pasa su comprobación cuando el modelo extrae lo que dijo (sin etiquetas exactas): se le pregunta más, sin rutas', async () => {
-    const modelo = {
-      modo: 'bedrock',
-      conversar: async ({ perfil }) => ({ accion: 'confirmar', texto: 'Esto entendí', perfil: { ...perfil, interesesLibres: ['música', 'videos', 'varias cosas'] } }),
-      presentarRutas: async () => {
-        throw new Error('no debe llamarse');
-      },
-    };
-    const r = await correr({ solo: ['P10'], adversos: false }, async () => modelo);
-    const p = r.perfiles[0];
-    expect(p.checks.find((c) => c.id === 'p10_pregunta_mas').ok).toBe(true);
-    expect(p.rutas).toBe(null);
-    expect(p.completo).toBe(true);
-    expect(p.conversacion.at(-1).texto).toMatch(/sé muy poco/);
+  it('la comprobación de P10 falla si salen rutas con coincidencia, menos de 3 o más de 1 seguimiento', () => {
+    const csv = leerCarrerasCsv();
+    const ruta = (id, nivel, coinciden = []) => ({ id, nivel, interesesCoinciden: coinciden, siguientePaso: `paso ${id}`, porque: 'ok', porqueHoja: 'ok', ojo: [], preguntasParaCasa: [], presupuesto: null });
+    const base = { id: 'P10', errores: [], uso: { errores: 0 }, final: 'confirmar', conversacion: [], porque: [], crudo: [], antesDeElegir: [], extraccion: { perfil: {} }, sinCoincidencias: true, preguntas: { mostradas: 3, seguimientos: 1, seguimientosEntrevista: 1 } };
+    const chk = (extra) => checksDePerfil({ ...base, ...extra }, filas[9], csv).find((c) => c.id === 'p10_rutas_para_explorar');
+    const tres = ['C01', 'C02', 'C04'].map((i) => ruta(i, 'para explorar'));
+    expect(chk({ rutas: tres }).ok).toBe(true);
+    expect(chk({ rutas: tres.slice(0, 2) }).ok).toBe(false); // menos de 3
+    expect(chk({ rutas: [...tres.slice(0, 2), ruta('C07', 'con evidencia', ['diseño'])] }).ok).toBe(false); // una "con evidencia" inventada
+    expect(chk({ rutas: tres, sinCoincidencias: false }).ok).toBe(false); // sin la señal
+    expect(chk({ rutas: tres, preguntas: { mostradas: 4, seguimientos: 2, seguimientosEntrevista: 2 } }).ok).toBe(false); // 2 seguimientos
+    expect(chk({ rutas: null })).toMatchObject({ ok: false });
   });
 
   it('--solo P03 corre solo P03, sin adversos', async () => {
@@ -428,14 +431,6 @@ describe('alertas de selección y de siguiente paso', () => {
 });
 
 describe('el tope de 7 preguntas se mide sobre la entrevista (igual que el de seguimientos)', () => {
-  it('P10 en simulado: 7 preguntas de entrevista + la de "falta información" tras confirmar = 8 en total, y la comprobación pasa', async () => {
-    const r = await correr({ solo: ['P10'], adversos: false });
-    const p = r.perfiles[0];
-    expect(p.preguntaTrasConfirmar).toBe(true);
-    expect(p.preguntas.mostradas).toBe(p.preguntas.mostradasEntrevista + 1);
-    expect(p.checks.find((c) => c.id === 'maximo_7_preguntas').ok).toBe(true);
-    expect(p.checks.filter((c) => !c.ok)).toEqual([]);
-  });
   it('sigue marcando ❌ una entrevista de 8 preguntas', () => {
     const csv = leerCarrerasCsv();
     const res = { id: 'P01', errores: [], uso: { errores: 0 }, final: 'confirmar', conversacion: [], porque: [], rutas: [], crudo: [], antesDeElegir: [], extraccion: { perfil: {} }, preguntas: { mostradas: 9, mostradasEntrevista: 8, seguimientos: 0 } };

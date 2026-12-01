@@ -28,6 +28,7 @@ export const estadoInicial = {
   perfil: perfilVacio(),
   rutas: [],
   antesDeElegir: [], // avisos que valen para todas las rutas (los arma el servidor)
+  sinCoincidencias: false, // true: ninguna ruta coincide con un interés; se muestran "para explorar" con un texto fijo encima
   rutaId: null, // ruta abierta en "Cómo llego"
   ocupado: false,
   error: null, // { mensaje, reintento: 'inicio' | 'chat' | 'rutas' }
@@ -97,7 +98,7 @@ export function reducir(estado, accion) {
     case 'rutas_ok':
       // La puerta de confirmación: sin perfil confirmado, la respuesta se ignora.
       if (!estado.perfil.confirmado) return estado;
-      return { ...estado, paso: 'rutas', rutas: accion.rutas, antesDeElegir: accion.antesDeElegir ?? [], ocupado: false, error: null };
+      return { ...estado, paso: 'rutas', rutas: accion.rutas, antesDeElegir: accion.antesDeElegir ?? [], sinCoincidencias: accion.sinCoincidencias === true, ocupado: false, error: null };
     case 'rutas_pregunta': {
       const r = accion.respuesta;
       return {
@@ -121,12 +122,31 @@ export function reducir(estado, accion) {
     case 'ver_hoja':
       if ((estado.paso !== 'rutas' && estado.paso !== 'como_llego') || estado.rutas.length === 0 || !estado.perfil.confirmado) return estado;
       return { ...estado, paso: 'casa' };
+    case 'contar_mas': {
+      // Botón opcional "Contarme más": reabre UNA pregunta del banco fijo en el chat (la misma que haría el servidor). Solo desde las rutas.
+      if (estado.paso !== 'rutas' || !accion.pregunta) return estado;
+      const { texto, tema, sugerencias } = accion.pregunta;
+      return {
+        ...estado,
+        paso: 'chat',
+        mensajes: [...estado.mensajes, { rol: 'asistente', texto, origen: 'fijo', tema }],
+        sugerencias: sugerencias ?? [],
+        perfil: sinConfirmar(estado.perfil),
+        rutas: [],
+        antesDeElegir: [],
+        sinCoincidencias: false,
+        rutaId: null,
+        ocupado: false,
+        error: null,
+        desdeConfirmacion: false,
+      };
+    }
     case 'volver_rutas':
       if (estado.paso !== 'como_llego' && estado.paso !== 'casa') return estado;
       return { ...estado, paso: 'rutas', rutaId: null };
 
     case 'ninguna_convence':
-      return { ...estado, paso: 'chat', rutas: [], antesDeElegir: [], rutaId: null, perfil: sinConfirmar(estado.perfil), ocupado: false, error: null, desdeConfirmacion: true };
+      return { ...estado, paso: 'chat', rutas: [], antesDeElegir: [], sinCoincidencias: false, rutaId: null, perfil: sinConfirmar(estado.perfil), ocupado: false, error: null, desdeConfirmacion: true };
     case 'reiniciar':
       return { ...estadoInicial, paso: 'portada', modo: estado.modo, etiquetas: estado.etiquetas, ejemplos: estado.ejemplos, glosario: estado.glosario, glosarioPendiente: estado.glosarioPendiente };
     default:

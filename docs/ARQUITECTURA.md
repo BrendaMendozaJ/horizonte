@@ -167,6 +167,12 @@ Ver `docs/PRUEBAS.md`. Usa `crearApi` y `crearModelo` tal cual; mide llamadas y 
 **configurable y no confirmada**; se detiene ante un error de acceso (el agente ahora guarda en las métricas el **nombre** del error del proveedor, solo si está en una lista conocida:
 `errorProveedor`, nunca el mensaje) o si pasa el tope. Los resultados se guardan en `eval/salidas/` (ignorada por git), sin variables de entorno ni claves.
 
+## Nunca cero rutas (`seleccionarRutas`, `/api/rutas`)
+Si no hay NINGUNA coincidencia de interés (P10: "todavía no sé"), ya no se vuelve a preguntar después de confirmar ("Todavía sé muy poco…" se eliminó). Salen **3 rutas "para explorar"** con `sinCoincidencias: true`:
+primero carreras con cursos relacionados donde el estudiante tiene AD o A, luego las de la misma área, luego el presupuesto (primero las que no superan), mezclando carrera universitaria y programa técnico, e id. Nunca se inventa un interés.
+Cada tarjeta lleva la insignia "Para explorar: todavía sabemos poco" y el porqué de "sabemos poco" basado en el curso fuerte (o el neutro si no hay ninguno). Encima de las rutas va un **texto fijo** (`TEXTO_SIN_COINCIDENCIAS` en `src/textos.js`; el servidor solo manda la señal).
+⚠️ Ese texto es una PROPUESTA pendiente de revisión por una persona del equipo. Botón opcional **"Contarme más"** (solo en este caso): reabre UNA pregunta del banco fijo en el chat (la siguiente que no se hizo, sin repetir ninguna); el chat sigue con las reglas normales.
+
 ## Banco fijo de preguntas (`dominio/banco.js`): el modelo elige el TEMA, el código pone el texto
 - **Qué hace el modelo:** guarda el perfil (`guardar_perfil`) y termina su turno con `tema_de_la_pregunta` (uno de 6 temas: intereses, cursos, fortalezas, presupuesto, preferencia, preocupacion) o con `pedir_confirmacion`. **No escribe preguntas ni botones**; si escribe texto, se ignora (ni se valida ni se reintenta).
 - **Qué hace el código** (`elegirPregunta`): toma el tema propuesto (o sigue `ORDEN_DE_TEMAS`: primero lo que falta para que el perfil baste), salta los temas que el perfil ya cubre, y saca el texto del banco: la **primera variante que aún no se mostró**.

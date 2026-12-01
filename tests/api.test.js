@@ -155,13 +155,20 @@ describe('rutas: la puerta de confirmación', () => {
     }
   });
 
-  it('P10 (sin intereses con etiqueta) recibe una pregunta y ninguna ruta', async () => {
+  it('P10 (sin intereses con etiqueta): NUNCA cero rutas: recibe 3 "para explorar", con la señal sinCoincidencias, y no se le vuelve a preguntar', async () => {
     const r = await crear().rutas({ perfil: { ...ejemplo('P10'), confirmado: true } });
     expect(r.status).toBe(200);
-    expect(r.cuerpo.tipo).toBe('pregunta');
-    expect(r.cuerpo.rutas).toBeUndefined();
-    expect(r.cuerpo.perfil.confirmado).toBe(false);
-    expect(r.cuerpo.sugerencias.length).toBeGreaterThan(0);
+    expect(r.cuerpo.tipo).toBe('rutas');
+    expect(r.cuerpo.sinCoincidencias).toBe(true);
+    expect(r.cuerpo.rutas).toHaveLength(3);
+    expect(r.cuerpo.rutas.every((x) => x.evidencia.nivel === 'para explorar' && x.evidencia.interesesCoinciden.length === 0)).toBe(true);
+    expect(r.cuerpo.rutas.every((x) => x.porque.startsWith('Todavía sabemos poco de lo que te interesa.'))).toBe(true);
+    for (const x of r.cuerpo.rutas) expect(diferenciasConCatalogo(x, catalogo)).toEqual([]);
+  });
+
+  it('con coincidencias, sinCoincidencias es false', async () => {
+    const r = await crear().rutas({ perfil: { ...ejemplo('P03'), confirmado: true } });
+    expect(r.cuerpo.sinCoincidencias).toBe(false);
   });
 
   it('el estado del presupuesto sale del código y respeta el perfil', async () => {

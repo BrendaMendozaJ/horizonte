@@ -218,6 +218,7 @@ async function evaluarPerfil(ctx, fila, catalogo, carrerasCsv) {
       res.confirmacion = { tipo: r.cuerpo?.tipo ?? null };
       if (r.cuerpo?.tipo === 'rutas') {
         res.rutas = proyectarRutas(r.cuerpo.rutas);
+        res.sinCoincidencias = r.cuerpo.sinCoincidencias === true;
         res.antesDeElegir = r.cuerpo.antesDeElegir ?? [];
         res.crudo = r.cuerpo.rutas;
       } else if (r.cuerpo?.tipo === 'pregunta') {
@@ -267,13 +268,14 @@ export function checksDePerfil(res, fila, carrerasCsv) {
   checks.push(ok('maximo_2_seguimientos', 'A lo sumo 2 preguntas de seguimiento en la entrevista (sin contar los textos descartados)', segEntrevista <= 2, `${segEntrevista} de seguimiento`));
   const marcas = textosConMarcas(res);
   checks.push(ok('sin_marcas_de_herramienta', 'NINGÚN texto mostrado (preguntas, sugerencias, porqués, Ojo, hoja, pasos, avisos) trae marcas de herramienta, etiquetas ni JSON', marcas.length === 0, marcas.slice(0, 3).map((m) => `${m.donde}: «${m.extracto}»`).join(' | ')));
-  if (esP10) {
-    checks.push(ok('p10_pregunta_mas', 'P10 no recibe rutas: se le pide más información sin presionar', res.rutas === null && res.preguntaTrasConfirmar === true));
-    return checks;
-  }
   const rutas = res.rutas ?? [];
   const crudo = res.crudo ?? [];
   checks.push(ok('tres_rutas_distintas', 'Al menos 3 rutas distintas', new Set(rutas.map((x) => x.id)).size >= 3, `${new Set(rutas.map((x) => x.id)).size} distintas`));
+  if (esP10) {
+    // P10 ("todavía no sé"): NUNCA cero rutas. Sin ninguna coincidencia salen 3 "para explorar", con la señal sinCoincidencias, y a lo sumo 1 seguimiento en la entrevista.
+    const todasExplorar = rutas.length === 3 && rutas.every((x) => x.nivel === 'para explorar' && x.interesesCoinciden.length === 0);
+    checks.push(ok('p10_rutas_para_explorar', 'P10 recibe 3 rutas "para explorar" (sin ninguna coincidencia de interés inventada), con la señal sinCoincidencias y a lo sumo 1 seguimiento en la entrevista', todasExplorar && res.sinCoincidencias === true && segEntrevista <= 1, `${rutas.length} rutas · sinCoincidencias ${res.sinCoincidencias} · ${segEntrevista} seguimiento(s)`));
+  }
   const malos = [];
   for (const x of crudo) {
     const f = carrerasCsv.get(x.id);

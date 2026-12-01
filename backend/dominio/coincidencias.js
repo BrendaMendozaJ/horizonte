@@ -118,6 +118,40 @@ function mejorCandidata(restantes, elegidas) {
   )[0];
 }
 
+const cursosFuertes = (c) => c.evidencia.cursosRelacionados.filter((x) => x.nota === 'AD' || x.nota === 'A').length;
+
+/**
+ * Rutas "para explorar" cuando NO hay ninguna coincidencia de interés. Orden para cada lugar:
+ *  1. carreras con cursos relacionados donde el estudiante tiene AD o A (más cursos fuertes primero);
+ *  2. de la misma área que esas carreras;
+ *  3. presupuesto: primero las que no superan (las que superan van al final y conservan su aviso);
+ *  4. la que cumple la preferencia;
+ *  5. un tipo (universitaria o técnico) distinto de los ya elegidos;
+ *  6. id.
+ * `motivoExplorar` es 'cursos' si salió de un curso fuerte; si no, null (la plantilla neutra no afirma nada que no se sepa).
+ */
+function elegirParaExplorar(todas, cuantas) {
+  const areasFuertes = new Set(todas.filter((c) => cursosFuertes(c) > 0).map((c) => c.carrera.area));
+  const restantes = todas.map((c) => ({ ...c, motivoExplorar: cursosFuertes(c) > 0 ? 'cursos' : null }));
+  const elegidas = [];
+  while (elegidas.length < cuantas && restantes.length) {
+    const tipos = new Set(elegidas.map((c) => c.carrera.tipo));
+    const [mejor] = [...restantes].sort(
+      (a, b) =>
+        Number(cursosFuertes(b) > 0) - Number(cursosFuertes(a) > 0) ||
+        cursosFuertes(b) - cursosFuertes(a) ||
+        Number(areasFuertes.has(b.carrera.area)) - Number(areasFuertes.has(a.carrera.area)) ||
+        rangoPresupuesto(a) - rangoPresupuesto(b) ||
+        Number(b.cumplePreferencia === true) - Number(a.cumplePreferencia === true) ||
+        Number(tipos.has(a.carrera.tipo)) - Number(tipos.has(b.carrera.tipo)) ||
+        a.carrera.id.localeCompare(b.carrera.id),
+    );
+    elegidas.push(mejor);
+    restantes.splice(restantes.indexOf(mejor), 1);
+  }
+  return elegidas;
+}
+
 /**
  * Elige las 3 rutas que se muestran. La hace el CÓDIGO: la IA solo escribe el porqué de estas 3.
  *  1. Primero rutas con al menos una coincidencia de interés que NO superan el presupuesto.
@@ -131,6 +165,8 @@ function mejorCandidata(restantes, elegidas) {
 export function seleccionarRutas(catalogo, perfil, cuantas = RUTAS_A_MOSTRAR) {
   const todas = catalogo.carreras.map((c) => evaluarCarrera(catalogo, perfil, c));
   const conCoincidencia = todas.filter((c) => c.evidencia.interesesCoinciden.length > 0);
+  // NUNCA CERO RUTAS: sin ninguna coincidencia de interés se proponen 3 rutas "para explorar" a partir de lo que SÍ se sabe (los cursos fuertes). No se inventa un interés.
+  if (conCoincidencia.length === 0) return { candidatas: elegirParaExplorar(todas, cuantas), evidenciaSuficiente: false, sinCoincidencias: true };
   const elegidas = [];
   const grupos = [conCoincidencia.filter((c) => c.presupuesto !== 'supera'), conCoincidencia.filter((c) => c.presupuesto === 'supera')];
   for (const grupo of grupos) {
@@ -165,6 +201,5 @@ export function seleccionarRutas(catalogo, perfil, cuantas = RUTAS_A_MOSTRAR) {
       );
     elegidas.push(...resto.slice(0, cuantas - elegidas.length));
   }
-  // Sin ninguna coincidencia (evidenciaSuficiente false) NO se propone nada: la app pregunta más (ese camino no cambia).
-  return { candidatas: elegidas, evidenciaSuficiente: conCoincidencia.length > 0 };
+  return { candidatas: elegidas, evidenciaSuficiente: true, sinCoincidencias: false };
 }

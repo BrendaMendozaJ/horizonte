@@ -159,22 +159,9 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
       }
 
       // Las 3 rutas las elige el CÓDIGO (determinista); el modelo solo escribe el porqué de estas 3.
-      const { candidatas, evidenciaSuficiente } = seleccionarRutas(catalogo, perfil.valor);
-      if (!evidenciaSuficiente) {
-        // Sin ninguna coincidencia exacta no se proponen rutas: se pide más información, sin presionar.
-        return {
-          status: 200,
-          cuerpo: {
-            tipo: 'pregunta',
-            texto:
-              'Todavía sé muy poco para proponerte rutas con sentido. Sin presión: ¿qué actividades concretas disfrutas, aunque sean pequeñas?',
-            sugerencias: SUGERENCIAS_BASE,
-            perfil: { ...perfil.valor, confirmado: false },
-            tema: 'seguimiento', // vuelve a preguntar por intereses: cuenta como seguimiento (aquí no se puede topar: sin rutas no hay nada que mostrar)
-            modo: modelo.modo,
-          },
-        };
-      }
+      // NUNCA CERO RUTAS: sin ninguna coincidencia de interés salen 3 rutas "para explorar" (sinCoincidencias: la pantalla pone un texto fijo encima).
+      // Ya no se vuelve a preguntar después de confirmar.
+      const { candidatas, sinCoincidencias } = seleccionarRutas(catalogo, perfil.valor);
 
       let presentadas;
       try {
@@ -197,7 +184,7 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         });
         // Última barrera: ningún dato de catálogo puede salir distinto al CSV.
         if (rutas.some((r) => diferenciasConCatalogo(r, catalogo).length > 0)) throw new Error('Hechos distintos al catálogo');
-        return { status: 200, cuerpo: { tipo: 'rutas', rutas, antesDeElegir: avisosAntesDeElegir(perfil.valor), modo: modelo.modo } };
+        return { status: 200, cuerpo: { tipo: 'rutas', rutas, antesDeElegir: avisosAntesDeElegir(perfil.valor), sinCoincidencias, modo: modelo.modo } };
       } catch (e) {
         registrarFalla('rutas', e);
         return error(500, MENSAJE_FALLA_INTERNA);

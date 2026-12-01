@@ -72,15 +72,16 @@ describe('flujo completo del navegador contra el servidor', () => {
     expect(n.e.rutas.length).toBeGreaterThanOrEqual(3);
   });
 
-  it('P10 no recibe rutas: vuelve al chat con una pregunta, sin presionar', async () => {
+  it('P10 (sin coincidencias): NO vuelve al chat con otra pregunta; ve 3 rutas "para explorar" con el texto fijo', async () => {
     const n = navegador();
     await n.c.cargar();
     n.dispatch({ tipo: 'usar_ejemplo', perfil: n.e.ejemplos[9].perfil });
     await n.c.confirmar();
-    expect(n.e.paso).toBe('chat');
-    expect(n.e.rutas).toEqual([]);
-    expect(n.e.mensajes.at(-1).rol).toBe('asistente');
-    expect(n.e.perfil.confirmado).toBe(false);
+    expect(n.e.paso).toBe('rutas');
+    expect(n.e.rutas).toHaveLength(3);
+    expect(n.e.sinCoincidencias).toBe(true);
+    expect(n.e.mensajes).toEqual([]); // no se agregó ninguna pregunta nueva
+    expect(n.e.perfil.confirmado).toBe(true);
   });
 
   it('"Ninguna me convence" y luego una corrección vuelven a pedir confirmación', async () => {

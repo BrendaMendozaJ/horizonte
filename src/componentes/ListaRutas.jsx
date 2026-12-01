@@ -1,4 +1,4 @@
-import { esSimulado, rotuloTexto, ROTULO_REGLAS } from '../textos.js';
+import { esSimulado, rotuloTexto, ROTULO_REGLAS, TEXTO_SIN_COINCIDENCIAS } from '../textos.js';
 
 const ESTADO_PRESUPUESTO = {
   entra: (p) => `Con S/ ${p} al mes: el costo referencial máximo entra.`,
@@ -96,9 +96,15 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
   );
 }
 
-export default function ListaRutas({ rutas, antesDeElegir = [], modo, presupuesto, onNinguna, onReiniciar, onComoLlego, onHoja }) {
+export default function ListaRutas({ rutas, antesDeElegir = [], sinCoincidencias = false, onContarMas, modo, presupuesto, onNinguna, onReiniciar, onComoLlego, onHoja }) {
   return (
     <section aria-label="Tus rutas">
+      {sinCoincidencias && (
+        <aside className="aviso" aria-label="Está bien no saber todavía">
+          <p className="rotulo">{ROTULO_REGLAS}</p>
+          <p>{TEXTO_SIN_COINCIDENCIAS}</p>
+        </aside>
+      )}
       <p>No hay un orden de mejor a peor. Son ideas para explorar con calma.</p>
       <p className="suave">
         Una ruta es una carrera o un programa que podrías explorar. Cada bloque dice de dónde sale: de lo que tú contaste, del catálogo de Horizonte (una lista fija de carreras y programas con sus datos), de {esSimulado(modo) ? 'un texto de prueba (sin IA)' : 'la IA'} o de las reglas fijas de Horizonte.
@@ -126,6 +132,11 @@ export default function ListaRutas({ rutas, antesDeElegir = [], modo, presupuest
         {onHoja && (
           <button type="button" className="boton principal ancho" onClick={onHoja}>
             Hoja para conversar en casa
+          </button>
+        )}
+        {onContarMas && (
+          <button type="button" className="boton secundario ancho" onClick={onContarMas}>
+            Contarme más
           </button>
         )}
         <button type="button" className="boton secundario ancho" onClick={onNinguna}>

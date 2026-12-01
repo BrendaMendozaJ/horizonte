@@ -8,7 +8,7 @@ import Marco from './componentes/Marco.jsx';
 import { ErrorHonesto } from './componentes/Piezas.jsx';
 import Portada from './componentes/Portada.jsx';
 import Riesgo from './componentes/Riesgo.jsx';
-import { crearControlador } from './controlador.js';
+import { crearControlador, preguntaParaContarMas } from './controlador.js';
 import { estadoInicial, reducir } from './flujo.js';
 
 // Une las pantallas con la lógica: flujo.js decide los pasos y controlador.js habla con la API.
@@ -18,7 +18,7 @@ export default function App() {
 
   const ultimo = useRef(estado);
   ultimo.current = estado;
-  const { cargar, empezar, enviar, confirmar, reintentar, reiniciar } = useMemo(
+  const { cargar, empezar, enviar, confirmar, reintentar, reiniciar, contarMas } = useMemo(
     () => crearControlador({ dispatch, leer: () => ultimo.current }),
     [],
   );
@@ -65,7 +65,7 @@ export default function App() {
           }
           paso={1}
         >
-          <ListaRutas rutas={estado.rutas} antesDeElegir={estado.antesDeElegir} modo={modo} presupuesto={perfil.presupuesto} onNinguna={() => dispatch({ tipo: 'ninguna_convence' })} onReiniciar={reiniciar} onComoLlego={(id) => dispatch({ tipo: 'ver_como_llego', id })} onHoja={() => dispatch({ tipo: 'ver_hoja' })} />
+          <ListaRutas rutas={estado.rutas} antesDeElegir={estado.antesDeElegir} sinCoincidencias={estado.sinCoincidencias} onContarMas={estado.sinCoincidencias && preguntaParaContarMas(estado) ? contarMas : undefined} modo={modo} presupuesto={perfil.presupuesto} onNinguna={() => dispatch({ tipo: 'ninguna_convence' })} onReiniciar={reiniciar} onComoLlego={(id) => dispatch({ tipo: 'ver_como_llego', id })} onHoja={() => dispatch({ tipo: 'ver_hoja' })} />
         </Marco>
       );
     case 'como_llego': {

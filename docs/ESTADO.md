@@ -35,6 +35,7 @@ saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y est�
 - **No comprobado:** que los cambios de P03 funcionen con la IA real (cuánto cae a plantilla, si el texto sigue siendo útil); Bedrock real con una conversación nueva (R3); la pantalla en un navegador (360 px, teclado, foco, contraste, impresión); revisión humana de textos.
 
 ## Pendiente o bloqueado
+- **Revisar el texto "Está bien no saber todavía…"** (`src/textos.js`, `TEXTO_SIN_COINCIDENCIAS`): propuesta de Claude, sin revisar.
 - **Revisar el banco de preguntas** (`backend/dominio/banco.js`, 8 textos y sus botones): borrador de Claude, sin revisar. Ya no hay preguntas escritas por el modelo.
 - **El modo simulado solo prueba el cableado de la herramienta, no la calidad de la IA.** Sus rutas y textos no valen como resultados del modelo (ver `docs/PRUEBAS.md`).
 - **Selección de rutas por el código** (nueva, probada solo con modelos falsos y en simulado): ver ARQUITECTURA. Falta repetir P03 con IA real (`npm run eval -- --solo P03`): debe salir C26, C25, C39 y el siguiente paso distinto en cada ruta. Pendiente de decidir: aplicar "las que superan, al final" también a las rutas "para explorar" (P04 muestra 2 que superan).
