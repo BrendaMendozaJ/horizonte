@@ -11,6 +11,14 @@ const API = { obtenerInicio, enviarChat, pedirRutas };
  * @param api       se puede cambiar en las pruebas
  */
 export function crearControlador({ dispatch, leer, api = API }) {
+  // Una sola petición de chat o de rutas a la vez, y las respuestas de una conversación ya cerrada se descartan.
+  // `generacion` sube cada vez que se empieza de nuevo; `enVuelo` guarda la generación de la petición en curso.
+  // (La pantalla ya deshabilita los botones mientras espera; esto es la segunda barrera, en la lógica, porque cada
+  // petición de chat o de rutas es una llamada al modelo que se cobra.)
+  let generacion = 0;
+  let enVuelo = null;
+  const haySolicitudEnCurso = () => enVuelo === generacion;
+
   async function cargar() {
     try {
       const d = await api.obtenerInicio();
@@ -21,36 +29,48 @@ export function crearControlador({ dispatch, leer, api = API }) {
   }
 
   async function llamarChat(mensajes, perfil) {
+    const mia = generacion;
+    enVuelo = mia;
     try {
       const r = await api.enviarChat(mensajes, perfil);
+      if (mia !== generacion) return; // llegó tarde: la conversación ya se cerró
       if (r.tipo === 'privacidad') {
         // El historial que se envió son los últimos mensajes: se traducen sus posiciones a las del estado completo.
         const desplazamiento = leer().mensajes.length - mensajes.length;
         dispatch({ tipo: 'privacidad', texto: r.texto, descartar: r.descartar.map((i) => i + desplazamiento) });
       } else dispatch({ tipo: 'chat_ok', respuesta: r });
     } catch (e) {
-      dispatch({ tipo: 'falla', mensaje: e.message, reintento: 'chat' });
+      if (mia === generacion) dispatch({ tipo: 'falla', mensaje: e.message, reintento: 'chat' });
+    } finally {
+      if (enVuelo === mia) enVuelo = null;
     }
   }
 
   async function llamarRutas(perfil) {
+    const mia = generacion;
+    enVuelo = mia;
     try {
       // La confirmación la da la persona al pulsar el botón; aquí solo se envía lo que ya confirmó.
       const r = await api.pedirRutas({ ...perfil, confirmado: true });
+      if (mia !== generacion) return;
       if (r.tipo === 'rutas') dispatch({ tipo: 'rutas_ok', rutas: r.rutas });
       else if (r.tipo === 'pregunta') dispatch({ tipo: 'rutas_pregunta', respuesta: r });
       else throw new ErrorApi('No pude entender la respuesta. Inténtalo de nuevo.');
     } catch (e) {
-      dispatch({ tipo: 'falla', mensaje: e.message, reintento: 'rutas' });
+      if (mia === generacion) dispatch({ tipo: 'falla', mensaje: e.message, reintento: 'rutas' });
+    } finally {
+      if (enVuelo === mia) enVuelo = null;
     }
   }
 
   const empezar = () => {
+    if (haySolicitudEnCurso()) return Promise.resolve();
     dispatch({ tipo: 'empezar' });
     return llamarChat([], perfilVacio());
   };
 
   const enviar = (texto) => {
+    if (haySolicitudEnCurso()) return Promise.resolve();
     // Primera barrera: un dato personal ni siquiera sale del navegador.
     const tipos = detectarDatosPersonales(texto);
     if (tipos.length) {
@@ -64,6 +84,7 @@ export function crearControlador({ dispatch, leer, api = API }) {
   };
 
   const confirmar = () => {
+    if (haySolicitudEnCurso()) return Promise.resolve();
     const { perfil } = leer();
     const tipos = tiposEnPerfil(perfil);
     if (tipos.length) {
@@ -75,6 +96,7 @@ export function crearControlador({ dispatch, leer, api = API }) {
   };
 
   const reintentar = () => {
+    if (haySolicitudEnCurso()) return Promise.resolve();
     const estado = leer();
     if (!estado.error) return Promise.resolve();
     if (estado.error.reintento === 'inicio') {
@@ -88,7 +110,10 @@ export function crearControlador({ dispatch, leer, api = API }) {
     return confirmar();
   };
 
-  const reiniciar = () => dispatch({ tipo: 'reiniciar' });
+  const reiniciar = () => {
+    generacion++; // lo que esté en camino ya no pertenece a esta conversación
+    dispatch({ tipo: 'reiniciar' });
+  };
 
   return { cargar, empezar, enviar, confirmar, reintentar, reiniciar };
 }
