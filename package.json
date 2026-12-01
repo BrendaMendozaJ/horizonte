@@ -8,7 +8,9 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite",
+    "dev:api": "node backend/server.js",
     "build": "vite build",
     "test": "vitest run"
   },

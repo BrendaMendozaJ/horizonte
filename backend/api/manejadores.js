@@ -1,0 +1,128 @@
+// Funciones puras de la API: reciben el cuerpo ya leído y devuelven { status, cuerpo }.
+// No saben nada de HTTP, así pueden moverse a Lambda sin cambios (ARQUITECTURA).
+import { buscarCandidatas } from '../dominio/coincidencias.js';
+import { armarRutas, diferenciasConCatalogo } from '../dominio/rutas.js';
+import { validarMensajes, validarPerfil, validarPresentarRutas } from '../dominio/validacion.js';
+
+const ACCIONES = { pregunta: 'pregunta', confirmar: 'confirmar' };
+const MAX_TEXTO_MODELO = 1000;
+const MAX_SUGERENCIAS = 6;
+const MAX_SUGERENCIA_CARACTERES = 80;
+
+const MENSAJE_FALLA_IA = 'No pude generar la respuesta en este momento. Inténtalo de nuevo en unos segundos.';
+const MENSAJE_FALLA_INTERNA = 'Algo salió mal de nuestro lado. Inténtalo de nuevo.';
+
+const error = (status, mensaje) => ({ status, cuerpo: { tipo: 'error', mensaje } });
+const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const hayEvidenciaMinima = (perfil) => perfil.intereses.length + perfil.interesesLibres.length > 0;
+
+export function crearApi({ catalogo, ejemplos, modelo, log = () => {} }) {
+  /** Registra solo el tipo de falla. Nunca el texto del estudiante ni el mensaje del proveedor. */
+  const registrarFalla = (donde, e) => log({ evento: 'falla', donde, codigo: String(e?.name ?? 'Error').slice(0, 40) });
+
+  return {
+    async salud() {
+      return { status: 200, cuerpo: { estado: 'ok', modo: modelo.modo } };
+    },
+
+    async inicio() {
+      return { status: 200, cuerpo: { modo: modelo.modo, etiquetas: catalogo.etiquetas, ejemplos } };
+    },
+
+    async chat(cuerpo) {
+      if (!esObjeto(cuerpo)) return error(400, 'La solicitud no tiene el formato esperado.');
+      const mensajes = validarMensajes(cuerpo.mensajes ?? []);
+      if (!mensajes.ok) return error(400, mensajes.errores[0]);
+      const perfil = validarPerfil(cuerpo.perfil ?? {}, catalogo);
+      if (!perfil.ok) return error(400, perfil.errores[0]);
+
+      // El modelo nunca confirma: lo que llegue como confirmado se descarta.
+      const perfilActual = { ...perfil.valor, confirmado: false };
+      let salida;
+      try {
+        salida = await modelo.conversar({ mensajes: mensajes.valor, perfil: perfilActual, catalogo });
+      } catch (e) {
+        registrarFalla('chat', e);
+        return error(502, MENSAJE_FALLA_IA);
+      }
+
+      // La salida del modelo tampoco es de fiar: se valida igual que lo que llega del navegador.
+      const nuevo = esObjeto(salida) ? validarPerfil(salida.perfil ?? {}, catalogo) : { ok: false };
+      const sugerencias = Array.isArray(salida?.sugerencias) ? salida.sugerencias : [];
+      const sugerenciasOk =
+        sugerencias.length <= MAX_SUGERENCIAS &&
+        sugerencias.every((s) => typeof s === 'string' && s.trim() && s.length <= MAX_SUGERENCIA_CARACTERES);
+      const textoOk = typeof salida?.texto === 'string' && salida.texto.trim() && salida.texto.length <= MAX_TEXTO_MODELO;
+      if (!nuevo.ok || !ACCIONES[salida?.accion] || !textoOk || !sugerenciasOk) {
+        registrarFalla('chat', { name: 'SalidaInvalida' });
+        return error(502, MENSAJE_FALLA_IA);
+      }
+      const perfilNuevo = { ...nuevo.valor, confirmado: false };
+
+      // La puerta "Esto entendí" solo se abre si hay evidencia mínima (regla del código, no del modelo).
+      if (salida.accion === 'confirmar' && !hayEvidenciaMinima(perfilNuevo)) {
+        return {
+          status: 200,
+          cuerpo: {
+            tipo: 'pregunta',
+            texto: 'Antes de seguir necesito saber un poco más de ti. ¿Qué cosas te gusta hacer?',
+            sugerencias: catalogo.etiquetas.slice(0, 6),
+            perfil: perfilNuevo,
+            modo: modelo.modo,
+          },
+        };
+      }
+      const respuesta = { tipo: salida.accion, texto: salida.texto.trim(), perfil: perfilNuevo, modo: modelo.modo };
+      if (sugerencias.length) respuesta.sugerencias = sugerencias.map((s) => s.trim());
+      return { status: 200, cuerpo: respuesta };
+    },
+
+    async rutas(cuerpo) {
+      if (!esObjeto(cuerpo)) return error(400, 'La solicitud no tiene el formato esperado.');
+      const perfil = validarPerfil(cuerpo.perfil, catalogo);
+      if (!perfil.ok) return error(400, perfil.errores[0]);
+      if (perfil.valor.confirmado !== true) {
+        return error(400, 'Primero confirma «Esto entendí» para ver tus rutas.');
+      }
+
+      const { candidatas, evidenciaSuficiente } = buscarCandidatas(catalogo, perfil.valor);
+      if (!evidenciaSuficiente) {
+        // Sin ninguna coincidencia exacta no se proponen rutas: se pide más información, sin presionar.
+        return {
+          status: 200,
+          cuerpo: {
+            tipo: 'pregunta',
+            texto:
+              'Todavía sé muy poco para proponerte rutas con sentido. Sin presión: ¿qué actividades concretas disfrutas, aunque sean pequeñas?',
+            sugerencias: catalogo.etiquetas.slice(0, 6),
+            perfil: { ...perfil.valor, confirmado: false },
+            modo: modelo.modo,
+          },
+        };
+      }
+
+      let presentadas;
+      try {
+        const salida = await modelo.presentarRutas({ perfil: perfil.valor, candidatas, catalogo });
+        presentadas = validarPresentarRutas(salida, candidatas);
+      } catch (e) {
+        registrarFalla('rutas', e);
+        return error(502, MENSAJE_FALLA_IA);
+      }
+      if (!presentadas.ok) {
+        registrarFalla('rutas', { name: 'RutasInvalidas' });
+        return error(502, MENSAJE_FALLA_IA);
+      }
+
+      try {
+        const rutas = armarRutas(catalogo, candidatas, presentadas.valor);
+        // Última barrera: ningún dato de catálogo puede salir distinto al CSV.
+        if (rutas.some((r) => diferenciasConCatalogo(r, catalogo).length > 0)) throw new Error('Hechos distintos al catálogo');
+        return { status: 200, cuerpo: { tipo: 'rutas', rutas, modo: modelo.modo } };
+      } catch (e) {
+        registrarFalla('rutas', e);
+        return error(500, MENSAJE_FALLA_INTERNA);
+      }
+    },
+  };
+}
