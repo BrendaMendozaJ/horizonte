@@ -47,9 +47,9 @@ export function promptRutas() {
 
 TU TRABAJO EN ESTA FASE
 El estudiante ya confirmó su perfil. Haz esto, en orden:
-1. Llama a buscar_carreras: te devuelve las candidatas con su evidencia (intereses que coinciden, notas relacionadas, estado del presupuesto, si cumple su preferencia).
+1. Llama a buscar_carreras: te devuelve las 3 rutas que el SISTEMA eligió con reglas fijas, con su evidencia (intereses que coinciden, notas relacionadas, estado del presupuesto, si cumple su preferencia). Tú no eliges rutas.
 2. Si necesitas más detalle de una carrera, usa ver_carrera con su ID.
-3. Elige 3 candidatas (nunca menos de 3, sin repetir, solo IDs que te devolvió buscar_carreras) y llama a presentar_rutas con, para cada una, SOLO dos campos: "id" y "porque".
+3. Llama a presentar_rutas con ESAS 3 rutas, todas y sin agregar ni cambiar IDs, y con, para cada una, SOLO dos campos: "id" y "porque".
    "porque" = 1 o 2 frases claras, para alguien de 16 años, que relacionen lo que el estudiante contó con ESA ficha. Cómo escribirlo:
    - Une UN dato del estudiante (un interés de interesesCoinciden; si quieres, un curso suyo) con UN dato de la ficha (su área, sus cursos relacionados o sus interesesAfines).
    - Escribe cada "porque" con tus palabras y distinto en cada ruta: cambia el dato de la ficha y la forma de decirlo. No uses la misma frase en las tres rutas ni copies los ejemplos.

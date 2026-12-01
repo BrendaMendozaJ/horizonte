@@ -17,6 +17,7 @@ import {
   plantillaSiguientePaso,
   validarPorque,
 } from '../backend/dominio/explicaciones.js';
+import { motivoDeTextoNoMostrable } from '../backend/dominio/textoVisible.js';
 import { catalogo, ejemplo } from './ayudas.js';
 
 const p03 = { ...ejemplo('P03'), confirmado: true };
@@ -273,7 +274,7 @@ describe('plantillas: claras, gramaticales y seguras', () => {
   });
 
   it('el siguiente paso y las preguntas de casa son fijas, mandan a un docente o familiar y no prometen nada', () => {
-    const t = [plantillaSiguientePaso(), ...plantillaPreguntasCasa()].join(' ');
+    const t = [plantillaSiguientePaso(), ...plantillaPreguntasCasa()].join(' '); // la frase general (sin carrera)
     expect(plantillaPreguntasCasa()).toHaveLength(3);
     expect(t).toMatch(/docente|familiar/);
     expect(t).not.toMatch(/desconocid|beca|sueldo|garantiz|segur[oa] |\d/i);
@@ -339,5 +340,42 @@ describe('avisosAntesDeElegir: lo que vale para todas las rutas, una sola vez', 
   it('cada aviso aparece UNA vez (no se repite por ruta)', () => {
     const lista = avisos();
     expect(new Set(lista).size).toBe(lista.length);
+  });
+});
+
+describe('"Siguiente paso": distinto por ruta y armado SOLO con campos del catálogo', () => {
+  const paso = (id) => plantillaSiguientePaso({ carrera: catalogo.porId.get(id) });
+
+  it('tiene la forma pedida, con el nombre de la ruta y sus requisitos tal cual el catálogo', () => {
+    expect(paso('C26')).toBe('Averigua qué piden para entrar a Diseño Gráfico: Secundaria completa; algunas instituciones piden prueba de aptitud. Anótalo para conversarlo en casa.');
+    expect(paso('C39')).toBe('Averigua qué piden para entrar a Marketing Digital y Publicidad: Secundaria completa. Anótalo para conversarlo en casa.');
+  });
+
+  it('es distinto entre carreras (cada una trae su nombre y sus requisitos)', () => {
+    const textos = catalogo.carreras.map((c) => paso(c.id));
+    expect(new Set(textos).size).toBe(catalogo.carreras.length);
+  });
+
+  it('para las 40 carreras: sin cifras inventadas, porcentajes, sueldos, becas ni promesas, y pasa el filtro de texto seguro', () => {
+    for (const c of catalogo.carreras) {
+      const t = paso(c.id);
+      expect(motivoDeTextoNoMostrable(t), `${c.id}: ${t}`).toBe(null);
+      expect(t, c.id).not.toMatch(/%|sueldo|salario|beca|gana|garantiz|segur[oa]/i);
+      for (const r of c.requisitos) expect(t, `${c.id} ${r}`).toContain(r); // todo requisito sale del catálogo, ninguno inventado
+      // lo único que no es del catálogo es la frase fija
+      const resto = t.replace(c.nombre, '').replace(c.requisitos.join('; '), '');
+      expect(resto, c.id).toBe('Averigua qué piden para entrar a : . Anótalo para conversarlo en casa.');
+    }
+  });
+
+  it('no manda a contactar a nadie ni inventa quién responde', () => {
+    for (const c of catalogo.carreras) {
+      const fija = paso(c.id).replace(c.nombre, '').replace(c.requisitos.join('; '), ''); // solo la parte que escribe el código
+      expect(fija, c.id).not.toMatch(/contacta|llama|escribe a|desconocid|empresa|profesional/i);
+    }
+  });
+
+  it('sin carrera (no debería pasar) cae a la frase general, sin inventar nada', () => {
+    expect(plantillaSiguientePaso()).toBe('Esta semana, pregúntale a un docente o a un familiar qué saben de esta ruta y anota tus dudas.');
   });
 });

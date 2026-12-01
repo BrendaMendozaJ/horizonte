@@ -59,7 +59,7 @@ const ESPECIFICACIONES = {
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   buscar_carreras: {
-    description: 'Devuelve las carreras candidatas con la evidencia calculada por el sistema. Solo con el perfil confirmado.',
+    description: 'Devuelve las 3 rutas que el sistema eligió con reglas fijas, con la evidencia que calculó. Solo con el perfil confirmado.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   ver_carrera: {

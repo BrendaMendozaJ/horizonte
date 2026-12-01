@@ -26,7 +26,7 @@ export function armarRutas(catalogo, candidatas, presentadas, perfil, { alElegir
       ojo: armarOjo({ candidata }), // CÓDIGO: solo lo propio de esta ruta (puede ir vacío)
       porque: porque.porque, // IA si pasó la validación y no es igual a la plantilla; si no, plantilla del código
       porqueHoja: plantillaPorqueHoja({ candidata }), // CÓDIGO: "Por qué aparece" de la hoja para casa (sin notas)
-      siguientePaso: plantillaSiguientePaso(), // CÓDIGO (frase fija)
+      siguientePaso: plantillaSiguientePaso({ carrera }), // CÓDIGO: distinto por ruta; solo nombre y requisitos del catálogo
       preguntasParaCasa: plantillaPreguntasCasa(), // CÓDIGO (frases fijas)
       origen: { porque: porque.origen }, // 'ia' | 'plantilla': la pantalla rotula según esto
     };

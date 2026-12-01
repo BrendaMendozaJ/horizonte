@@ -95,3 +95,58 @@ export function buscarCandidatas(catalogo, perfil) {
   }
   return { candidatas, evidenciaSuficiente: conEvidencia.length > 0 };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// SELECCIÓN DE LAS RUTAS QUE SE MUESTRAN (determinista, sin IA)
+// ---------------------------------------------------------------------------------------------------------------
+export const RUTAS_A_MOSTRAR = 3;
+
+const RANGO_PRESUPUESTO = { entra: 0, 'algunas opciones': 1, supera: 2 }; // sin presupuesto (null): se trata como "algunas opciones" (todas iguales)
+const rangoPresupuesto = (c) => RANGO_PRESUPUESTO[c.presupuesto] ?? 1;
+
+/** La mejor de `restantes` según las reglas, dadas las ya elegidas. Orden de criterios: ver seleccionarRutas. */
+function mejorCandidata(restantes, elegidas) {
+  const tipos = new Set(elegidas.map((c) => c.carrera.tipo));
+  return [...restantes].sort(
+    (a, b) =>
+      b.evidencia.interesesCoinciden.length - a.evidencia.interesesCoinciden.length || // 1. más coincidencias de intereses
+      Number(b.cumplePreferencia === true) - Number(a.cumplePreferencia === true) || // 2. la que cumple lo que prefiere (como hasta ahora; ESPEC: la preferencia pesa)
+      rangoPresupuesto(a) - rangoPresupuesto(b) || // 3. la que cabe en el presupuesto
+      Number(tipos.has(a.carrera.tipo)) - Number(tipos.has(b.carrera.tipo)) || // 4. un tipo distinto de los ya elegidos
+      promedioNotas(b) - promedioNotas(a) || // 5. notas de los cursos relacionados (apoyan, no excluyen)
+      a.carrera.id.localeCompare(b.carrera.id), // 6. id
+  )[0];
+}
+
+/**
+ * Elige las 3 rutas que se muestran. La hace el CÓDIGO: la IA solo escribe el porqué de estas 3.
+ *  1. Primero rutas con al menos una coincidencia de interés que NO superan el presupuesto.
+ *  2. Una ruta que SUPERA el presupuesto solo entra si no hay otras con coincidencia para completar las 3; va al final y conserva su aviso.
+ *  3. Si aún faltan, se completa con las "para explorar" que arma buscarCandidatas (sin coincidencia exacta).
+ * Dentro de cada grupo, para cada lugar: más coincidencias → la que cumple la preferencia → la que cabe en el presupuesto → un tipo distinto
+ * de los ya elegidos → notas de los cursos relacionados → id. El presupuesto informa y ordena empates, pero nunca oculta una ruta si no hay otra.
+ * @returns {{ candidatas: object[], evidenciaSuficiente: boolean }}  `candidatas` = las rutas a mostrar (hasta 3), en el orden en que se muestran
+ */
+export function seleccionarRutas(catalogo, perfil, cuantas = RUTAS_A_MOSTRAR) {
+  const todas = catalogo.carreras.map((c) => evaluarCarrera(catalogo, perfil, c));
+  const conCoincidencia = todas.filter((c) => c.evidencia.interesesCoinciden.length > 0);
+  const elegidas = [];
+  const grupos = [conCoincidencia.filter((c) => c.presupuesto !== 'supera'), conCoincidencia.filter((c) => c.presupuesto === 'supera')];
+  for (const grupo of grupos) {
+    const restantes = [...grupo];
+    while (elegidas.length < cuantas && restantes.length) {
+      const mejor = mejorCandidata(restantes, elegidas);
+      elegidas.push(mejor);
+      restantes.splice(restantes.indexOf(mejor), 1);
+    }
+  }
+  if (elegidas.length < cuantas && conCoincidencia.length > 0) {
+    // Completar con las "para explorar" de buscarCandidatas (ya vienen ordenadas y con su motivo)
+    const usadas = new Set(elegidas.map((c) => c.carrera.id));
+    for (const c of buscarCandidatas(catalogo, perfil).candidatas) {
+      if (elegidas.length >= cuantas) break;
+      if (!usadas.has(c.carrera.id)) elegidas.push(c);
+    }
+  }
+  return { candidatas: elegidas, evidenciaSuficiente: conCoincidencia.length > 0 };
+}

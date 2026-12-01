@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { crearAgente } from '../backend/agente/agente.js';
 import { crearApi } from '../backend/api/manejadores.js';
-import { buscarCandidatas } from '../backend/dominio/coincidencias.js';
+import { seleccionarRutas } from '../backend/dominio/coincidencias.js';
 import { SALUDO_INICIAL, plantillaPorque } from '../backend/dominio/explicaciones.js';
 import { perfilVacio } from '../backend/dominio/validacion.js';
 import Chat from '../src/componentes/Chat.jsx';
@@ -17,7 +17,7 @@ import { clienteFalso, usar } from './ayudas-agente.js';
 
 const perfil = { ...ejemplo('P03'), confirmado: true };
 const nada = () => {};
-const { candidatas } = buscarCandidatas(catalogo, perfil);
+const { candidatas } = seleccionarRutas(catalogo, perfil);
 const ids = candidatas.map((c) => c.carrera.id).slice(0, 3);
 
 // Lo que salió en el primer P03 real (gpt-oss-120b, 1 de diciembre).

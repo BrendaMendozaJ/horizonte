@@ -1,6 +1,6 @@
 // Funciones puras de la API: reciben el cuerpo ya leído y devuelven { status, cuerpo }.
 // No saben nada de HTTP, así pueden moverse a Lambda sin cambios (ARQUITECTURA).
-import { buscarCandidatas } from '../dominio/coincidencias.js';
+import { seleccionarRutas } from '../dominio/coincidencias.js';
 import { GLOSARIO, terminosPublicables } from '../dominio/glosario.js';
 import { MAX_SEGUIMIENTOS, TEXTO_CONFIRMAR, contarSeguimientos, esTemaValido, seriaSeguimiento } from '../dominio/entrevista.js';
 import { hayTextoNoMostrableEnPerfil, motivoDeTextoNoMostrable } from '../dominio/textoVisible.js';
@@ -186,7 +186,8 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         return error(400, 'Primero confirma «Esto entendí» para ver tus rutas.');
       }
 
-      const { candidatas, evidenciaSuficiente } = buscarCandidatas(catalogo, perfil.valor);
+      // Las 3 rutas las elige el CÓDIGO (determinista); el modelo solo escribe el porqué de estas 3.
+      const { candidatas, evidenciaSuficiente } = seleccionarRutas(catalogo, perfil.valor);
       if (!evidenciaSuficiente) {
         // Sin ninguna coincidencia exacta no se proponen rutas: se pide más información, sin presionar.
         return {

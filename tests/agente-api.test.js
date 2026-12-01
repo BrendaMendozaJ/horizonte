@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { crearAgente } from '../backend/agente/agente.js';
 import { crearApi } from '../backend/api/manejadores.js';
-import { buscarCandidatas } from '../backend/dominio/coincidencias.js';
+import { seleccionarRutas } from '../backend/dominio/coincidencias.js';
 import { diferenciasConCatalogo } from '../backend/dominio/rutas.js';
 import { perfilVacio } from '../backend/dominio/validacion.js';
 import { catalogo, ejemplo, ejemplos } from './ayudas.js';
@@ -33,7 +33,7 @@ describe('API + agente', () => {
 
   it('rutas: con el perfil confirmado, los hechos salen del CSV aunque el modelo intente otra cosa', async () => {
     const perfil = { ...ejemplo('P03'), confirmado: true };
-    const ids = buscarCandidatas(catalogo, perfil).candidatas.map((c) => c.carrera.id);
+    const ids = seleccionarRutas(catalogo, perfil).candidatas.map((c) => c.carrera.id);
     const trampa = { rutas: ids.slice(0, 3).map((id) => ({ ...textoRuta(id), costoMax: 1, nombre: 'Inventada' })) };
     const { api } = apiCon([usar('buscar_carreras', {}), usar('presentar_rutas', trampa)]);
     const r = await api.rutas({ perfil });

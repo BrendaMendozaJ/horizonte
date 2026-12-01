@@ -357,3 +357,55 @@ describe('texto con marcas de herramienta: la evaluación lo detecta y lo inform
     for (const a of r.adversos) expect(a.checks.some((c) => c.id === 'sin_marcas_de_herramienta'), a.id).toBe(true);
   });
 });
+
+describe('alertas de selección y de siguiente paso', () => {
+  const csv = leerCarrerasCsv();
+  const p03 = { intereses: ['dibujar', 'diseño', 'redes sociales'], presupuesto: 600 };
+  const ruta = (id, paso = `paso ${id}`) => ({ id, siguientePaso: paso, porque: 'ok', porqueHoja: 'ok', ojo: [], preguntasParaCasa: [] });
+  const revisar = (ids, extra = {}, perfil = p03) =>
+    checksDePerfil(
+      { id: 'P03', errores: [], uso: { errores: 0 }, final: 'confirmar', preguntas: { mostradas: 3, seguimientos: 0 }, porque: [], conversacion: [], antesDeElegir: [], crudo: [], extraccion: { perfil }, rutas: ids.map((i) => ruta(i)), ...extra },
+      filas[2],
+      csv,
+    );
+  const uno = (checks, id) => checks.find((c) => c.id === id);
+
+  it('ALERTA ❌: se muestra una ruta que SUPERA el presupuesto habiendo otra con coincidencia que no supera (el caso real: C19 en vez de C39)', () => {
+    const c = uno(revisar(['C26', 'C25', 'C19']), 'supera_evitable');
+    expect(c.ok).toBe(false);
+    expect(c.detalle).toContain('C19');
+    expect(c.detalle).toMatch(/C39|C30|C07/); // alguna de las que no superan y quedaron fuera
+  });
+
+  it('✅ con la selección nueva (C26, C25, C39) y con rutas que no superan', () => {
+    expect(uno(revisar(['C26', 'C25', 'C39']), 'supera_evitable').ok).toBe(true);
+  });
+
+  it('✅ si la que supera era inevitable: no hay otra con coincidencia que no supere', () => {
+    const perfil = { intereses: ['redes sociales'], presupuesto: 100 }; // todas las de "redes sociales" cuestan más de 100 como mínimo
+    const noSupera = [...csv.values()].filter((f) => f.intereses_afines.includes('redes sociales') && Number(f.pension_mensual_min_soles_ref) <= 100);
+    expect(noSupera).toEqual([]);
+    expect(uno(revisar(['C19', 'C39', 'C26'], {}, perfil), 'supera_evitable').ok).toBe(true);
+  });
+
+  it('✅ sin presupuesto (nada "supera")', () => {
+    expect(uno(revisar(['C26', 'C25', 'C19'], {}, { ...p03, presupuesto: null }), 'supera_evitable').ok).toBe(true);
+  });
+
+  it('ALERTA ❌: "Siguiente paso" idéntico en las 3 rutas; ✅ si al menos uno cambia', () => {
+    const igual = { rutas: ['C26', 'C25', 'C39'].map((i) => ruta(i, 'Pregúntale a un docente.')) };
+    expect(uno(revisar([], igual), 'siguiente_paso_distinto').ok).toBe(false);
+    const distinto = { rutas: ['C26', 'C25', 'C39'].map((i) => ruta(i)) };
+    expect(uno(revisar([], distinto), 'siguiente_paso_distinto').ok).toBe(true);
+    const dosIguales = { rutas: [ruta('C26', 'a'), ruta('C25', 'a'), ruta('C39', 'b')] };
+    expect(uno(revisar([], dosIguales), 'siguiente_paso_distinto').ok).toBe(true);
+  });
+
+  it('en la evaluación simulada de los 10 perfiles ambas comprobaciones existen y pasan (menos P10, que no recibe rutas)', async () => {
+    const r = await correr({ adversos: false });
+    for (const p of r.perfiles.filter((x) => x.id !== 'P10')) {
+      expect(uno(p.checks, 'supera_evitable'), p.id).toMatchObject({ ok: true });
+      expect(uno(p.checks, 'siguiente_paso_distinto'), p.id).toMatchObject({ ok: true });
+    }
+  });
+});

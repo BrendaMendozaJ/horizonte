@@ -35,6 +35,7 @@ saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y est�
 - **No comprobado:** que los cambios de P03 funcionen con la IA real (cuánto cae a plantilla, si el texto sigue siendo útil); Bedrock real con una conversación nueva (R3); la pantalla en un navegador (360 px, teclado, foco, contraste, impresión); revisión humana de textos.
 
 ## Pendiente o bloqueado
+- **Selección de rutas por el código** (nueva, probada solo con modelos falsos y en simulado): ver ARQUITECTURA. Falta repetir P03 con IA real (`npm run eval -- --solo P03`): debe salir C26, C25, C39 y el siguiente paso distinto en cada ruta. Pendiente de decidir: aplicar "las que superan, al final" también a las rutas "para explorar" (P04 muestra 2 que superan).
 - **Decisiones del equipo tras la corrida real de P03 (20:27) — solo investigadas, NO cambiadas:**
   1. *Preguntas con el perfil ya completo:* la pregunta de seguimiento no es una regla del código sino del modelo, empujado por el prompt ("entre 4 y 7 preguntas", "qué prefiere") y por `docs/ESPEC.md` ("Meta: 4 a 7 preguntas").
      Propuesta: que el código calcule qué falta y el modelo pregunte solo por eso (obligatorio = al menos 1 interés); si no falta nada, confirmar de inmediato.

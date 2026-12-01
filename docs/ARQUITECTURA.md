@@ -207,6 +207,18 @@ Caso real (P03, 1 de dic): el modelo escribió una llamada a herramienta como te
 - Las únicas peticiones de chat sin mensaje nuevo del estudiante son el **saludo inicial** (`empezar`, mensajes vacíos), que ahora **no llama al modelo** (texto fijo
   del servidor), y "Intentar de nuevo" tras un error.
 
+## Selección de las 3 rutas (`seleccionarRutas`, `dominio/coincidencias.js`): la hace el CÓDIGO, sin IA
+La IA ya no elige rutas: `buscar_carreras` le entrega SOLO las 3 que eligió el código y ella escribe el porqué de esas 3. Antes elegía el modelo entre hasta 8 candidatas
+(temperatura 0,3): en 3 de 3 corridas de P03 tomó las 3 primeras (C26, C25, C19) y C19 **supera** el presupuesto (S/ 700 a 2400 con S/ 600) mientras C39 (técnico, S/ 350 a 1100) no.
+- **Grupos, en este orden:** (1) rutas con al menos una coincidencia de interés que **no superan** el presupuesto; (2) rutas con coincidencia que **superan**: solo entran si el grupo 1 no completa las 3, van al final y conservan su aviso;
+  (3) si aún faltan, las "para explorar" que arma `buscarCandidatas`.
+- **Dentro de un grupo, para cada lugar:** más coincidencias de intereses → la que cumple la preferencia (como hasta ahora; ESPEC: la preferencia pesa) → la que cabe en el presupuesto (entra, luego algunas opciones) →
+  un tipo distinto de los ya elegidos → notas de los cursos relacionados (apoyan, no excluyen) → id.
+- **Regla del presupuesto:** informa y desempata, **nunca oculta** una ruta si no hay otra con coincidencia (si todas superan, se muestran 3 con "supera"). Sin presupuesto no existe "supera".
+- `buscarCandidatas` sigue existiendo (hasta 8, regla anterior) como insumo de las "para explorar" y de las pruebas.
+- **Límite conocido:** las "para explorar" (sin ninguna coincidencia de interés) se ordenan como antes, **sin mirar el presupuesto**: en P04 la 3.ª ruta (C19) es de ese grupo y supera. Propuesta: aplicar también ahí "las que superan, al final".
+- **"Siguiente paso" por ruta:** «Averigua qué piden para entrar a <nombre>: <requisitos>. Anótalo para conversarlo en casa.» con solo campos del catálogo; pasa el filtro de texto seguro.
+
 ## Búsqueda de candidatas (`dominio/coincidencias.js`)
 - No es una nota única. Para cada carrera calcula: intereses exactos, cursos relacionados con sus notas,
   estado de presupuesto y si cumple la preferencia.

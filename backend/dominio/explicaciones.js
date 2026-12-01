@@ -123,8 +123,14 @@ export function plantillaPorqueHoja({ candidata }) {
 export const SALUDO_INICIAL =
   '¡Hola! Soy Horizonte. Te voy a hacer unas preguntas para conocerte. Para empezar: ¿qué actividades disfrutas o harías aunque nadie te las pida?';
 
-export const plantillaSiguientePaso = () =>
-  'Esta semana, pregúntale a un docente o a un familiar qué saben de esta ruta y anota tus dudas.';
+/**
+ * Siguiente paso de UNA ruta. Distinto por ruta porque usa solo campos del catálogo (el nombre y los requisitos): nada inventado,
+ * sin cifras, sueldos, becas ni promesas. Sin carrera (no debería pasar) cae a la frase general.
+ */
+export const plantillaSiguientePaso = ({ carrera } = {}) =>
+  carrera?.requisitos?.length
+    ? `Averigua qué piden para entrar a ${carrera.nombre}: ${carrera.requisitos.join('; ')}. Anótalo para conversarlo en casa.`
+    : 'Esta semana, pregúntale a un docente o a un familiar qué saben de esta ruta y anota tus dudas.';
 
 export const plantillaPreguntasCasa = () => [
   '¿Qué piensan de que explore esta ruta?',

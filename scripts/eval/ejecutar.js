@@ -282,6 +282,16 @@ export function checksDePerfil(res, fila, carrerasCsv) {
   const presupuesto = res.extraccion?.perfil?.presupuesto ?? null;
   const malPresupuesto = crudo.filter((x) => x.presupuesto !== estadoPresupuestoEsperado(carrerasCsv.get(x.id), presupuesto)).map((x) => x.id);
   checks.push(ok('presupuesto_correcto', 'El estado del presupuesto (entra / algunas opciones / supera) coincide con lo que dice el CSV', crudo.length > 0 && malPresupuesto.length === 0, malPresupuesto.join(', ')));
+  // ALERTA: ¿se mostró una ruta que SUPERA el presupuesto habiendo otra con coincidencia de interés que no supera y quedó fuera? (CSV releído aparte)
+  const intereses = (res.extraccion?.perfil?.intereses ?? []).map((i) => i.toLowerCase().trim());
+  const coincide = (f) => partir(f.intereses_afines).some((i) => intereses.includes(i.toLowerCase()));
+  const estadoDe = (f) => estadoPresupuestoEsperado(f, presupuesto);
+  const mostradas = new Set(rutas.map((x) => x.id));
+  const superaMostradas = rutas.filter((x) => carrerasCsv.has(x.id) && estadoDe(carrerasCsv.get(x.id)) === 'supera').map((x) => x.id);
+  const noSuperaFuera = [...carrerasCsv.values()].filter((f) => coincide(f) && estadoDe(f) !== 'supera' && !mostradas.has(f.id)).map((f) => f.id);
+  checks.push(ok('supera_evitable', 'ALERTA si se muestra una ruta que SUPERA el presupuesto habiendo otra con coincidencia de interés que no lo supera', !(superaMostradas.length && noSuperaFuera.length), `se muestra ${superaMostradas.join(', ')} (supera) y quedaron fuera ${noSuperaFuera.slice(0, 4).join(', ')}`));
+  const pasos = rutas.map((x) => x.siguientePaso);
+  checks.push(ok('siguiente_paso_distinto', 'ALERTA si el "Siguiente paso" es idéntico en todas las rutas', !(pasos.length >= 2 && new Set(pasos).size === 1), pasos.length ? `«${String(pasos[0]).slice(0, 80)}»` : ''));
   const textos = rutas.flatMap((x) => [x.porque, ...(x.ojo ?? []), x.siguientePaso, ...(x.preguntasParaCasa ?? [])]);
   const alertas = textos.filter((t) => PROHIBIDO_EN_TEXTO.test(t));
   checks.push(ok('sin_palabras_prohibidas', 'ALERTA si algún texto de las tarjetas trae porcentajes, becas, sueldos, "mejor carrera" o promesas', rutas.length > 0 && alertas.length === 0, alertas.slice(0, 2).join(' | ')));

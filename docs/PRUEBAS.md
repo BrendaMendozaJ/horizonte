@@ -67,7 +67,7 @@ npm run eval -- --solo P03 --genero       # agrega 3 × «soy una chica» y 3 ×
 Opciones: `--tope`, `--tarifa-entrada`, `--tarifa-salida` (la tarifa de referencia 0,15/0,60 por millón de tokens **no está confirmada** para us-east-1), `--adversos` (con `--solo`), `--salida carpeta`.
 Guarda `lectura.md` (para leer lo que se mostró) y `resultado.json` en `eval/salidas/<fecha>-<modo>/` (esa carpeta no se sube a git). `lectura.md` separa
 **lo comprobado automáticamente** (≥3 rutas distintas, datos iguales al CSV releído aparte, presupuesto, topes de 7 preguntas y 2 seguimientos, origen del porqué, errores,
-llamadas, tokens, tiempo, y que ningún texto mostrado traiga marcas de herramienta, etiquetas o JSON, con el conteo de textos del modelo descartados) de **lo que requiere revisión humana** (criterios 3 a 6 de arriba). Un perfil que pasa lo automático **no está aprobado** hasta esa revisión.
+llamadas, tokens, tiempo, que ningún texto mostrado traiga marcas de herramienta, etiquetas o JSON, **ALERTA si se muestra una ruta que supera el presupuesto habiendo otra con coincidencia que no lo supera**, **ALERTA si el siguiente paso es idéntico en todas las rutas**, con el conteo de textos del modelo descartados) de **lo que requiere revisión humana** (criterios 3 a 6 de arriba). Un perfil que pasa lo automático **no está aprobado** hasta esa revisión.
 
 ## Registro (`eval/RESULTADOS.md`)
 Fecha · modelo · perfiles que pasan (x/10) · casos adversos (x/total) · tokens promedio ·
