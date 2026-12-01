@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horizonte: referencia visual</title>
+<link rel="stylesheet" href="../src/styles/tokens.css">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Fraunces:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box} body{margin:0;background:var(--fondo);color:var(--texto);font:var(--texto-base)/1.5 var(--fuente-texto)}
+.pantalla{max-width:390px;margin:0 auto}
+.titulo-ref{margin:0;padding:10px 16px;font-size:.8rem;font-weight:700;background:#fff;color:#251f47}
+button{min-height:48px;border:0;border-radius:var(--radio-pildora);padding:0 22px;font:700 1rem var(--fuente-texto);cursor:pointer}
+button.principal{background:var(--primario);color:var(--sobre-primario)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--foco);outline-offset:3px}
+.paisaje{position:absolute;left:0;bottom:0;width:100%;object-fit:cover;object-position:bottom}
+em{font-family:var(--fuente-acento);font-weight:500;color:var(--dorado)}
+.inicio{position:relative;overflow:hidden;background:var(--cielo);color:var(--sobre-cielo);padding:20px 16px 150px;text-align:center}
+.inicio .paisaje{height:150px}
+.inicio header{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.inicio .aviso{font-size:.8rem;font-weight:400;border:1px solid #bdb6e6;border-radius:999px;padding:6px 12px}
+.inicio h1{font-size:2.35rem;line-height:1.1;font-weight:600;margin:28px 0 12px}
+.chat{position:relative;background:var(--superficie);color:var(--texto);border-radius:var(--radio);padding:18px;text-align:left;margin-top:20px}
+.chat input{width:100%;min-height:50px;border:1px solid var(--borde);border-radius:999px;padding:0 18px;font:1rem var(--fuente-texto);margin:12px 0 8px}
+.chat button.principal{width:100%}
+.sugerencias{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.sugerencias button{min-height:44px;background:var(--superficie);color:var(--texto);border:1px solid var(--borde-suave);font-size:.9rem;font-weight:600;padding:0 16px}
+.suave{color:var(--texto-suave);font-size:.85rem;margin:0}
+.cabecera{position:relative;height:150px;overflow:hidden;background:var(--cielo-corto);color:var(--sobre-cielo)}
+.cabecera .paisaje{height:90px}
+.cabecera div{position:relative;padding:16px} .cabecera h1{margin:4px 0 0;font-size:1.6rem;font-weight:600}
+.cuerpo{padding:14px 16px 24px}
+.pasos{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:.7rem}
+.pasos li{border-top:4px solid var(--paso-pendiente);padding-top:6px}
+.pasos li.hecho{border-color:var(--acento)} .pasos li[aria-current]{border-color:var(--acento);font-weight:700}
+.tarjeta{background:var(--superficie);border-radius:var(--radio);padding:18px;margin-top:12px}
+.tarjeta h2{margin:0;font-size:1.5rem;font-weight:600} .bloque{margin-top:14px}
+.rotulo{display:block;font-size:.72rem;font-weight:700;color:var(--acento-texto);text-transform:uppercase;letter-spacing:.06em}
+.ia,.ojo{border-radius:var(--radio-chico);padding:10px 12px} .ia{background:var(--superficie-2)} .ojo{background:var(--crema);color:var(--sobre-crema)}
+.tarjeta button{width:100%;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="pantalla">
+  <p class="titulo-ref">Referencia 1 · Inicio (solo diseño, sin datos reales)</p>
+  <section class="inicio">
+    <header><span>Horizonte</span><span class="aviso">Soy una IA. Tú decides.</span></header>
+    <h1>Tu camino empieza <em>con una pregunta.</em></h1>
+    <p>Aunque en casa nadie conozca el proceso: explora al menos 3 rutas, entiende por qué y descubre qué falta averiguar.</p>
+    <div class="chat">
+      <label for="m"><strong>¿Qué actividad harías aunque nadie te la pida?</strong></label>
+      <input id="m" placeholder="Cuéntame con tus palabras">
+      <button class="principal">Enviar</button>
+      <div class="sugerencias"><button>Me gusta dibujar</button><button>Todavía no sé</button><button>Perfil de ejemplo</button></div>
+      <p class="suave">No escribas tu nombre, DNI, colegio ni teléfono.</p>
+    </div>
+    <img class="paisaje" src="../src/assets/horizonte.svg" alt="">
+  </section>
+
+  <p class="titulo-ref">Referencia 2 · Tus rutas (perfil ficticio P03)</p>
+  <header class="cabecera"><img class="paisaje" src="../src/assets/horizonte.svg" alt="">
+    <div><strong>Horizonte</strong><h1>3 rutas <em>para explorar</em></h1></div></header>
+  <section class="cuerpo">
+    <ol class="pasos" aria-label="Pasos"><li class="hecho">Cuéntame</li><li aria-current="step">Rutas</li><li>Cómo llego</li><li>En casa</li></ol>
+    <p class="suave">No hay orden de mejor a peor.</p>
+    <article class="tarjeta">
+      <h2>Diseño Gráfico</h2><p class="suave">Carrera universitaria · 5 años</p>
+      <div class="bloque"><span class="rotulo">Tú dijiste</span>Te gusta dibujar y el diseño.</div>
+      <div class="bloque"><span class="rotulo">Requisitos · del catálogo</span>Secundaria completa; algunas instituciones piden prueba de aptitud</div>
+      <div class="bloque"><span class="rotulo">Salidas laborales · del catálogo</span>Diseño de marca · Diseño digital · Ilustración</div>
+      <div class="bloque"><span class="rotulo">Costo referencial · no es tarifa oficial</span>S/600 a S/2300 al mes</div>
+      <div class="bloque ia"><span class="rotulo">Interpretación de la IA</span>Vale la pena explorarla porque une el dibujo con el diseño.</div>
+      <div class="bloque ojo"><strong>Falta averiguar:</strong> estas salidas no dicen cuánta demanda hay.</div>
+      <button class="principal">Cómo llego</button>
+    </article>
+  </section>
+</div>
+</body>
+</html>

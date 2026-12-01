@@ -1,0 +1,41 @@
+/* Identidad "Horizonte" (primera versión). Los componentes usan solo estas variables. */
+:root {
+  --fondo: #f1edfb;
+  --superficie: #fffaf5;
+  --superficie-2: #ece8fc;        /* caja "Interpretación de la IA" */
+  --texto: #251f47;
+  --texto-suave: #554e7d;
+  --primario: #251f47;            /* botón principal */
+  --sobre-primario: #ffffff;
+  --acento: #4b3fa0;
+  --sobre-acento: #ffffff;
+  --acento-texto: #4b3fa0;        /* rótulos */
+  --crema: #fff0c7;               /* "Ojo" y "Por averiguar" */
+  --sobre-crema: #251f47;
+  --borde: #8b84ac;               /* campos y controles */
+  --borde-suave: #cfc8ea;         /* sugerencias y separadores */
+  --paso-pendiente: #bcb4de;
+  --dorado: #ffd77d;              /* solo sobre el cielo oscuro */
+  --sobre-cielo: #ffffff;
+  --cielo: linear-gradient(180deg, #2c2866 0%, #4b438f 45%, #a979a8 70%, #f2b79b 100%);
+  --cielo-corto: linear-gradient(180deg, #2c2866, #8d6ea8);   /* cabecera en celular */
+  --foco: #4b3fa0;
+  --fuente-titulo: 'Figtree', system-ui, sans-serif;
+  --fuente-texto: 'Figtree', system-ui, sans-serif;
+  --fuente-acento: 'Fraunces', Georgia, serif;                /* cursiva, solo para frases cortas */
+  --radio: 24px;
+  --radio-chico: 16px;
+  --radio-pildora: 999px;
+  --espacio-1: 4px; --espacio-2: 8px; --espacio-3: 16px; --espacio-4: 24px; --espacio-5: 40px;
+  --texto-base: 1.0625rem;
+}
+/* La hoja para casa siempre se imprime clara */
+@media print {
+  :root {
+    --fondo: #ffffff; --superficie: #ffffff; --superficie-2: #f2f2f2;
+    --texto: #111111; --texto-suave: #333333; --primario: #111111; --sobre-primario: #ffffff;
+    --acento: #333333; --acento-texto: #333333; --crema: #ffffff; --sobre-crema: #111111;
+    --borde: #555555; --borde-suave: #999999; --cielo: none; --cielo-corto: none;
+    --sobre-cielo: #111111; --dorado: #111111;
+  }
+}
