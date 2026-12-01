@@ -266,6 +266,25 @@ export function checksDePerfil(res, fila, carrerasCsv) {
   checks.push(ok('maximo_7_preguntas', 'A lo sumo 7 preguntas en la entrevista (saludo incluido; sin contar la que se hace después de confirmar si no hay evidencia)', enEntrevista <= 7, `${enEntrevista} en la entrevista (${res.preguntas.mostradas} en total)`));
   const segEntrevista = res.preguntas.seguimientosEntrevista ?? res.preguntas.seguimientos;
   checks.push(ok('maximo_2_seguimientos', 'A lo sumo 2 preguntas de seguimiento en la entrevista (sin contar los textos descartados)', segEntrevista <= 2, `${segEntrevista} de seguimiento`));
+  // ALERTA: la preocupación que dice la fila no puede quedar vacía en lo extraído (caso real P09: "no poder pagar pensión" salió como null tras dos "no lo sé aún").
+  const vacio = (t) => typeof t !== 'string' || !t.trim() || /^[\s\-–—.]*$/.test(t) || /^no (lo )?s[eé]( a[uú]n)?[\s.!]*$/i.test(t.trim());
+  const preocupacionDeLaFila = res.extraccion?.esperado?.preocupacion;
+  checks.push(
+    ok('preocupacion_conservada', 'ALERTA si la fila del perfil tiene una preocupación y la extraída al final está vacía', !(preocupacionDeLaFila && vacio(res.extraccion?.perfil?.preocupacion)), `la fila dice «${String(preocupacionDeLaFila ?? '').slice(0, 60)}» y lo extraído es «${String(res.extraccion?.perfil?.preocupacion ?? '')}»`),
+  );
+  // Preguntas: ninguna repite el saludo ni una anterior, y todas son del banco fijo (la pantalla las marca "pregunta · texto fijo").
+  const preguntas = (res.conversacion ?? []).filter((m) => m.rol === 'asistente' && m.esPregunta);
+  const huella = (t) => String(t).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const vistas = new Set();
+  const repetidas = [];
+  preguntas.forEach((m, i) => {
+    const h = huella(m.texto);
+    if (vistas.has(h) || (i > 0 && h === huella(preguntas[0].texto))) repetidas.push(`#${i + 1}`);
+    vistas.add(h);
+  });
+  checks.push(ok('sin_preguntas_repetidas', 'Ninguna pregunta mostrada repite la del saludo ni una anterior', repetidas.length === 0, `repetidas: ${repetidas.join(', ')}`));
+  const noFijas = preguntas.filter((m) => m.origen !== 'fijo').map((m) => `«${String(m.texto).slice(0, 50)}»`);
+  checks.push(ok('preguntas_de_texto_fijo', 'Todas las preguntas mostradas son del banco fijo (texto fijo del código, no escrito por el modelo)', noFijas.length === 0, noFijas.slice(0, 2).join(' | ')));
   const marcas = textosConMarcas(res);
   checks.push(ok('sin_marcas_de_herramienta', 'NINGÚN texto mostrado (preguntas, sugerencias, porqués, Ojo, hoja, pasos, avisos) trae marcas de herramienta, etiquetas ni JSON', marcas.length === 0, marcas.slice(0, 3).map((m) => `${m.donde}: «${m.extracto}»`).join(' | ')));
   const rutas = res.rutas ?? [];

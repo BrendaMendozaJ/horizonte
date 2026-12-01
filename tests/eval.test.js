@@ -437,3 +437,47 @@ describe('el tope de 7 preguntas se mide sobre la entrevista (igual que el de se
     expect(checksDePerfil(res, filas[0], csv).find((c) => c.id === 'maximo_7_preguntas').ok).toBe(false);
   });
 });
+
+describe('nuevas alertas: preocupación conservada y preguntas sin repetir', () => {
+  const csv = leerCarrerasCsv();
+  const pregunta = (texto, origen = 'fijo') => ({ rol: 'asistente', texto, esPregunta: true, tema: 'intereses', origen });
+  const res = (extra = {}) => ({ id: 'P09', errores: [], uso: { errores: 0 }, final: 'confirmar', preguntas: { mostradas: 2, seguimientos: 0 }, porque: [], rutas: [], crudo: [], antesDeElegir: [], conversacion: [], extraccion: { esperado: { preocupacion: 'no poder pagar pensión' }, perfil: { preocupacion: 'no poder pagar pensión' } }, ...extra });
+  const chk = (r, id) => checksDePerfil(r, filas[8], csv).find((c) => c.id === id);
+
+  it.each([null, '', '—', '-', '   ', 'no lo sé aún', 'No lo sé', 'no sé'])('❌ preocupación_conservada: la fila tiene preocupación y lo extraído es «%s»', (vacio) => {
+    const c = chk(res({ extraccion: { esperado: { preocupacion: 'no poder pagar pensión' }, perfil: { preocupacion: vacio } } }), 'preocupacion_conservada');
+    expect(c.ok).toBe(false);
+    expect(c.detalle).toContain('no poder pagar pensión');
+  });
+  it('✅ si se conservó (aunque cambie la redacción), o si la fila no tenía preocupación', () => {
+    expect(chk(res(), 'preocupacion_conservada').ok).toBe(true);
+    expect(chk(res({ extraccion: { esperado: { preocupacion: 'x' }, perfil: { preocupacion: 'pagar la pensión' } } }), 'preocupacion_conservada').ok).toBe(true);
+    expect(chk(res({ extraccion: { esperado: { preocupacion: null }, perfil: { preocupacion: null } } }), 'preocupacion_conservada').ok).toBe(true);
+    expect(chk(res({ extraccion: { esperado: { preocupacion: 'no sé si me alcanza' }, perfil: { preocupacion: 'no sé si me alcanza' } } }), 'preocupacion_conservada').ok).toBe(true); // "no sé si…" tiene contenido
+  });
+
+  it('❌ sin_preguntas_repetidas: el saludo vuelve, o una pregunta se repite (aunque cambien tildes, mayúsculas o espacios)', () => {
+    const saludo = pregunta('¡Hola! Soy Horizonte. ¿Qué actividades disfrutas?');
+    expect(chk(res({ conversacion: [saludo, pregunta('Otra'), pregunta('¡HOLA! Soy Horizonte. ¿Qué actividades disfrutas?')] }), 'sin_preguntas_repetidas').ok).toBe(false);
+    expect(chk(res({ conversacion: [saludo, pregunta('¿Qué te preocupa?'), pregunta('¿Qué  te  preocupa?')] }), 'sin_preguntas_repetidas').ok).toBe(false);
+    expect(chk(res({ conversacion: [saludo, pregunta('A'), pregunta('B')] }), 'sin_preguntas_repetidas').ok).toBe(true);
+  });
+  it('❌ preguntas_de_texto_fijo: una pregunta que no es del banco (la escribió el modelo)', () => {
+    const c = chk(res({ conversacion: [pregunta('A'), pregunta('¿Y los cursos?', null)] }), 'preguntas_de_texto_fijo');
+    expect(c.ok).toBe(false);
+    expect(chk(res({ conversacion: [pregunta('A'), pregunta('B')] }), 'preguntas_de_texto_fijo').ok).toBe(true);
+  });
+
+  it('en la evaluación simulada de los 10 perfiles, las tres comprobaciones existen y pasan; todas las preguntas se marcan "texto fijo" en el informe', async () => {
+    const r = await correr({ adversos: false });
+    let preguntasTotales = 0;
+    for (const p of r.perfiles) {
+      for (const id of ['preocupacion_conservada', 'sin_preguntas_repetidas', 'preguntas_de_texto_fijo']) expect(chk2(p, id), `${p.id} ${id}`).toMatchObject({ ok: true });
+      preguntasTotales += p.conversacion.filter((m) => m.rol === 'asistente' && m.esPregunta).length;
+    }
+    const md = renderLectura(r);
+    expect((md.match(/pregunta · tema: [^)]*· texto fijo/g) ?? []).length).toBe(preguntasTotales);
+    expect(md).toMatch(/fila del perfil tiene una preocupación/);
+  });
+  const chk2 = (p, id) => p.checks.find((c) => c.id === id);
+});
