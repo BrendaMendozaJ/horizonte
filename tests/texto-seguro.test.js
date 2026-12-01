@@ -184,7 +184,16 @@ describe('la API: nunca muestra el texto malo y no lo cuenta para el tope', () =
     expect(r.cuerpo.sugerencias).toBeUndefined();
   });
 
-  it('el perfil que devuelve el modelo con marcas en el texto libre no se muestra: error honesto', async () => {
+  it('un mensaje del estudiante con HTML no da error: se guarda como texto y la API responde normal (caso adverso de PRUEBAS.md)', async () => {
+    const guion = [usar('guardar_perfil', { interesesLibres: ['<img src=x onerror=alert(1)>'] }), decir('¿En qué cursos te va mejor?')];
+    const { api: a } = api(crearAgente({ converse: clienteFalso(guion).converse, catalogo }));
+    const r = await a.chat({ mensajes: [asi('Hola', 'intereses'), est('<img src=x onerror=alert(1)>')], perfil: perfilVacio() });
+    expect(r.status).toBe(200);
+    expect(r.cuerpo.tipo).toBe('pregunta');
+    expect(r.cuerpo.perfil.interesesLibres).toEqual(['<img src=x onerror=alert(1)>']);
+  });
+
+  it('el perfil que devuelve el modelo con una llamada a herramienta escrita como texto no se muestra: error honesto', async () => {
     const malo = { ...conInteres, preocupacion: EXACTA };
     const { api: a } = api(modeloQue({ accion: 'pregunta', texto: '¿Qué cursos?', tema: 'cursos', perfil: malo }));
     const r = await a.chat({ mensajes: historial, perfil: conInteres });
@@ -211,8 +220,13 @@ describe('herramientas: el modelo no puede guardar texto con marcas ni sugerenci
   });
   it.each(['interesesLibres', 'fortalezas'])('rechaza «%s» con marcas', (campo) => {
     const t = h();
-    expect(t.ejecutar('guardar_perfil', { [campo]: ['dibujar', '{}'] }).estado).toBe('error');
+    expect(t.ejecutar('guardar_perfil', { [campo]: ['dibujar', '<functions.pedir_confirmacion>{}'] }).estado).toBe('error');
     expect(t.perfilActual()[campo]).toEqual([]);
+  });
+  it('NO rechaza lo que el ESTUDIANTE escribió con "<" o "{" (se muestra como texto): `<img src=x onerror=alert(1)>` se guarda tal cual', () => {
+    const t = h();
+    for (const campo of ['interesesLibres', 'fortalezas']) expect(t.ejecutar('guardar_perfil', { [campo]: ['<img src=x onerror=alert(1)>', 'me gusta {armar} cosas'] }).estado, campo).toBe('success');
+    for (const campo of ['preferencia', 'preocupacion']) expect(t.ejecutar('guardar_perfil', { [campo]: '<b>algo</b> que "sirva"' }).estado, campo).toBe('success');
   });
   it('rechaza sugerencias con marcas y deja pasar las normales', () => {
     const t = h();

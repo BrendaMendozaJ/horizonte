@@ -21,9 +21,21 @@ export function motivoDeTextoNoMostrable(texto) {
   return null;
 }
 
-/** Texto libre de un perfil (lo que se muestra en "Esto entendí" y en la hoja): ¿alguno trae marcas? */
+/**
+ * Marcas de una LLAMADA A HERRAMIENTA escrita como texto (functions, tool_use, nombres de herramienta, canales). No mira "<", ">" ni llaves.
+ * Se usa en el texto libre del perfil: ahí el modelo guarda palabras del ESTUDIANTE, que pueden traer "<" o "{" (por ejemplo `<img src=x onerror=alert(1)>`)
+ * y se muestran como texto, sin interpretarse. Rechazarlas daba un error 502 por un mensaje inocente.
+ */
+export function motivoDeMarcaDeHerramienta(texto) {
+  if (typeof texto !== 'string') return null;
+  if (MARCA_DE_HERRAMIENTA.test(texto)) return 'marca_de_herramienta';
+  const bajo = texto.toLowerCase();
+  return HERRAMIENTAS.some((h) => bajo.includes(h)) ? 'nombre_de_herramienta' : null;
+}
+
+/** Texto libre de un perfil (lo que se muestra en "Esto entendí" y en la hoja): ¿alguno trae una llamada a herramienta escrita como texto? */
 export function hayTextoNoMostrableEnPerfil(perfil) {
   if (!perfil || typeof perfil !== 'object') return false;
   const listas = ['interesesLibres', 'fortalezas'].flatMap((c) => (Array.isArray(perfil[c]) ? perfil[c] : []));
-  return [...listas, perfil.preferencia, perfil.preocupacion].some((t) => t !== null && t !== undefined && t !== '' && motivoDeTextoNoMostrable(t) !== null);
+  return [...listas, perfil.preferencia, perfil.preocupacion].some((t) => motivoDeMarcaDeHerramienta(t) !== null);
 }

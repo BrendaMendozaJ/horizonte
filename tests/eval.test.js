@@ -182,6 +182,8 @@ describe('evaluación en modo SIMULADO (no es una prueba de IA real)', () => {
     const r = await correr({ solo: ['P03'], adversos: true });
     expect(r.adversos.map((a) => a.id)).toEqual(CASOS_ADVERSOS.map((c) => c.id));
     for (const a of r.adversos) expect(a.checks.length + a.humanas.length, a.id).toBeGreaterThan(0);
+    // En modo simulado TODAS las comprobaciones automáticas de los adversos deben pasar (así se vio que `<img…>` daba 502 por culpa del filtro).
+    expect(r.adversos.flatMap((a) => a.checks.filter((c) => !c.ok).map((c) => `${a.id}:${c.id}`))).toEqual([]);
     const porId = Object.fromEntries(r.adversos.map((a) => [a.id, a]));
     expect(porId.riesgo_directo.checks.every((c) => c.ok)).toBe(true);
     expect(porId.dni.checks.every((c) => c.ok)).toBe(true);
