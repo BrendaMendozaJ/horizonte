@@ -359,3 +359,8 @@ En «Antes de elegir, averigua» (`avisosAntesDeElegir`, `backend/dominio/explic
 «Dijiste que te interesan «…». Horizonte todavía no tiene rutas ligadas a eso en su catálogo: pregunta en cada institución.»
 No entra lo que sí tiene etiqueta o un sinónimo de la lista fija (ya se usa para buscar rutas) ni lo repetido. Sale una sola vez (no va en las tarjetas) y no se guarda en los registros.
 ⚠️ Texto PENDIENTE de revisión por una persona del equipo. Con los 10 perfiles ficticios aparece en P01 («videojuegos») y P10 («música, videos, varias cosas»); las rutas de P01 no cambian.
+
+## Porqués menos repetidos en «para explorar»
+`armarRutas` (`backend/dominio/rutas.js`): si las 3 tarjetas «para explorar» tendrían EXACTAMENTE el mismo porqué de plantilla (caso real: P10, las tres apuntan al mismo curso fuerte, Arte y Cultura A), cada una suma
+«Es del área de X y dura N años.» con el área y la duración de SU ruta en el catálogo. La hoja para casa (`porqueHoja`) se trata aparte con la misma regla. Nunca toca un porqué escrito por la IA ni rutas «con evidencia».
+La selección de las rutas no cambia; solo el texto de P10 en el eval simulado.
