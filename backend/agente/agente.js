@@ -9,7 +9,8 @@ const MAX_TOKENS_CONVERSAR = 700;
 const MAX_TOKENS_RUTAS = 2000;
 // Tiempo máximo que se espera a la IA para los porqués de las rutas. Las rutas, los datos y las demás frases ya los tiene el código:
 // si la IA no llega a tiempo, las rutas salen igual con la plantilla (rotulada como «Reglas de Horizonte»), sin error.
-export const PRESUPUESTO_PORQUES_MS = 8000;
+// 11 s (antes 8 s): pedido del equipo, 10–12 s, para que la IA alcance a escribir más porqués antes de la plantilla.
+export const PRESUPUESTO_PORQUES_MS = 11000;
 const TEMPERATURA = 0.3;
 const INICIO = 'Inicio de la conversación.';
 

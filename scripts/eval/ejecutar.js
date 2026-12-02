@@ -36,7 +36,7 @@ const estadoPresupuestoEsperado = (f, p) => (p === null || p === undefined ? nul
 const PROHIBIDO_EN_TEXTO = /\d\s*%|%|\bbecas?\b|sueldo|salario|empleabilidad|garantiz|freelance|excelente|mejor carrera|deber[ií]as|\bgana(n|r)?\b/i;
 
 const ok = (id, texto, cumple, detalle = '') => ({ id, texto, ok: Boolean(cumple), detalle });
-const nuevoUso = () => ({ peticiones: 0, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, errores: 0, textosDescartados: 0, respaldos: 0 });
+const nuevoUso = () => ({ peticiones: 0, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, errores: 0, tiemposAgotados: 0, textosDescartados: 0, respaldos: 0 });
 
 // Marcas que NUNCA deben verse en pantalla (comprobación independiente del filtro de la app, que vive en backend/dominio/textoVisible.js).
 const MARCAS_DE_HERRAMIENTA = /[<>]|functions?\b|tool_?(?:use|result|call)|\btools?\b|guardar_perfil|pedir_confirmacion|senalar_riesgo|tema_de_la_pregunta|buscar_carreras|ver_carrera|presentar_rutas|^\s*[{[]|[}\]]\s*$|\{\s*\}|"[^"\n]{1,40}"\s*:/i;
@@ -60,9 +60,11 @@ function resumirEventos(eventos) {
     herramientas: modelo.reduce((a, e) => a + (e.herramientas || 0), 0),
     tokensEntrada: modelo.reduce((a, e) => a + (e.tokensEntrada || 0), 0),
     tokensSalida: modelo.reduce((a, e) => a + (e.tokensSalida || 0), 0),
-    erroresModelo: modelo.filter((e) => e.codigoError).map((e) => ({ codigo: e.codigoError, proveedor: e.errorProveedor ?? null })),
+    // Un tiempo agotado (codigoError 'plazo') NO es error: va en tiemposAgotados.
+    erroresModelo: modelo.filter((e) => e.codigoError && e.codigoError !== 'plazo').map((e) => ({ codigo: e.codigoError, proveedor: e.errorProveedor ?? null })),
     porque: eventos.filter((e) => e.evento === 'porque_origen').map(({ ruta, origen, codigos }) => ({ ruta, origen, codigos })),
     fallas: eventos.filter((e) => e.evento === 'falla').length,
+    tiemposAgotados: eventos.filter((e) => e.evento === 'porques_tiempo_agotado').length,
     descartados: modelo.reduce((a, e) => a + (e.descartados || 0), 0), // textos del modelo descartados dentro del agente (cada intento)
     respaldos: eventos.filter((e) => e.evento === 'texto_descartado').length, // veces que la API tuvo que usar respaldo o "Esto entendí"
     accesoDenegado: modelo.some((e) => ERRORES_DE_ACCESO.has(e.errorProveedor)),
@@ -97,6 +99,7 @@ async function crearContexto({ catalogo, ejemplos, fabricaModelo, opciones, ahor
     if (acum) {
       acum.herramientas += uso.herramientas;
       acum.errores += uso.erroresModelo.length + uso.fallas;
+      acum.tiemposAgotados += uso.tiemposAgotados;
       acum.textosDescartados += uso.descartados;
       acum.respaldos += uso.respaldos;
     }

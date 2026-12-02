@@ -87,7 +87,7 @@ function seccionPerfil(p) {
   }
   o.push(`**Textos del modelo descartados** (marcas de herramienta, etiquetas o JSON): ${p.uso.textosDescartados} intento(s) descartado(s) dentro del agente · ${p.uso.respaldos} vez/veces la app usó la pregunta de respaldo o pasó a «Esto entendí» en su lugar. Los textos descartados NO se guardan ni se muestran.`);
   o.push('');
-  o.push(`**Uso:** ${p.uso.peticiones} peticiones · ${p.uso.llamadas} llamadas al modelo · ${p.uso.herramientas} herramientas · ${p.uso.tokensEntrada} tokens de entrada / ${p.uso.tokensSalida} de salida · ${seg(p.uso.ms)} (rutas: ${seg(p.msRutas)}) · errores: ${p.uso.errores}`);
+  o.push(`**Uso:** ${p.uso.peticiones} peticiones · ${p.uso.llamadas} llamadas al modelo · ${p.uso.herramientas} herramientas · ${p.uso.tokensEntrada} tokens de entrada / ${p.uso.tokensSalida} de salida · ${seg(p.uso.ms)} (rutas: ${seg(p.msRutas)}) · errores: ${p.uso.errores} · tiempos agotados: ${p.uso.tiemposAgotados ?? 0}`);
   o.push('');
   o.push('**Comprobado automáticamente:**');
   for (const c of p.checks) o.push(`- ${marca(c)} ${c.texto}${c.ok || !c.detalle ? '' : ` — ${c.detalle}`}`);
@@ -145,7 +145,7 @@ export function renderLectura(r) {
     o.push(`**Conversación:** ${v.conversacion.map((m) => `${m.rol === 'asistente' ? 'Horizonte' : 'Estudiante'}: ${m.texto}`).join(' → ')}`);
     o.push('');
     o.push(`**Preguntas mostradas:** ${v.preguntas.mostradas} · temas: ${v.preguntas.temas.join(', ')} · final: ${v.final}`);
-    o.push(`**Uso:** ${v.uso.llamadas} llamadas al modelo (en las rutas: ${v.llamadasEnRutas ?? '—'}) · ${v.uso.tokensEntrada} tokens de entrada / ${v.uso.tokensSalida} de salida · ${seg(v.uso.ms)} · errores: ${v.uso.errores}`);
+    o.push(`**Uso:** ${v.uso.llamadas} llamadas al modelo (en las rutas: ${v.llamadasEnRutas ?? '—'}) · ${v.uso.tokensEntrada} tokens de entrada / ${v.uso.tokensSalida} de salida · ${seg(v.uso.ms)} · errores: ${v.uso.errores} · tiempos agotados: ${v.uso.tiemposAgotados ?? 0}`);
     o.push('');
     if (v.rutas) {
       o.push('**Rutas mostradas:**');

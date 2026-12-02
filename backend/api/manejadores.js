@@ -181,7 +181,8 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         } catch (e) {
           if (e?.codigo === 'plazo') {
             // La IA no llegó al presupuesto de tiempo: las mismas 3 rutas del código con la plantilla (la pantalla las rotula "Reglas de Horizonte").
-            registrarFalla('rutas', e);
+            // NO es una falla: se registra aparte para que la evaluación cuente tiempos agotados y errores por separado.
+            log({ evento: 'porques_tiempo_agotado', donde: 'rutas' });
             presentadas = sinIa('tiempo');
           } else {
             registrarFalla('rutas', e);

@@ -1,4 +1,4 @@
-// La pantalla de carga de las rutas dice con claridad qué pasa y que puede tardar (la IA tiene hasta 8 s; luego salen con las reglas).
+// La pantalla de carga de las rutas dice con claridad qué pasa y que puede tardar (la IA tiene hasta 11 s; luego salen con las reglas).
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import Confirmacion from '../src/componentes/Confirmacion.jsx';

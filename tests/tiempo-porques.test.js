@@ -49,12 +49,12 @@ describe('presupuesto de tiempo para los porqués (temporizadores falsos)', () =
     return { r, lineas, ms: fin - inicio };
   };
 
-  it('el presupuesto es de 8 segundos', () => {
-    expect(PRESUPUESTO_PORQUES_MS).toBe(8000);
+  it('el presupuesto es de 11 segundos', () => {
+    expect(PRESUPUESTO_PORQUES_MS).toBe(11000);
   });
 
-  it('si la IA es lenta (5 s por llamada), a los 8 s salen las 3 rutas con la plantilla y SIN error', async () => {
-    const cliente = clienteLento(guionRutas(p03), 5000);
+  it('si la IA es lenta (7 s por llamada), a los 11 s salen las 3 rutas con la plantilla y SIN error', async () => {
+    const cliente = clienteLento(guionRutas(p03), 7000);
     const { r, lineas, ms } = await correr(cliente);
     expect(r.status).toBe(200);
     expect(r.cuerpo.tipo).toBe('rutas');
@@ -65,15 +65,18 @@ describe('presupuesto de tiempo para los porqués (temporizadores falsos)', () =
     const eventos = lineas.filter((l) => l.evento === 'porque_origen');
     expect(eventos).toHaveLength(3);
     expect(eventos.every((e) => e.codigos.join() === 'tiempo')).toBe(true);
+    // El tiempo agotado se cuenta aparte: no es una falla.
+    expect(lineas.filter((l) => l.evento === 'porques_tiempo_agotado')).toHaveLength(1);
+    expect(lineas.filter((l) => l.evento === 'falla')).toHaveLength(0);
   });
 
-  it('cada llamada recibe como tope lo que queda del presupuesto (la 2.ª, 3 s)', async () => {
-    const cliente = clienteLento(guionRutas(p03), 5000);
+  it('cada llamada recibe como tope lo que queda del presupuesto (la 2.ª, 4 s)', async () => {
+    const cliente = clienteLento(guionRutas(p03), 7000);
     await correr(cliente);
-    expect(cliente.llamadas.map((l) => l.timeoutMs)).toEqual([8000, 3000]);
+    expect(cliente.llamadas.map((l) => l.timeoutMs)).toEqual([11000, 4000]);
   });
 
-  it('si la primera llamada nunca responde, se corta a los 8 s', async () => {
+  it('si la primera llamada nunca responde, se corta a los 11 s', async () => {
     const cliente = clienteLento(guionRutas(p03), 120000);
     const { r, ms } = await correr(cliente);
     expect(r.status).toBe(200);
@@ -122,11 +125,11 @@ describe('presupuesto de tiempo para los porqués (temporizadores falsos)', () =
     }
   });
 
-  it('el presupuesto de 8 s es solo para las rutas: la conversación sigue con su plazo largo (una llamada de 10 s no se corta)', async () => {
-    const cliente = clienteLento([decir('hola')], 10000);
+  it('el presupuesto de 11 s es solo para las rutas: la conversación sigue con su plazo largo (una llamada más larga no se corta)', async () => {
+    const cliente = clienteLento([decir('hola')], 15000); // más que el presupuesto de las rutas
     const agente = crearAgente({ converse: cliente.converse, catalogo });
     const promesa = agente.conversar({ mensajes: [{ rol: 'asistente', texto: 'Hola', tema: 'intereses' }, { rol: 'estudiante', texto: 'dibujar' }], perfil: perfilVacio() });
-    await vi.advanceTimersByTimeAsync(11000);
+    await vi.advanceTimersByTimeAsync(16000);
     await expect(promesa).resolves.toMatchObject({ accion: 'pregunta' });
     expect(cliente.llamadas[0].timeoutMs).toBeGreaterThan(PRESUPUESTO_PORQUES_MS);
   });
