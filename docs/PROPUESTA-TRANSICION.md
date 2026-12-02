@@ -1,6 +1,6 @@
-# Propuesta: transición animada de la portada al chat (punto 3, NO implementada)
+# Propuesta: transición animada de la portada al chat (punto 3)
 
-Estado: **solo propuesta**. No está en el código ni en el despliegue. Se decide después de la entrega.
+Estado: **armada en local** (commit en cesar-branch, sin push ni despliegue). Código: `src/transicion.js`, reglas al final del bloque no-preference de `src/styles/app.css`, pruebas en `tests/transicion.test.js`.
 
 ## Idea
 Al tocar «Empezar», Lucero no desaparece: «viaja» desde el centro de la portada hasta su lugar como avatar del primer mensaje,

@@ -12,6 +12,7 @@ import Riesgo from './componentes/Riesgo.jsx';
 import { obtenerCatalogo, obtenerUniversidades } from './api.js';
 import { crearControlador, preguntaParaContarMas } from './controlador.js';
 import { estadoInicial, reducir } from './flujo.js';
+import { conTransicion } from './transicion.js';
 import { TITULO_EXPLORAR } from './textos.js';
 
 const sinAccion = () => {};
@@ -60,7 +61,7 @@ export default function App() {
         </Marco>
       );
     case 'portada':
-      return <Portada modo={modo} ejemplos={estado.ejemplos} ocupado={ocupado} error={error} onEmpezar={empezar} onEjemplo={(e) => dispatch({ tipo: 'usar_ejemplo', perfil: e.perfil })} onReintentar={reintentar} onExplorar={explorar} />;
+      return <Portada modo={modo} ejemplos={estado.ejemplos} ocupado={ocupado} error={error} onEmpezar={() => conTransicion(empezar)} onEjemplo={(e) => dispatch({ tipo: 'usar_ejemplo', perfil: e.perfil })} onReintentar={reintentar} onExplorar={explorar} />;
     case 'chat':
       return (
         <Marco

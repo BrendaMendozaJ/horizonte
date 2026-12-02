@@ -169,6 +169,13 @@ textarea { resize: vertical; }
   .portada .cielo-contenido > :nth-child(6) { animation-delay: 0.4s; }
   .boton { transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s; }
   .boton:active:not(:disabled) { transform: scale(0.97); }
+  /* Portada → chat (View Transitions): Lucero viaja al avatar del primer mensaje y el cielo se encoge hasta la cabecera.
+     El navegador interpola posición y tamaño (transform); el resto se funde (opacity). */
+  .portada .lucero { view-transition-name: lucero; }
+  .mensajes > .fila-asistente:first-child .avatar { view-transition-name: lucero; }
+  .cielo.portada, .cabecera { view-transition-name: cielo; }
+  ::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  ::view-transition-new(root) { animation-delay: 0.12s; }
 }
 /* Por si algún navegador aplica una animación de otra regla: con "reducir movimiento" se apaga todo lo de Lucero */
 @media (prefers-reduced-motion: reduce) {
