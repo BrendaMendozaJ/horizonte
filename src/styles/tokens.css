@@ -70,6 +70,21 @@
   --sombra-1: 0 1px 2px rgba(15, 42, 61, 0.12), 0 2px 8px rgba(15, 42, 61, 0.08);
   --sombra-2: 0 4px 12px rgba(15, 42, 61, 0.16), 0 12px 32px rgba(15, 42, 61, 0.12);
   --velo: rgba(255, 255, 255, 0.12);
+
+  /* Lucero (la mascota). Su imagen tiene fondo #0f3043: toda zona donde se muestre debe ser de este color para que no se vea un círculo */
+  --img: #0f3043;
+  --aura-color: rgba(242, 184, 75, 0.4);
+  --niebla: rgba(214, 230, 240, 0.55);
+  --velo-cinta: rgba(255, 255, 255, 0.15);
+  --sombra-puntos: 0 3px 10px rgba(15, 42, 61, 0.25);
+  --sombra-avatar: 0 3px 8px rgba(15, 42, 61, 0.3);
+  --latido-fin: 0 0 16px rgba(242, 184, 75, 0.65);
+  --latido-inicio: 0 0 0 rgba(242, 184, 75, 0);
+  --confeti-1: var(--horizonte);
+  --confeti-2: var(--ambar);
+  --confeti-3: var(--coral);      /* decoración de la celebración, no una acción */
+  --espera-fin: #16405a;
+  --avatar: 50px;
 }
 /* La hoja para casa siempre se imprime clara */
 @media print {

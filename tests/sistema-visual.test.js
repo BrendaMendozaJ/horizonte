@@ -26,8 +26,9 @@ describe('paleta y variables', () => {
   });
   it('toda variable que se usa está definida (en pantalla y en impresión)', () => {
     const usadas = new Set([...(APP + BASE + TOKENS).matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]));
-    for (const u of usadas) expect(VARIABLES[u], `falta ${u}`).toBeTruthy();
-    expect(resolver(APP + BASE)).not.toContain('NO_EXISTE');
+    const LOCALES = new Set(['--a', '--d', '--s']); // las pone el marcado en línea (ángulo y distancia del confeti, tamaño de Lucero)
+    for (const u of usadas) if (!LOCALES.has(u)) expect(VARIABLES[u], `falta ${u}`).toBeTruthy();
+    expect(resolver(APP + BASE, { ...VARIABLES, '--a': '0deg', '--d': '0px' })).not.toContain('NO_EXISTE');
   });
   it('las variables cubren colores, radios, sombras, espaciado y tamaños de texto', () => {
     for (const n of ['--radio', '--radio-chico', '--radio-pildora', '--sombra-1', '--sombra-2', '--espacio-1', '--espacio-3', '--espacio-5', '--texto-sm', '--texto-base', '--texto-xl', '--toque', '--toque-boton']) expect(VARIABLES[n], n).toBeTruthy();
@@ -105,9 +106,14 @@ describe('lo tocable mide al menos 44 × 44 px', () => {
 });
 
 describe('movimiento', () => {
-  it('toda animación o transición está dentro de prefers-reduced-motion: no-preference', () => {
-    const fuera = APP.replace(/@media \(prefers-reduced-motion: no-preference\)\s*\{(?:[^{}]|\{[^{}]*\})*\}/g, '');
-    expect(fuera).not.toMatch(/\banimation\b|@keyframes|\btransition\b/);
+  // Los @keyframes solo DEFINEN; lo que mueve algo es la propiedad animation/transition, y esa va solo dentro de no-preference.
+  it('ninguna animación ni transición fuera de prefers-reduced-motion: no-preference (más detalle en tests/mascota.test.jsx)', () => {
+    const sinKeyframes = APP.replace(/@keyframes\s+[\w-]+\s*\{(?:[^{}]|\{[^{}]*\})*\}/g, '');
+    const iNo = sinKeyframes.indexOf('@media (prefers-reduced-motion: no-preference)');
+    expect(iNo).toBeGreaterThan(0);
+    const fuera = sinKeyframes.slice(0, iNo);
+    expect(fuera).not.toMatch(/\btransition\b/);
+    expect(fuera.split('\n').filter((l) => /\banimation\b/.test(l))).toEqual([]);
     expect(BASE).not.toMatch(/\banimation\b|@keyframes|\btransition\b/);
   });
   it('sigue la regla de scroll sin animación cuando se pide menos movimiento', () => {

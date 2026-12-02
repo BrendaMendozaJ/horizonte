@@ -59,15 +59,86 @@ textarea { resize: vertical; }
 .ejemplo label { margin: 0; }
 .cielo-contenido .panel p { margin-top: 0; }
 
-/* Mascota (decorativa): el marcador toma sus colores de las variables */
-.mascota { display: block; flex: none; }
-.cielo-contenido > .mascota { margin: 0 auto var(--espacio-2); }
+/* ===== Lucero (la mascota): capas y CSS de docs/maqueta-lucero.html, con las variables del sistema visual ===== */
+.lucero { position: relative; width: var(--s, 200px); height: var(--s, 200px); flex: none; }
+.cielo-contenido > .lucero { margin: 0 auto var(--espacio-2); }
+.aura { position: absolute; inset: -8%; border-radius: 50%; background: radial-gradient(circle, var(--aura-color), transparent 62%); }
+.mover { position: absolute; inset: 0; }
+.mover img { width: 100%; height: 100%; display: block; transform-origin: 50% 86%; -webkit-mask-image: radial-gradient(closest-side, var(--tinta) 70%, transparent 96%); mask-image: radial-gradient(closest-side, var(--tinta) 70%, transparent 96%); }
+.chispa { position: absolute; width: 15%; height: 15%; background: var(--ambar); opacity: 0; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.chispa.c1 { left: 6%; top: 22%; }
+.chispa.c2 { right: 4%; top: 10%; width: 11%; height: 11%; }
+.chispa.c3 { left: 14%; bottom: 18%; width: 10%; height: 10%; }
+.chispa.c4 { right: 8%; bottom: 26%; width: 13%; height: 13%; }
+.niebla { position: absolute; border-radius: 50%; background: var(--niebla); filter: blur(9px); }
+.niebla.n1 { width: 62%; height: 20%; left: -14%; bottom: 6%; }
+.niebla.n2 { width: 50%; height: 17%; right: -12%; bottom: 18%; }
+.niebla.n3 { width: 44%; height: 14%; left: 30%; bottom: -3%; }
+.puntos { display: flex; gap: 5px; position: absolute; right: 2%; top: 6%; background: var(--superficie); border-radius: var(--radio-chico); padding: 7px 10px; box-shadow: var(--sombra-puntos); }
+.puntos i { width: 7px; height: 7px; border-radius: 50%; background: var(--azul-medio); opacity: 0.25; }
+.confeti { position: absolute; left: 50%; top: 46%; }
+.confeti i { position: absolute; width: 9px; height: 9px; border-radius: 2px; background: var(--confeti-1); opacity: 0; }
+.confeti i:nth-child(3n+1) { background: var(--confeti-3); }
+.confeti i:nth-child(3n+2) { background: var(--confeti-2); }
+/* El marcador (si no hay imagen o no carga) toma sus colores de las variables */
+.mascota-marcador { width: 100%; height: 100%; display: block; }
+.mascota-marcador.oculto { display: none; }
 .mascota-cuerpo { fill: var(--dorado); stroke: var(--noche); stroke-width: 3; }
 .mascota-ojo { fill: var(--noche); }
 .mascota-trazo { fill: none; stroke: var(--noche); stroke-width: 4; stroke-linecap: round; }
 .mascota-boca { fill: var(--noche); }
-.pensando-fila, .intro-rutas { display: flex; align-items: center; gap: var(--espacio-3); }
-.intro-rutas p { margin: 0; }
+
+/* Avatar del chat: la cara de Lucero recortada en un círculo azul con borde dorado */
+.avatar { width: var(--avatar); height: var(--avatar); border-radius: 50%; flex: none; background-color: var(--img); background-repeat: no-repeat; background-size: 240%; background-position: 50% 33%; box-shadow: 0 0 0 2px var(--dorado), var(--sombra-avatar); }
+
+/* Pantalla de espera de las rutas: Lucero pensando, camino punteado dorado y una barra que brilla */
+.espera { background: linear-gradient(180deg, var(--img) 0, var(--img) 58%, var(--espera-fin) 100%); color: var(--sobre-cielo); border-radius: var(--radio); display: flex; flex-direction: column; align-items: center; padding: var(--espacio-5) var(--espacio-4) var(--espacio-4); margin-top: var(--espacio-4); text-align: center; }
+.espera .pensando { color: var(--sobre-cielo); max-width: 18rem; margin: var(--espacio-4) 0 0; font-size: var(--texto-md); }
+.espera svg { width: min(260px, 100%); margin-top: var(--espacio-3); }
+.camino-punteado { fill: none; stroke: var(--dorado); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 2 12; }
+.cinta { margin-top: var(--espacio-4); width: 200px; max-width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--velo-cinta) 0, var(--dorado) 50%, var(--velo-cinta) 100%) 0 0 / 200px 6px; }
+
+/* Movimiento. Todo vive dentro de "no-preference": con "reducir movimiento" no hay nada que se mueva.
+   Solo transform y opacity, con TRES excepciones que ya están en la maqueta (cada una documentada en docs/DISENO.md):
+   el latido del avatar (box-shadow), el camino punteado (stroke-dashoffset) y el brillo de la barra de espera (background-position). */
+@keyframes flota { from { transform: translateY(0) rotate(-1.2deg); } to { transform: translateY(-8px) rotate(1.2deg); } }
+@keyframes respira { from { opacity: 0.55; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes saluda { 0%, 58%, 100% { transform: rotate(0); } 64% { transform: rotate(-5deg); } 70% { transform: rotate(4deg); } 76% { transform: rotate(-4deg); } 82% { transform: rotate(3deg); } 90% { transform: rotate(0); } }
+@keyframes asiente { from { transform: rotate(-6deg); } to { transform: rotate(-2deg); } }
+@keyframes rebota { 0% { transform: translateY(0) scale(1, 1); } 20% { transform: translateY(0) scale(1.07, 0.93); } 45% { transform: translateY(-26px) scale(0.97, 1.04); } 70% { transform: translateY(0) scale(1.04, 0.96); } 85% { transform: scale(0.99, 1.01); } 100% { transform: translateY(0) scale(1); } }
+@keyframes titila { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes deriva { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+@keyframes punto { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+@keyframes estalla { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(0.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(1); } }
+@keyframes latido { from { box-shadow: 0 0 0 2px var(--dorado), var(--latido-inicio); } to { box-shadow: 0 0 0 2px var(--dorado), var(--latido-fin); } }
+@keyframes camino { to { stroke-dashoffset: -60; } }
+@keyframes brilla { 0% { background-position: -200px 0; } 100% { background-position: 200px 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .aura { animation: respira 3.2s ease-in-out infinite alternate; }
+  .mover { animation: flota 4s ease-in-out infinite alternate; }
+  .pose-saludo .mover img { animation: saluda 7s ease-in-out infinite; }
+  .pose-pensando .mover img { animation: asiente 5s ease-in-out infinite alternate; }
+  .pose-celebrando .mover img { animation: rebota 0.95s ease-out 1 both; }
+  .chispa { animation: titila 2.8s ease-in-out infinite; }
+  .chispa.c2 { animation-delay: 0.9s; }
+  .chispa.c3 { animation-delay: 1.7s; }
+  .chispa.c4 { animation-delay: 0.4s; }
+  .pose-pensando .niebla { animation: deriva 7s ease-in-out infinite alternate; }
+  .niebla.n2 { animation-delay: -3s; }
+  .niebla.n3 { animation-delay: -5s; }
+  .puntos i { animation: punto 1.3s infinite; }
+  .puntos i:nth-child(2) { animation-delay: 0.2s; }
+  .puntos i:nth-child(3) { animation-delay: 0.4s; }
+  .pose-celebrando .confeti i { animation: estalla 1.2s ease-out 1 both; animation-delay: 0.25s; }
+  .avatar.late { animation: latido 2.4s ease-in-out infinite alternate; }
+  .camino-punteado { animation: camino 1.4s linear infinite; }
+  .cinta { animation: brilla 1.8s linear infinite; }
+}
+/* Por si algún navegador aplica una animación de otra regla: con "reducir movimiento" se apaga todo lo de Lucero */
+@media (prefers-reduced-motion: reduce) {
+  .lucero, .lucero *, .avatar, .avatar.late, .camino-punteado, .cinta { animation: none !important; }
+  .confeti { display: none; }
+}
 
 /* Avisos y errores */
 .aviso { background: var(--superficie-2); border-radius: var(--radio-chico); padding: var(--espacio-2) var(--espacio-3); margin-bottom: var(--espacio-3); font-size: 0.95rem; }
@@ -152,7 +223,7 @@ textarea { resize: vertical; }
 
 /* La hoja para casa se imprime clara, sin paisaje ni botones (los colores vienen de las variables de impresión). */
 @media print {
-  .noprint, .cabecera, .pasos, .banda-prueba, .paisaje, .mascota { display: none; }
+  .noprint, .cabecera, .pasos, .banda-prueba, .paisaje, .mascota, .avatar { display: none; }
   body { background: var(--fondo); font-size: 12pt; }
   .pantalla { min-height: 0; display: block; }
   .cuerpo { max-width: none; padding: 0; }
