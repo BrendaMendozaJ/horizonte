@@ -78,6 +78,11 @@ textarea { resize: vertical; }
 .etiquetas { list-style: none; padding: 0; margin: var(--espacio-2) 0 0; display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .etiqueta { display: inline-flex; align-items: center; gap: var(--espacio-1); background: var(--superficie-2); border: 1px solid var(--borde-suave); border-radius: var(--radio-pildora); padding-left: 14px; min-height: 44px; }
 .etiqueta.suave-etiqueta { border-style: dashed; border-color: var(--borde); }
+.tarjetas { display: grid; grid-template-columns: 1fr; gap: var(--espacio-2); }
+.tarjeta { min-height: 56px; min-width: 44px; width: 100%; max-width: 100%; padding: 10px 16px; text-align: left; border: 2px solid var(--borde); border-radius: var(--radio-chico); background: var(--superficie); color: var(--texto); font: 600 1rem var(--fuente-texto); overflow-wrap: anywhere; cursor: pointer; }
+.tarjeta[aria-pressed="true"] { background: var(--primario); color: var(--sobre-primario); border-color: var(--primario); }
+.tarjeta[aria-pressed="mixed"] { border-style: dashed; border-color: var(--primario); }
+@media (min-width: 600px) { .tarjetas { grid-template-columns: repeat(2, 1fr); } }
 .rotulo-fichas { margin: 0 0 var(--espacio-2); font-weight: 700; }
 .fichas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .ficha { min-height: 44px; min-width: 44px; max-width: 100%; padding: 6px 16px; border: 2px solid var(--borde); border-radius: var(--radio-pildora); background: var(--superficie); color: var(--texto); font: 600 1rem var(--fuente-texto); overflow-wrap: anywhere; cursor: pointer; }

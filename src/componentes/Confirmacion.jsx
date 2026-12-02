@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { FICHAS_SUGERIDAS } from '../../backend/dominio/banco.js';
 import { perfilSinDatos } from '../../backend/dominio/sinDatos.js';
 import { BOTON_IDEAS, BOTON_RUTAS, TEXTO_CONFIRMAR_VACIO, TEXTO_ESPERA_RUTAS } from '../textos.js';
-import Fichas, { alternarInteres } from './Fichas.jsx';
+import { TARJETAS } from '../tarjetas.js';
+import Actividades, { alternarEtiqueta, alternarTarjeta } from './Actividades.jsx';
 import { AvisoDato, ErrorHonesto, Etiqueta } from './Piezas.jsx';
 
 const MAX_PRESUPUESTO = 100000;
@@ -52,7 +52,7 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
         {perfil.interesesLibres.length > 0 && (
           <p className="suave">Las que tienen borde punteado las escribiste con tus palabras: no se usan para buscar rutas, pero sí salen en tu hoja para casa.</p>
         )}
-        <Fichas sugeridas={FICHAS_SUGERIDAS} todas={etiquetas} elegidas={perfil.intereses} verTodas={verTodas} onAlternar={(e) => onCambiar(alternarInteres(perfil, e))} onVerMas={() => setVerTodas((v) => !v)} />
+        <Actividades tarjetas={TARJETAS} todas={etiquetas} elegidas={perfil.intereses} verTodas={verTodas} onAlternarTarjeta={(t) => onCambiar(alternarTarjeta(perfil, t))} onAlternarEtiqueta={(e) => onCambiar(alternarEtiqueta(perfil, e))} onVerTodas={() => setVerTodas((v) => !v)} />
       </Grupo>
 
       <Grupo titulo="Cursos y notas">

@@ -13,11 +13,6 @@ export const SALUDO_INICIAL =
 // Ideas para quien todavía no sabe qué contar. Todas son etiquetas reales del catálogo (lo vigila una prueba).
 export const SUGERENCIAS_BASE = ['tecnología', 'dibujar', 'ayudar a personas', 'negocios', 'medio ambiente', 'máquinas'];
 
-// Fichas que se ofrecen en "Esto entendí" cuando casi no hay datos: 12 etiquetas reales del catálogo que cubren las 8 áreas (solo una es exclusiva de
-// Tecnología), para no inclinar a nadie hacia un área. El orden mezcla las áreas. Lo vigila una prueba (tests/fichas.test.jsx).
-// ⚠️ La selección es PROPUESTA de Claude, pendiente de revisión por una persona del equipo.
-export const FICHAS_SUGERIDAS = ['dibujar', 'ayudar a personas', 'máquinas', 'cocinar', 'deporte', 'contar historias', 'negocios', 'medio ambiente', 'tecnología', 'viajar', 'enseñar', 'autos'];
-
 const NO_SE = 'No lo sé aún';
 
 /** tema → { variantes: textos en el orden en que se usan, sugerencias: botones de respuesta rápida }. */

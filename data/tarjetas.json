@@ -1,0 +1,18 @@
+{
+  "estado": "PENDIENTE de revisión por una persona del equipo: los textos de las tarjetas y qué etiquetas del catálogo agrega cada una son una propuesta de Claude, sin revisar.",
+  "nota": "Cada tarjeta es una actividad en lenguaje cotidiano. Al tocarla se agregan sus etiquetas a «Lo que te interesa» (la persona puede quitarlas una por una). Toda etiqueta debe existir en data/carreras.csv (columna intereses_afines): lo vigila tests/tarjetas.test.jsx.",
+  "tarjetas": [
+    { "id": "dibujar", "texto": "Dibujar, pintar o inventar diseños", "etiquetas": ["dibujar", "diseño", "creatividad"] },
+    { "id": "aparatos", "texto": "Armar o arreglar aparatos y máquinas", "etiquetas": ["armar cosas", "reparar equipos", "máquinas"] },
+    { "id": "programar", "texto": "Programar o crear cosas en la computadora", "etiquetas": ["programar", "crear aplicaciones", "tecnología"] },
+    { "id": "cuidar", "texto": "Cuidar y acompañar a otras personas", "etiquetas": ["ayudar a personas", "atender personas", "salud"] },
+    { "id": "numeros", "texto": "Hacer cuentas y ordenar números", "etiquetas": ["números", "orden", "analizar"] },
+    { "id": "negocios", "texto": "Vender, emprender o hacer crecer un negocio", "etiquetas": ["negocios", "emprender"] },
+    { "id": "videos", "texto": "Grabar videos, contar historias o manejar redes", "etiquetas": ["contar historias", "medios", "redes sociales"] },
+    { "id": "ambiente", "texto": "Cuidar plantas, animales o el ambiente", "etiquetas": ["naturaleza", "medio ambiente"] },
+    { "id": "debatir", "texto": "Defender ideas y hablar en público", "etiquetas": ["debatir", "justicia"] },
+    { "id": "ensenar", "texto": "Enseñar o explicar a otros", "etiquetas": ["enseñar", "comunidad"] },
+    { "id": "cocinar", "texto": "Cocinar o preparar comidas", "etiquetas": ["cocinar", "alimentación"] },
+    { "id": "viajar", "texto": "Viajar y conocer gente de otros lugares", "etiquetas": ["viajar", "idiomas"] }
+  ]
+}

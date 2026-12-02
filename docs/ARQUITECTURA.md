@@ -332,10 +332,11 @@ Caso real (P10): dijo «música, videos», el modelo guardó la etiqueta «medio
 ## «Esto entendí» con el perfil vacío o casi vacío
 - **Sin callejón sin salida:** la pantalla nunca deja a la persona sin salida. El botón principal está siempre activo; con `perfilSinDatos` (sin intereses, sin texto libre, sin notas y sin fortalezas; `backend/dominio/sinDatos.js`) dice **«Ver ideas para explorar»**, y con datos sigue diciendo «Sí, es correcto: ver mis rutas».
 - **Texto fijo** (`TEXTO_CONFIRMAR_VACIO`, `src/textos.js`): «Está bien no saber todavía. Toca lo que te suene interesante, aunque sea poco. Si prefieres no elegir nada, igual puedo mostrarte ideas para explorar.» Se muestra cuando no hay ningún interés.
-- **Fichas tocables** (`src/componentes/Fichas.jsx`) en lugar del menú desplegable: 12 sugeridas (`FICHAS_SUGERIDAS` en `backend/dominio/banco.js`, cubren las 8 áreas y solo una es exclusiva de Tecnología) y «Ver más» para las 49. Cada ficha es un `<button>` con `aria-pressed`
-  (Tab y Enter/Espacio nativos), de al menos 44 × 44 px, con ✓ cuando está elegida (no depende solo del color). Tocar agrega a `intereses`; volver a tocar la quita.
+- **Tarjetas de actividades** (`src/componentes/Actividades.jsx`) en lugar del menú desplegable y de las fichas con etiquetas abstractas: 12 tarjetas en lenguaje cotidiano («Dibujar, pintar o inventar diseños», «Armar o arreglar aparatos y máquinas»…).
+  Los textos y las etiquetas del catálogo que agrega cada una viven en **`data/tarjetas.json`** (revisable, fuera del código; `src/tarjetas.js` lo lee). Tocar una tarjeta agrega sus etiquetas a «Lo que te interesa» (cada una se quita con su ×); volver a tocarla las retira;
+  si quitó solo alguna, la tarjeta queda `aria-pressed="mixed"` y tocarla completa las que faltan. El botón «Ver todas las etiquetas» despliega las 49 como fichas. Todo son `<button>` nativos (Tab, Enter y Espacio), con área táctil de al menos 44 px y ✓ cuando está elegida (no solo color). Una tarjeta por columna en el celular, dos desde 600 px.
 - Lo que la persona elige en la pantalla viaja en su perfil y cuenta como anclado: la regla de anclaje solo juzga etiquetas nuevas que devuelve el modelo.
-- ⚠️ **PENDIENTES de revisión por una persona del equipo:** `TEXTO_CONFIRMAR_VACIO`, `BOTON_IDEAS` y la selección de las 12 fichas.
+- ⚠️ **PENDIENTES de revisión por una persona del equipo:** `TEXTO_CONFIRMAR_VACIO`, `BOTON_IDEAS` y `data/tarjetas.json` (textos y etiquetas de las 12 tarjetas).
 
 ## Rutas con el perfil vacío (sin intereses, notas ni fortalezas)
 - `seleccionarRutas` (`backend/dominio/coincidencias.js`, `elegirVariedad`) devuelve 3 rutas «para explorar» **muy distintas entre sí**, con `sinCoincidencias: true` y `sinDatos: true`. Nunca error ni lista vacía.

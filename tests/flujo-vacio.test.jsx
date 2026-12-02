@@ -114,7 +114,7 @@ describe('otras formas de decir que no sabe dan el mismo camino', () => {
   });
 
   it('si toca una ficha en "Esto entendí" y confirma, ya hay datos: salen rutas de ese interés (ya no las ideas "sin datos")', async () => {
-    const { alternarInteres } = await import('../src/componentes/Fichas.jsx');
+    const { alternarEtiqueta } = await import('../src/componentes/Actividades.jsx');
     const ids = seleccionarRutas(catalogo, { ...perfilVacio(), intereses: ['dibujar'], confirmado: true }).candidatas.map((c) => c.carrera.id);
     // 2 turnos del chat y, como ahora SÍ hay una ruta con evidencia, la llamada de rutas (buscar_carreras y presentar_rutas)
     const n = montar([temaDe('cursos'), temaDe('fortalezas'), usar('buscar_carreras', {}), usar('presentar_rutas', { rutas: ids.map((id) => ({ id, porque: 'x' })) })]);
@@ -122,8 +122,8 @@ describe('otras formas de decir que no sabe dan el mismo camino', () => {
     await n.c.enviar('no se');
     await n.c.enviar('no se');
     expect(n.e.paso).toBe('confirmar');
-    // lo que hace la pantalla al tocar una ficha: editar_perfil con alternarInteres
-    n.dispatch({ tipo: 'editar_perfil', perfil: alternarInteres(n.e.perfil, 'dibujar') });
+    // lo que hace la pantalla al tocar una ficha: editar_perfil con alternarEtiqueta
+    n.dispatch({ tipo: 'editar_perfil', perfil: alternarEtiqueta(n.e.perfil, 'dibujar') });
     expect(n.e.perfil.intereses).toEqual(['dibujar']);
     const llamadasAntes = n.cliente.solicitudes.length;
     await n.c.confirmar();
