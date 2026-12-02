@@ -30,12 +30,14 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
   const idTitulo = `ruta-${ruta.id}`;
   const ev = ruta.evidencia;
   return (
-    <article className="tarjeta-ruta" aria-labelledby={idTitulo}>
+    <article className={ev.nivel === 'para explorar' ? 'tarjeta-ruta explorar' : 'tarjeta-ruta'} aria-labelledby={idTitulo}>
       <h2 id={idTitulo}>{c.nombre}</h2>
-      <p className="suave">
-        {c.tipo} · {c.duracionAnios} años
+      <p className="datos-ruta">
+        <span className="dato dato-tipo">{c.tipo}</span>
+        <span className="solo-lector"> · </span>
+        <span className="dato dato-duracion">{c.duracionAnios} años</span>
       </p>
-      {ev.nivel === 'para explorar' && <p className="insignia">Para explorar: todavía sabemos poco</p>}
+      {ev.nivel === 'para explorar' && <p className="insignia insignia-explorar">Para explorar: todavía sabemos poco</p>}
       {ruta.cumplePreferencia === false && <p className="insignia aviso-insignia">No es el tipo de estudio que preferías</p>}
 
       <Bloque rotulo="Tú dijiste · de tu perfil">

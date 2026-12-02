@@ -12,6 +12,8 @@ para explorar. No promete un destino.
 - Tarjetas color crema, esquinas redondeadas y botones en forma de píldora.
 - Fuentes: Figtree (texto y títulos) y Fraunces en cursiva solo para una frase corta del título.
   Ya instaladas con `@fontsource`; citarlas con su licencia en el README.
+- Mascota: `src/componentes/Mascota.jsx` (poses `saludo`, `pensando`, `celebrando`). Los dibujos van en `src/assets/mascota/<pose>.svg`; si falta uno se ve un marcador (círculo dorado con dos ojos). Es decorativa (`alt=""`, `aria-hidden`) y no sale al imprimir.
+- Lo elegido (tarjetas y fichas) lleva borde dorado, fondo ámbar y una marca ✓ en círculo oscuro. "Para explorar" lleva contorno de rayas.
 - Portada con paisaje grande; en las demás pantallas, cabecera corta (unos 150 px).
 
 ## Reglas
