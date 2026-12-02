@@ -147,7 +147,10 @@ describe('evaluación en modo SIMULADO (no es una prueba de IA real)', () => {
     };
     const r = await correr({ solo: ['P03'], adversos: false }, async () => torpe);
     const p = r.perfiles[0];
-    expect(p.extraccion.diferencias.map((d) => d.campo).sort()).toEqual(['intereses', 'presupuesto']);
+    // 'cocinar' no está en lo que dijo P03: el servidor no lo acepta como etiqueta (queda como texto libre) y la evaluación lo reporta.
+    expect(p.extraccion.diferencias.map((d) => d.campo).sort()).toEqual(['interesesLibres', 'presupuesto']);
+    expect(p.extraccion.perfil.intereses).not.toContain('cocinar');
+    expect(p.extraccion.perfil.interesesLibres).toContain('cocinar');
     expect(p.extraccion.perfil.presupuesto).toBe(null); // no se "arregló" con el valor de la fila (600)
     expect(p.rutas.every((x) => x.presupuesto === null)).toBe(true); // y las rutas salieron sin presupuesto
   });

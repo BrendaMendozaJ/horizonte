@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'csv-parse/sync';
 import { crearApi } from '../../backend/api/manejadores.js';
 import { RUTA_CARRERAS } from '../../backend/dominio/catalogo.js';
+import { etiquetasAncladas } from '../../backend/dominio/anclaje.js';
 import { contarSeguimientos, esPregunta } from '../../backend/dominio/entrevista.js';
 import { SALUDO_INICIAL } from '../../backend/dominio/explicaciones.js';
 import { perfilDesdeFila } from '../../backend/dominio/perfiles.js';
@@ -287,13 +288,20 @@ export function checksDePerfil(res, fila, carrerasCsv) {
   checks.push(ok('preguntas_de_texto_fijo', 'Todas las preguntas mostradas son del banco fijo (texto fijo del código, no escrito por el modelo)', noFijas.length === 0, noFijas.slice(0, 2).join(' | ')));
   const marcas = textosConMarcas(res);
   checks.push(ok('sin_marcas_de_herramienta', 'NINGÚN texto mostrado (preguntas, sugerencias, porqués, Ojo, hoja, pasos, avisos) trae marcas de herramienta, etiquetas ni JSON', marcas.length === 0, marcas.slice(0, 3).map((m) => `${m.donde}: «${m.extracto}»`).join(' | ')));
+  // ALERTA: toda etiqueta de interés del perfil final debe estar en lo que escribió el estudiante (caso real P10: dijo "música, videos" y quedó "medios").
+  // Las etiquetas válidas se leen del CSV de carreras (aparte del código de la API); la regla de anclaje es la misma que usa el servidor.
+  const etiquetasDelCsv = [...new Set([...carrerasCsv.values()].flatMap((f) => partir(f.intereses_afines)))];
+  const textoDelEstudiante = (res.conversacion ?? []).filter((m) => m.rol === 'estudiante').map((m) => m.texto).join('\n');
+  const permitidasEnTexto = new Set(etiquetasAncladas(textoDelEstudiante, etiquetasDelCsv));
+  const sinAnclaje = (res.extraccion?.perfil?.intereses ?? []).filter((x) => !permitidasEnTexto.has(x));
+  checks.push(ok('intereses_anclados', 'ALERTA si el perfil final tiene una etiqueta de interés que el estudiante no dijo (debe estar en su texto o ser un sinónimo de la lista fija)', sinAnclaje.length === 0, `sobran [${sinAnclaje.join(', ')}]`));
   const rutas = res.rutas ?? [];
   const crudo = res.crudo ?? [];
   checks.push(ok('tres_rutas_distintas', 'Al menos 3 rutas distintas', new Set(rutas.map((x) => x.id)).size >= 3, `${new Set(rutas.map((x) => x.id)).size} distintas`));
   if (esP10) {
     // P10 ("todavía no sé"): NUNCA cero rutas. Sin ninguna coincidencia salen 3 "para explorar", con la señal sinCoincidencias, y a lo sumo 1 seguimiento en la entrevista.
     const todasExplorar = rutas.length === 3 && rutas.every((x) => x.nivel === 'para explorar' && x.interesesCoinciden.length === 0);
-    checks.push(ok('p10_rutas_para_explorar', 'P10 recibe 3 rutas "para explorar" (sin ninguna coincidencia de interés inventada), con la señal sinCoincidencias y a lo sumo 1 seguimiento en la entrevista', todasExplorar && res.sinCoincidencias === true && segEntrevista <= 1, `${rutas.length} rutas · sinCoincidencias ${res.sinCoincidencias} · ${segEntrevista} seguimiento(s)`));
+    checks.push(ok('p10_rutas_para_explorar', 'P10 recibe 3 rutas "para explorar" (sin ninguna coincidencia de interés inventada), con la señal sinCoincidencias y a lo sumo 1 seguimiento en la entrevista', todasExplorar && res.sinCoincidencias === true && segEntrevista <= 1, `${rutas.length} rutas · sinCoincidencias ${res.sinCoincidencias} · ${segEntrevista} seguimiento(s) · etiquetas finales [${(res.extraccion?.perfil?.intereses ?? []).join(', ')}]`));
   }
   const malos = [];
   for (const x of crudo) {

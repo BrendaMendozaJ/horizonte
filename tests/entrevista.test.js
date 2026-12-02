@@ -286,7 +286,7 @@ describe('la API deja de preguntar a tiempo', () => {
 
   it('el perfil suficiente se completa DENTRO de la conversación (aunque el cliente mande un perfil vacío)', async () => {
     const { api } = crear({ accion: 'pregunta', texto: '¿Y?', tema: 'cursos', perfil: suficiente });
-    const r = await api.chat({ mensajes: [asi('Hola', 'intereses'), est('x')], perfil: perfilVacio() });
+    const r = await api.chat({ mensajes: [asi('Hola', 'intereses'), est('dibujar y diseño')], perfil: perfilVacio() }); // las etiquetas deben estar en lo que dijo
     expect(r.cuerpo.perfil).toMatchObject({ intereses: ['dibujar', 'diseño'], presupuesto: 600 });
   });
 

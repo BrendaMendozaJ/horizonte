@@ -316,3 +316,14 @@ Se aplica en: `validarPerfil` (preferencia y preocupación pasan a `null`; las l
 - Si las 3 rutas son «para explorar» no se llama a la IA (su porqué se descartaría siempre): código `para_explorar`, respuesta inmediata.
 - La conversación (`conversar`) conserva su plazo de 45 s.
 - La plantilla por tiempo agotado y el texto de espera de la pantalla (`TEXTO_ESPERA_RUTAS`) están **pendientes de revisión** por una persona del equipo.
+
+## Las etiquetas de interés deben estar ancladas en lo que dijo el estudiante
+Caso real (P10): dijo «música, videos», el modelo guardó la etiqueta «medios» y salió «Te interesan los medios» en el porqué y «Me interesan los medios» en la hoja.
+- `backend/dominio/anclaje.js` (`anclarIntereses`), llamado en `chat()` de `backend/api/manejadores.js` justo después de validar lo que devuelve el modelo:
+  una etiqueta **nueva** solo se acepta si está en el texto de los mensajes del estudiante (sin tildes ni mayúsculas, singular/plural simple, frase completa) o es un sinónimo de
+  `SINONIMOS_PENDIENTES_DE_REVISION` (lista fija de 10 pares, máximo 20, solo casos obvios; ⚠️ pendiente de revisión por una persona del equipo).
+- Si no se acepta, pasa a `interesesLibres`: no cuenta para coincidencias ni para «Te interesan…». Se registra `interes_no_anclado` (cantidad y etiquetas del catálogo, nunca texto del estudiante).
+- «redes» no se acepta si dijo «redes sociales»; «medios» no se acepta si dijo «medio ambiente»; un nombre de curso («Ciencia y Tecnología B») no cuenta como interés.
+- Lo que ya estaba guardado (p. ej. lo que la persona eligió en «Esto entendí») no se vuelve a juzgar.
+- Evaluación: alerta `intereses_anclados` (❌ si el perfil final trae una etiqueta que el estudiante no dijo).
+- Límite conocido: si dijo una palabra en otro contexto (p. ej. «creatividad» como fortaleza) y el modelo la guarda como interés, el código la considera anclada.

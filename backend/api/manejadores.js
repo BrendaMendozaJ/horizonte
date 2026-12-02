@@ -3,6 +3,7 @@
 import { seleccionarRutas } from '../dominio/coincidencias.js';
 import { GLOSARIO, terminosPublicables } from '../dominio/glosario.js';
 import { SALUDO_INICIAL, SUGERENCIAS_BASE, elegirPregunta } from '../dominio/banco.js';
+import { anclarIntereses } from '../dominio/anclaje.js';
 import { MAX_PREGUNTAS, MAX_SEGUIMIENTOS, TEXTO_CONFIRMAR, contarSeguimientos, esPregunta, motivoParaConfirmar } from '../dominio/entrevista.js';
 import { esRespuestaVacia } from '../dominio/respuestaVacia.js';
 import { fusionarSinBorrar } from '../dominio/fusion.js';
@@ -120,8 +121,12 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         registrarFalla('chat', { name: 'SalidaInvalida' });
         return error(502, MENSAJE_FALLA_IA);
       }
+      // REGLA: una etiqueta de interés NUEVA solo vale si el estudiante la dijo (o es un sinónimo obvio de la lista fija). Si no, queda como texto libre.
+      const textoEstudiante = mensajes.valor.filter((m) => m.rol === 'estudiante').map((m) => m.texto).join('\n');
+      const anclado = anclarIntereses(nuevo.valor, perfilActual, textoEstudiante, catalogo.etiquetas);
+      if (anclado.movidas.length) log({ evento: 'interes_no_anclado', cantidad: anclado.movidas.length, etiquetas: anclado.movidas });
       // Red de seguridad: lo que ya estaba guardado NO se borra aunque el modelo devuelva un perfil con campos vacíos.
-      const perfilNuevo = fusionarSinBorrar(perfilActual, nuevo.valor);
+      const perfilNuevo = fusionarSinBorrar(perfilActual, anclado.perfil);
       const confirmar = () => ({ status: 200, cuerpo: { tipo: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: perfilNuevo, modo: modelo.modo } });
       const terminar = (motivo) => {
         log({ evento: 'entrevista_fin', motivo });
