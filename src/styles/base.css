@@ -3,7 +3,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font: var(--tex
 :focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
 .cielo :focus-visible { outline-color: var(--dorado); }
 .cielo { position: relative; overflow: hidden; min-height: 100vh; background: var(--cielo); color: var(--sobre-cielo); }
-.cielo-contenido { position: relative; max-width: 720px; margin: 0 auto; padding: var(--espacio-5) var(--espacio-4) clamp(170px, 26.6vw, 340px); text-align: center; }
-.cielo h1 { font-size: clamp(2.25rem, 7vw, 3.75rem); line-height: 1.1; font-weight: 600; }
-.cielo h1 em { font-family: var(--fuente-acento); font-weight: 500; color: var(--dorado); }
+.cielo-contenido { position: relative; max-width: var(--ancho-lectura); margin: 0 auto; padding: var(--espacio-5) var(--espacio-4) clamp(170px, 26.6vw, 340px); text-align: center; }
+.cielo h1 { font-family: var(--fuente-acento); font-style: italic; font-size: var(--texto-titulo); line-height: 1.1; font-weight: 500; }
+.cielo h1 em { font-style: italic; font-weight: 500; color: var(--dorado); }
 .paisaje { position: absolute; left: 0; bottom: 0; width: 100%; height: clamp(170px, 26.6vw, 340px); object-fit: cover; object-position: bottom; }

@@ -7,7 +7,8 @@ Los componentes usan solo las variables de `src/styles/tokens.css`.
 para explorar. No promete un destino.
 
 ## Rasgos
-- Cielo en degradado (índigo a durazno), colinas en capas, sol y camino: `src/assets/horizonte.svg`.
+- Idea "amanecer": noche azul profunda que sube hacia un horizonte dorado, sobre fondo crema. Paleta en `src/styles/tokens.css`: noche `#0F2A3D`, azul medio `#1F4E6B`, horizonte dorado `#F2B84B`, ámbar suave `#FBE3B0`, crema `#FFF8EC`, texto `#14202B`, coral `#E8714A` (solo acciones; el texto del botón va oscuro porque blanco sobre coral da 3,1:1).
+- Colinas en capas, sol y camino que se bifurca en tres: `src/assets/horizonte.svg`.
 - Tarjetas color crema, esquinas redondeadas y botones en forma de píldora.
 - Fuentes: Figtree (texto y títulos) y Fraunces en cursiva solo para una frase corta del título.
   Ya instaladas con `@fontsource`; citarlas con su licencia en el README.
@@ -15,8 +16,9 @@ para explorar. No promete un destino.
 
 ## Reglas
 - El paisaje va solo en la portada y las cabeceras. **El texto largo siempre sobre fondo liso.**
-- Sobre el cielo, texto claro solo en la parte oscura. En la zona durazno no pongas texto pequeño.
-- `--dorado` solo para la frase destacada del título, en letra grande y sobre el cielo.
+- Sobre el cielo, texto claro solo en la parte oscura (noche → azul medio). En la zona dorada no pongas texto.
+- `--dorado` para la palabra destacada del título (letra grande, sobre el cielo oscuro) y como borde de lo elegido (siempre con ✓: el color no va solo).
+- Ni colores ni tamaños sueltos en `app.css`: todo sale de variables. `tests/sistema-visual.test.js` calcula el contraste WCAG AA de los pares principales.
 - "Interpretación de la IA": caja `--superficie-2` con rótulo. "Ojo" y "Falta averiguar": caja `--crema`.
 - El color nunca es la única señal: siempre acompañar con texto.
 - La hoja para casa se imprime en blanco y negro, sin paisaje.

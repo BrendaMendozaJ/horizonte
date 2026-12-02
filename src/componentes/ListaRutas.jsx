@@ -29,7 +29,7 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
   const idTitulo = `ruta-${ruta.id}`;
   const ev = ruta.evidencia;
   return (
-    <article className="tarjeta" aria-labelledby={idTitulo}>
+    <article className="tarjeta-ruta" aria-labelledby={idTitulo}>
       <h2 id={idTitulo}>{c.nombre}</h2>
       <p className="suave">
         {c.tipo} · {c.duracionAnios} años

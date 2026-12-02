@@ -1,5 +1,6 @@
 // Correcciones confirmadas tras la revisión de experiencia y accesibilidad.
 import { readFileSync } from 'node:fs';
+import { APP, appResuelto } from './ayudas-css.js';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { crearApi } from '../backend/api/manejadores.js';
@@ -20,11 +21,11 @@ beforeAll(async () => {
 });
 
 describe('foco visible y cambio de pantalla', () => {
-  const base = readFileSync('src/styles/base.css', 'utf8');
-  const app = readFileSync('src/styles/app.css', 'utf8');
+  const base = readFileSync('src/styles/base.css', 'utf8'); // con las variables SIN sustituir: se comprueba que use --dorado
+  const app = appResuelto();
   it('en el panel crema el foco usa el color oscuro, no el dorado (1,3:1)', () => {
     expect(base).toMatch(/\.cielo :focus-visible\s*\{[^}]*--dorado/); // sigue valiendo sobre el cielo oscuro
-    expect(app).toMatch(/\.panel :focus-visible\s*\{[^}]*outline-color:\s*var\(--foco\)/);
+    expect(APP).toMatch(/\.panel :focus-visible\s*\{[^}]*outline-color:\s*var\(--foco\)/); // sin sustituir: debe usar la variable
   });
   it('cada pantalla es un Marco nuevo (key={paso}) para que el foco y el scroll vuelvan al título', () => {
     const appJsx = readFileSync('src/App.jsx', 'utf8');

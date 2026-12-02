@@ -1,5 +1,6 @@
 // Tarjetas de actividades en lenguaje cotidiano (en lugar de fichas con etiquetas abstractas). Los datos viven en data/tarjetas.json (revisable).
 import { readFileSync } from 'node:fs';
+import { appResuelto } from './ayudas-css.js';
 import { isValidElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -191,7 +192,7 @@ describe('las tarjetas en pantalla', () => {
 });
 
 describe('a 360 px', () => {
-  const css = readFileSync('src/styles/app.css', 'utf8');
+  const css = appResuelto(); // el CSS con sus variables ya sustituidas (--toque = 44px, etc.)
   const regla = (sel) => css.split('\n').find((l) => l.trimStart().startsWith(sel));
   it('la tarjeta y la ficha tienen un área táctil de al menos 44 × 44 px', () => {
     for (const sel of ['.tarjeta {', '.ficha {']) {

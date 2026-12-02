@@ -1,41 +1,84 @@
-/* Identidad "Horizonte" (primera versión). Los componentes usan solo estas variables. */
+/* Identidad "Horizonte", versión "amanecer": noche azul que sube hacia un horizonte dorado, sobre fondo crema.
+   Los componentes y app.css usan solo estas variables (ningún color suelto). */
 :root {
-  --fondo: #f1edfb;
-  --superficie: #fffaf5;
-  --superficie-2: #ece8fc;        /* caja "Interpretación de la IA" */
-  --texto: #251f47;
-  --texto-suave: #554e7d;
-  --primario: #251f47;            /* botón principal */
-  --sobre-primario: #ffffff;
-  --acento: #4b3fa0;
-  --sobre-acento: #ffffff;
-  --acento-texto: #4b3fa0;        /* rótulos */
-  --crema: #fff0c7;               /* "Ojo" y "Por averiguar" */
-  --sobre-crema: #251f47;
-  --borde: #8b84ac;               /* campos y controles */
-  --borde-suave: #cfc8ea;         /* sugerencias y separadores */
-  --paso-pendiente: #bcb4de;
-  --dorado: #ffd77d;              /* solo sobre el cielo oscuro */
-  --sobre-cielo: #ffffff;
-  --cielo: linear-gradient(180deg, #2c2866 0%, #4b438f 45%, #a979a8 70%, #f2b79b 100%);
-  --cielo-corto: linear-gradient(180deg, #2c2866, #8d6ea8);   /* cabecera en celular */
-  --foco: #4b3fa0;
+  /* Paleta base */
+  --noche: #0f2a3d;
+  --azul-medio: #1f4e6b;
+  --horizonte: #f2b84b;           /* dorado */
+  --ambar: #fbe3b0;               /* ámbar suave */
+  --crema-fondo: #fff8ec;
+  --tinta: #14202b;               /* texto */
+  --coral: #e8714a;               /* solo para acciones */
+  --blanco: #ffffff;
+
+  /* Papeles semánticos */
+  --fondo: var(--crema-fondo);
+  --superficie: var(--blanco);
+  --superficie-2: #e9f0f4;        /* caja "Interpretación de la IA" (azul muy claro) */
+  --texto: var(--tinta);
+  --texto-suave: #43515e;
+  --primario: var(--noche);
+  --sobre-primario: var(--blanco);
+  --accion: var(--coral);         /* botón principal */
+  --sobre-accion: var(--tinta);   /* blanco sobre coral solo da 3,1:1; el texto oscuro da 5,5:1 */
+  --acento: var(--azul-medio);
+  --sobre-acento: var(--blanco);
+  --acento-texto: var(--azul-medio);   /* rótulos */
+  --crema: var(--ambar);          /* "Ojo", "Por averiguar" y la banda de prueba */
+  --sobre-crema: var(--tinta);
+  --borde: #5f7384;               /* campos y controles (3:1 o más sobre crema y blanco) */
+  --borde-suave: #c6d2db;         /* separadores */
+  --paso-pendiente: #b8c6d1;
+  --dorado: var(--horizonte);     /* sobre el cielo oscuro y como borde de lo elegido */
+  --sobre-cielo: var(--blanco);
+  --foco: var(--azul-medio);
+  --cielo: linear-gradient(180deg, var(--noche) 0, var(--azul-medio) 420px, var(--horizonte) calc(100% - 150px), var(--ambar) 100%);
+  --cielo-corto: linear-gradient(180deg, var(--noche) 0, var(--azul-medio) 100%);   /* cabecera: toda oscura, el texto va aquí */
+
+  /* Tipografía */
   --fuente-titulo: 'Figtree', system-ui, sans-serif;
   --fuente-texto: 'Figtree', system-ui, sans-serif;
-  --fuente-acento: 'Fraunces', Georgia, serif;                /* cursiva, solo para frases cortas */
+  --fuente-acento: 'Fraunces', Georgia, serif;                /* cursiva, para titulares */
+  --texto-xs: 0.75rem;
+  --texto-rotulo: 0.72rem;
+  --texto-sm: 0.9rem;
+  --texto-md: 1rem;
+  --texto-base: 1.0625rem;
+  --texto-lg: 1.15rem;
+  --texto-xl: 1.5rem;
+  --texto-titulo: clamp(2.25rem, 7vw, 3.75rem);
+
+  /* Formas y espacios */
   --radio: 24px;
   --radio-chico: 16px;
   --radio-pildora: 999px;
+  --espacio-0: 6px;
   --espacio-1: 4px; --espacio-2: 8px; --espacio-3: 16px; --espacio-4: 24px; --espacio-5: 40px;
-  --texto-base: 1.0625rem;
+  --linea: 1px;
+  --linea-fuerte: 2px;
+  --linea-marcada: 4px;
+
+  /* Tamaños táctiles */
+  --toque: 44px;                  /* mínimo de todo lo tocable */
+  --toque-boton: 48px;
+  --toque-tarjeta: 56px;
+  --toque-grande: 56px;           /* botón principal de la portada */
+  --cabecera-alto: 150px;
+  --ancho-lectura: 720px;
+
+  /* Sombras (suaves, sin color de otro equipo) */
+  --sombra-1: 0 1px 2px rgba(15, 42, 61, 0.12), 0 2px 8px rgba(15, 42, 61, 0.08);
+  --sombra-2: 0 4px 12px rgba(15, 42, 61, 0.16), 0 12px 32px rgba(15, 42, 61, 0.12);
+  --velo: rgba(255, 255, 255, 0.12);
 }
 /* La hoja para casa siempre se imprime clara */
 @media print {
   :root {
     --fondo: #ffffff; --superficie: #ffffff; --superficie-2: #f2f2f2;
     --texto: #111111; --texto-suave: #333333; --primario: #111111; --sobre-primario: #ffffff;
+    --accion: #111111; --sobre-accion: #ffffff;
     --acento: #333333; --acento-texto: #333333; --crema: #ffffff; --sobre-crema: #111111;
     --borde: #555555; --borde-suave: #999999; --cielo: none; --cielo-corto: none;
-    --sobre-cielo: #111111; --dorado: #111111;
+    --sobre-cielo: #111111; --dorado: #111111; --sombra-1: none; --sombra-2: none;
   }
 }
