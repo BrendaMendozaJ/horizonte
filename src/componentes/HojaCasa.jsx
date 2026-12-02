@@ -1,4 +1,4 @@
-import { PARA_AVERIGUAR, PREGUNTAS_CASA, PREGUNTAS_PROFESIONAL, esSimulado } from '../textos.js';
+import { PARA_AVERIGUAR, PREGUNTAS_CASA, PREGUNTAS_PROFESIONAL, esSimulado, TEXTO_PENSION_CERO } from '../textos.js';
 
 const Lista = ({ items }) => (
   <ul className="lista">
@@ -46,7 +46,7 @@ export default function HojaCasa({ perfil, rutas, modo, onVolver }) {
             <p>
               Costo referencial: S/ {r.catalogo.costoMin} a S/ {r.catalogo.costoMax} al mes (no es tarifa oficial).
             </p>
-            {r.catalogo.costoMin === 0 && <p>Existe oferta pública sin pensión. No asegura ingreso ni que todo sea gratis.</p>}
+            {r.catalogo.costoMin === 0 && <p>{TEXTO_PENSION_CERO}</p>}
           </div>
         ))}
         <div className="ruta-hoja">

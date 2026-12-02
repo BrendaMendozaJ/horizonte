@@ -13,7 +13,7 @@ export function estadoPresupuesto(carrera, presupuesto) {
   return 'supera';
 }
 
-/** Mínimo 0 = existe oferta pública sin pensión (no asegura ingreso ni que todo sea gratis). */
-export function ofertaPublicaSinPension(carrera) {
+/** Pensión mínima referencial de S/ 0 en el catálogo. El CSV NO dice que sea oferta pública ni gratuita. */
+export function pensionMinimaCero(carrera) {
   return carrera.costoMin === 0;
 }

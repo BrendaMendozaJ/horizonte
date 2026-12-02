@@ -91,7 +91,7 @@ describe('lo tocable mide al menos 44 × 44 px', () => {
   const css = appResuelto();
   const regla = (sel) => css.split('\n').find((l) => l.startsWith(`${sel} {`));
   const px = (r, prop) => Number(r.match(new RegExp(`(?:^|[{; ])${prop}:\\s*(\\d+)px`))?.[1] ?? 0);
-  it.each(['.boton', '.boton.sugerencia', '.boton.enlace', '.quitar', '.tarjeta', '.ficha', '.etiqueta', 'input, select, textarea'])('%s', (sel) => {
+  it.each(['.boton', '.boton.sugerencia', '.boton.voz-leer', '.boton.enlace', '.quitar', '.tarjeta', '.ficha', '.etiqueta', 'input, select, textarea'])('%s', (sel) => {
     const r = regla(sel);
     expect(r, `falta la regla ${sel}`).toBeTruthy();
     expect(px(r, 'min-height'), `${sel} alto`).toBeGreaterThanOrEqual(44);

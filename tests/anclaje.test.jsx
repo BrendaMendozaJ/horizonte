@@ -232,8 +232,12 @@ describe('con "música, videos, varias cosas" nada menciona "medios": ni el text
     expect(perfil.interesesLibres.join(' ')).not.toMatch(/medios/i);
     const confirmacion = renderToStaticMarkup(<Confirmacion modo="bedrock" etiquetas={catalogo.etiquetas} ocupado={false} error={null} aviso={null} perfil={perfil} onCambiar={nada} onConfirmar={nada} onCorregir={nada} onReintentar={nada} />);
     // «medios» sí sale como OPCIÓN del desplegable "Agregar un interés" (es una etiqueta del catálogo); lo que no puede salir es entre lo que ella contó.
-    const loQueContó = confirmacion.slice(confirmacion.indexOf('Lo que te interesa'), confirmacion.indexOf('Agregar un interés'));
+    // Tampoco entre las PROPUESTAS ("+ medios (por «videos»)"): esas son botones que ella decide tocar, no algo que dijo.
+    const finDeLoContado = confirmacion.includes('Temas parecidos') ? confirmacion.indexOf('Temas parecidos') : confirmacion.indexOf('Agregar un interés');
+    const loQueContó = confirmacion.slice(confirmacion.indexOf('Lo que te interesa'), finDeLoContado);
     expect(loQueContó).not.toMatch(/medios/i);
+    const propuestas = confirmacion.slice(finDeLoContado, confirmacion.indexOf('Agregar un interés'));
+    expect(propuestas).toMatch(/<button[^>]*aria-label="Sumar medios, parecido a videos"/); // solo como botón, si ella quiere
     expect(loQueContó).toContain('música'); // lo que sí escribió se ve tal cual
     expect(loQueContó).toContain('varias cosas');
     const api = crearApi({ catalogo, ejemplos, modelo: crearModeloSimulado({ catalogo }), log: () => {} });

@@ -10,7 +10,8 @@ const require = createRequire(import.meta.url);
 const vite = join(dirname(require.resolve('vite/package.json')), 'bin', 'vite.js');
 
 const procesos = [
-  { nombre: 'api', args: [join(raiz, 'backend', 'server.js')] },
+  // El backend lee `.env` si existe (opción propia de Node, sin librerías). La web NO: ninguna clave llega al navegador.
+  { nombre: 'api', args: ['--env-file-if-exists=' + join(raiz, '.env'), join(raiz, 'backend', 'server.js')] },
   { nombre: 'web', args: [vite] },
 ];
 

@@ -49,7 +49,8 @@ describe('costo: que no suene a "gratis" ni a visto bueno', () => {
   it('la hoja para casa aclara que mínimo 0 no es gratis ni asegura ingreso', () => {
     const conCero = rutas.find((r) => r.catalogo.costoMin === 0);
     const h = renderToStaticMarkup(<HojaCasa perfil={perfil} rutas={[conCero]} modo="simulado" onVolver={nada} />);
-    expect(h).toContain('No asegura ingreso ni que todo sea gratis');
+    expect(h).toContain('No significa que estudiar sea gratis');
+    expect(h).not.toMatch(/oferta pública/i);
     const sinCero = { ...conCero, catalogo: { ...conCero.catalogo, costoMin: 600 } };
     expect(renderToStaticMarkup(<HojaCasa perfil={perfil} rutas={[sinCero]} modo="simulado" onVolver={nada} />)).not.toContain('gratis');
   });

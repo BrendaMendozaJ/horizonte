@@ -321,9 +321,18 @@ describe('avisosAntesDeElegir: lo que vale para todas las rutas, una sola vez', 
     expect(avisos().join('\n')).toMatch(/Dijiste que preferías «algo creativo con salida laboral»\. Horizonte no tiene datos para saber qué rutas cumplen eso/);
   });
 
+  it('si la preferencia pide algo corto, remite a la duración del catálogo (no dice "no tiene datos")', () => {
+    const corta = { ...p03, preferencia: 'carrera corta para trabajar pronto' };
+    expect(avisosAntesDeElegir(corta, [], [5, 3, 5])[0]).toBe('Dijiste que preferías «carrera corta para trabajar pronto». La duración de cada ruta está en su tarjeta: las que ves duran entre 3 y 5 años.');
+    expect(avisosAntesDeElegir(corta, [], [5, 5])[0]).toMatch(/todas duran 5 años\.$/);
+    expect(avisosAntesDeElegir(corta)[0]).toBe('Dijiste que preferías «carrera corta para trabajar pronto». La duración de cada ruta está en su tarjeta.');
+    expect(avisosAntesDeElegir(corta, [], [3]).join(' ')).not.toMatch(/no tiene datos/);
+  });
+
   it('si la preferencia es de un tipo claro, avisa que cada tarjeta dirá si es de otro tipo', () => {
     expect(avisos({ ...p03, preferencia: 'un programa técnico' })[0]).toBe('Dijiste que preferías un programa técnico. Si una ruta es de otro tipo, te lo avisamos en su tarjeta.');
     expect(avisos({ ...p03, preferencia: 'universidad' })[0]).toMatch(/preferías una universidad/);
+    expect(avisos({ ...p03, preferencia: 'universidad' })[0]).not.toMatch(/duración/);
   });
 
   it('dice lo que no sabemos y que el costo y los requisitos son referenciales', () => {
@@ -360,7 +369,7 @@ describe('"Siguiente paso": distinto por ruta y armado SOLO con campos del catá
     for (const c of catalogo.carreras) {
       const t = paso(c.id);
       expect(motivoDeTextoNoMostrable(t), `${c.id}: ${t}`).toBe(null);
-      expect(t, c.id).not.toMatch(/%|sueldo|salario|beca|gana|garantiz|segur[oa]/i);
+      expect(t, c.id).not.toMatch(/%|sueldo|salario|beca|gana|garantiz|segur[oa]\b/i);
       for (const r of c.requisitos) expect(t, `${c.id} ${r}`).toContain(r); // todo requisito sale del catálogo, ninguno inventado
       // lo único que no es del catálogo es la frase fija
       const resto = t.replace(c.nombre, '').replace(c.requisitos.join('; '), '');

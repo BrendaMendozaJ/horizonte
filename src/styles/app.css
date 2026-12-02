@@ -86,6 +86,10 @@ textarea { resize: vertical; }
 .pensando { color: var(--texto-suave); margin: 0; }
 .sugerencias { list-style: none; padding: 0; margin: var(--espacio-3) 0; display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .formulario { display: grid; gap: var(--espacio-2); margin-top: var(--espacio-3); }
+/* Voz (Sol): "Escuchar" en los mensajes de Horizonte y "Responder con tu voz" (el mismo tamaño táctil que los demás botones) */
+.boton.voz-leer { min-height: var(--toque); margin-top: var(--espacio-2); padding: 0 var(--espacio-3); background: var(--superficie); color: var(--acento-texto); border-color: var(--borde); font-size: var(--texto-sm); box-shadow: none; }
+.voz-microfono { display: grid; gap: var(--espacio-2); margin: var(--espacio-2) 0; }
+.boton.grabando { border-color: var(--acento); background: var(--superficie-2); }
 
 /* Esto entendí */
 .bloque { margin-top: var(--espacio-3); }

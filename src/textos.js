@@ -29,7 +29,7 @@ export const TEXTO_SIN_DATOS = 'Como todavía sé poco de ti, te muestro tres id
 
 // Texto FIJO sobre las rutas cuando no hubo ninguna coincidencia de interés (el servidor solo manda la señal `sinCoincidencias`).
 // ⚠️ PROPUESTA de Claude, PENDIENTE de revisión por una persona del equipo (NO está marcada como revisada).
-// Texto FIJO mientras se arman las rutas (la IA tiene hasta ~8 s para explicar; si no llega, salen con las reglas de Horizonte). ⚠️ PENDIENTE de revisión por el equipo.
+// Texto FIJO mientras se arman las rutas (la IA tiene hasta ~11 s para explicar; si no llega, salen con las reglas de Horizonte). ⚠️ PENDIENTE de revisión por el equipo.
 export const TEXTO_ESPERA_RUTAS = 'Estamos armando tus rutas con los datos del catálogo. Puede tardar unos segundos: no cierres esta página.';
 export const TEXTO_SIN_COINCIDENCIAS = 'Está bien no saber todavía. Estas ideas salen de lo que sí me contaste, por ejemplo tus notas. Son para explorar, no para decidir.';
 
@@ -52,3 +52,10 @@ export const PREGUNTAS_PROFESIONAL = [
   '¿Qué fue lo más difícil al empezar y qué harías distinto?',
   '¿Qué cursos o habilidades me conviene ir fortaleciendo desde ahora?',
 ];
+
+// Pensión mínima 0 en el catálogo. El CSV no dice que sea oferta pública ni gratuita: no se afirma.
+// Texto de Claude, PENDIENTE de revisión por una persona del equipo.
+export const TEXTO_PENSION_CERO = 'Desde S/ 0 al mes en el catálogo. No significa que estudiar sea gratis (hay otros gastos, como admisión, materiales y traslado) ni que el ingreso esté asegurado.';
+
+// Aviso junto al micrófono. El audio lo procesa Sol (servicio externo); Horizonte no lo guarda. PENDIENTE de revisión del equipo.
+export const AVISO_VOZ = 'Tu voz se convierte en texto con un servicio externo (Sol) y Horizonte no la guarda. Revisa el texto antes de enviarlo. No digas tu nombre ni datos personales. Si prefieres, escribe.';

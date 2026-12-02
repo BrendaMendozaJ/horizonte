@@ -9,6 +9,7 @@ import Confirmacion from '../src/componentes/Confirmacion.jsx';
 import ListaRutas, { TarjetaRuta } from '../src/componentes/ListaRutas.jsx';
 import Portada from '../src/componentes/Portada.jsx';
 import { catalogo, ejemplo, ejemplos } from './ayudas.js';
+import { TEXTO_PENSION_CERO } from '../src/textos.js';
 
 const api = crearApi({ catalogo, ejemplos, modelo: crearModeloSimulado({ catalogo }), log: () => {} });
 const sinAccion = () => {};
@@ -77,10 +78,11 @@ describe('tarjeta de ruta (recibo de evidencia)', () => {
     expect(html).not.toMatch(/Con S\/ \d+ al mes/);
   });
 
-  it('si el costo mínimo es 0, aclara que no asegura ingreso ni que todo sea gratis', () => {
+  it('si el costo mínimo es 0, aclara que no es gratis ni asegura ingreso (sin afirmar que haya oferta pública)', () => {
     const conCero = p09.find((r) => r.catalogo.costoMin === 0);
     const html = renderToStaticMarkup(<TarjetaRuta ruta={conCero} modo="simulado" presupuesto={300} />);
-    expect(html).toContain('Existe oferta pública sin pensión. No asegura ingreso ni que todo sea gratis.');
+    expect(html).toContain(TEXTO_PENSION_CERO);
+    expect(html).not.toMatch(/oferta pública/i);
   });
 
   it('avisa cuando la ruta no es del tipo que prefería', () => {

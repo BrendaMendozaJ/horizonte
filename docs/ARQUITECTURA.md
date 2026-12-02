@@ -280,6 +280,15 @@ La IA ya no elige rutas: `buscar_carreras` le entrega SOLO las 3 que eligió el 
 - Registrar solo: tokens de entrada y salida (`usage`), latencia, número de herramientas, código de error y, si falló el proveedor, **el nombre** del error (lista conocida; nunca el mensaje).
 - Filtros de Bedrock Guardrails: evaluarlos en R5; no reemplazan la validación.
 
+## Voz con Sol (`backend/voz/sol.js`, `src/voz.js`)
+- Proveedor: Sol (https://www.buildsol.ai/docs). Clave **solo en el servidor**: `SOL_API_KEY` (o `SOL_STUDIO_API_KEY`) en `.env`, que el backend lee con `node --env-file-if-exists=.env`. Sin clave, la voz queda apagada y la pantalla no muestra los botones. No hay voz simulada.
+- **Leer en voz alta** (`POST /api/voz/leer`, JSON `{ texto }` → `audio/mpeg`): solo textos de Horizonte (las preguntas del chat). Voz «Colombia · Female · Middle-aged» (`v_bm7q8x87psagdn`). Máx. 1500 caracteres por pedido (cada carácter consume saldo).
+- **Escuchar** (`POST /api/voz/transcribir`, cuerpo = audio `audio/webm|mp4|…`, máx. 5 MB → `{ texto }`): modelo `sol-transcribe-v1`, `language=es`. El navegador graba hasta 30 s. El texto va al **cuadro de respuesta sin enviarse**: el estudiante lo revisa, y al enviarlo pasa por los mismos filtros (datos personales y riesgo) que lo escrito.
+- `GET /api/voz` → `{ disponible }`.
+- **No se guarda** el audio ni el texto en Horizonte, y el registro solo tiene método, ruta, estado y tiempo (`tests/voz.test.js` lo comprueba).
+- **SIN VERIFICAR:** si Sol guarda el audio o el texto, si entrena con ellos y en qué país los procesa. Su documentación no enlaza una política de privacidad (la página de la web dice que el texto de TTS queda en el «History» de la cuenta para facturar). Antes de usarlo con estudiantes reales hay que confirmarlo con el proveedor. En la demo solo se usan perfiles ficticios y voces del equipo.
+- Medido el 1 dic 2026 (red de casa): leer el saludo ~5 s hasta tener el audio completo; transcribir 3 s de voz ~1 s. Probado con la API real: texto → voz → texto devolvió la frase exacta, también con WebM/Opus grabado por `MediaRecorder`.
+
 ## Seguridad y privacidad
 Estado al cierre del turno nocturno 2. [x] = hecho **y con prueba**; [ ] = pendiente.
 - [x] Validar entradas (tamaño, tipo, roles) en el servidor: `dominio/validacion.js`, `server.js` (64 KB, JSON obligatorio).
@@ -310,9 +319,9 @@ Se aplica en: `validarPerfil` (preferencia y preocupación pasan a `null`; las l
 `avisosAntesDeElegir` (sin «Dijiste que preferías…» ni «te preocupa…» si no hay respuesta) y `compararPerfil` de la evaluación.
 
 ## Tiempo máximo para los porqués de la IA
-- `PRESUPUESTO_PORQUES_MS = 8000` (`backend/agente/agente.js`): tope de TODA la solicitud de rutas al modelo (las llamadas son en cadena: cada una espera a la anterior; cada llamada recibe como tope lo que queda).
+- `PRESUPUESTO_PORQUES_MS = 11000` (`backend/agente/agente.js`): tope de TODA la solicitud de rutas al modelo (las llamadas son en cadena: cada una espera a la anterior; cada llamada recibe como tope lo que queda).
 - Si el tiempo se acaba (o el cliente aborta por tiempo: `TimeoutError`/`AbortError`, que `bucle.js` traduce a `plazo`), `rutas()` NO da error: arma las **mismas 3 rutas** que eligió el código con la plantilla de porqué
-  (`origen.porque = 'plantilla'`, código `tiempo` en el registro; la pantalla las rotula «Reglas de Horizonte»). Otras fallas de la IA siguen siendo error honesto (502).
+  (`origen.porque = 'plantilla'`, código `tiempo` en el registro y evento `porques_tiempo_agotado`, que la evaluación cuenta aparte de los errores; la pantalla las rotula «Reglas de Horizonte»). Otras fallas de la IA siguen siendo error honesto (502).
 - Si las 3 rutas son «para explorar» no se llama a la IA (su porqué se descartaría siempre): código `para_explorar`, respuesta inmediata.
 - La conversación (`conversar`) conserva su plazo de 45 s.
 - La plantilla por tiempo agotado y el texto de espera de la pantalla (`TEXTO_ESPERA_RUTAS`) están **pendientes de revisión** por una persona del equipo.

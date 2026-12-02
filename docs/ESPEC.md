@@ -35,7 +35,7 @@ Cada tarjeta es un **recibo de evidencia**; cada bloque muestra de dónde sale:
 - Costo: "referencial, no es tarifa oficial". Estado: **entra** (máximo ≤ presupuesto),
   **algunas opciones** (mínimo ≤ presupuesto < máximo) o **supera** (mínimo > presupuesto).
   Sin presupuesto: no mostrar estado. El presupuesto nunca oculta una ruta.
-- Mínimo 0: "Existe oferta pública sin pensión. No asegura ingreso ni que todo sea gratis."
+- Mínimo 0: "Desde S/ 0 al mes en el catálogo. No significa que estudiar sea gratis (hay otros gastos, como admisión, materiales y traslado) ni que el ingreso esté asegurado." El CSV no dice que sea oferta pública: no se afirma.
 - Preferencia (por ejemplo "universidad"): pesa en la selección; si se muestra una alternativa que no
   la cumple, se explica por qué.
 - La preocupación cambia lo que se explica, no la afinidad.

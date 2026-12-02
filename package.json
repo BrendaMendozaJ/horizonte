@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "vite",
-    "dev:api": "node backend/server.js",
+    "dev:api": "node --env-file-if-exists=.env backend/server.js",
     "build": "vite build",
     "test": "vitest run",
     "eval": "node scripts/evaluar.mjs"
