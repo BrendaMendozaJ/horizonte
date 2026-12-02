@@ -131,3 +131,8 @@ textarea { resize: vertical; }
   .hoja { border-radius: 0; padding: 0; background: var(--fondo); }
   .ruta-hoja, .bloque { break-inside: avoid; }
 }
+
+/* Voz (Sol) */
+.boton.voz-leer { min-height: 44px; margin-top: var(--espacio-2); padding: 0 14px; background: var(--superficie); color: var(--acento-texto); border-color: var(--borde-suave); font-size: 0.9rem; }
+.voz-microfono { display: grid; gap: var(--espacio-2); margin: var(--espacio-2) 0; }
+.boton.grabando { border-color: var(--acento); background: var(--superficie-2); }

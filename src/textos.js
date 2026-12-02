@@ -56,3 +56,6 @@ export const PREGUNTAS_PROFESIONAL = [
 // Pensión mínima 0 en el catálogo. El CSV no dice que sea oferta pública ni gratuita: no se afirma.
 // Texto de Claude, PENDIENTE de revisión por una persona del equipo.
 export const TEXTO_PENSION_CERO = 'Desde S/ 0 al mes en el catálogo. No significa que estudiar sea gratis (hay otros gastos, como admisión, materiales y traslado) ni que el ingreso esté asegurado.';
+
+// Aviso junto al micrófono. El audio lo procesa Sol (servicio externo); Horizonte no lo guarda. PENDIENTE de revisión del equipo.
+export const AVISO_VOZ = 'Tu voz se convierte en texto con un servicio externo (Sol) y Horizonte no la guarda. Revisa el texto antes de enviarlo. No digas tu nombre ni datos personales. Si prefieres, escribe.';
