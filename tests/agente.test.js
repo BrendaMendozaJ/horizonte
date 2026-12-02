@@ -73,10 +73,19 @@ describe('el texto del estudiante nunca va en el prompt de sistema (hallazgo del
 describe('plazo total del agente', () => {
   it('se corta si ya pasó el plazo, aunque queden llamadas', async () => {
     let reloj = 0;
-    const cliente = clienteFalso(Array.from({ length: 5 }, () => usar('guardar_perfil', { fortalezas: ['a' + Math.random()] })));
+    const cliente = clienteFalso(Array.from({ length: 5 }, () => usar('guardar_perfil', { campo_raro: 'x' })));
     const agente = crearAgente({ converse: async (s) => ((reloj += 600), cliente.converse(s)), catalogo, plazoMs: 1000, ahora: () => reloj });
     await expect(agente.conversar({ mensajes: [est('hola')], perfil: perfilVacio() })).rejects.toMatchObject({ codigo: 'plazo' });
     expect(cliente.solicitudes.length).toBeLessThan(MAX_LLAMADAS);
+  });
+
+  it('si el plazo se acaba DESPUÉS de guardar algo válido, devuelve "pregunta" con lo guardado', async () => {
+    let reloj = 0;
+    const cliente = clienteFalso(Array.from({ length: 5 }, () => usar('guardar_perfil', { fortalezas: ['a' + Math.random()] })));
+    const agente = crearAgente({ converse: async (s) => ((reloj += 600), cliente.converse(s)), catalogo, plazoMs: 1000, ahora: () => reloj });
+    const r = await agente.conversar({ mensajes: [est('hola')], perfil: perfilVacio() });
+    expect(r).toMatchObject({ accion: 'pregunta', recuperado: 'plazo' });
+    expect(r.perfil.fortalezas.length).toBeGreaterThan(0);
   });
   it('el navegador espera más que el plazo del servidor (si no, se rinde mientras el servidor sigue gastando)', async () => {
     const { ESPERA_MAXIMA_MS } = await import('../src/api.js');
@@ -193,12 +202,39 @@ describe('agente.conversar: herramientas y resultado', () => {
 });
 
 describe('agente.conversar: límites y fallas', () => {
-  it(`hace como máximo ${MAX_LLAMADAS} llamadas al modelo por solicitud`, async () => {
-    const guion = Array.from({ length: 10 }, () => usar('guardar_perfil', { fortalezas: ['x' + Math.random()] }));
+  it(`hace como máximo ${MAX_LLAMADAS} llamadas al modelo por solicitud; si no guardó nada, es un error`, async () => {
+    const guion = Array.from({ length: 10 }, () => usar('guardar_perfil', { campo_raro: 'x' })); // siempre rechazado: no guarda nada
     const a = agenteCon(guion);
     await expect(conversar(a)).rejects.toMatchObject({ codigo: 'limite' });
     expect(a.cliente.solicitudes).toHaveLength(MAX_LLAMADAS);
     expect(a.metricas.at(-1)).toMatchObject({ codigoError: 'limite', llamadas: MAX_LLAMADAS });
+  });
+
+  // Caso real (eval con gpt-oss-120b, 2 dic): 5 llamadas, 5 herramientas y un 502 en el primer mensaje.
+  it('si llega al tope DESPUÉS de guardar algo válido, no se pierde: devuelve "pregunta" con lo guardado (sin tema ni texto del modelo)', async () => {
+    const guion = [usar('guardar_perfil', { intereses: ['dibujar'], fortalezas: ['paciencia'] }), ...Array.from({ length: 9 }, () => usar('guardar_perfil', { campo_raro: 'x' }))];
+    const a = agenteCon(guion);
+    const r = await conversar(a);
+    expect(r).toMatchObject({ accion: 'pregunta', recuperado: 'limite' });
+    expect(r.perfil.intereses).toEqual(['dibujar']);
+    expect(r.perfil.fortalezas).toEqual(['paciencia']);
+    expect(r.perfil.confirmado).toBe(false);
+    expect(r.tema).toBeUndefined();
+    expect(a.cliente.solicitudes).toHaveLength(MAX_LLAMADAS); // el tope se respeta igual
+    expect(a.metricas.at(-1).codigoError).toBe('limite'); // y la métrica no lo esconde
+  });
+
+  it('una salida inusable después de guardar también se recupera; una falla del proveedor NO (permisos, red)', async () => {
+    const a = agenteCon([usar('guardar_perfil', { intereses: ['dibujar'] }), {}]);
+    expect(await conversar(a)).toMatchObject({ accion: 'pregunta', recuperado: 'salida_invalida' });
+    const b = agenteCon([usar('guardar_perfil', { intereses: ['dibujar'] }), Object.assign(new Error('x'), { name: 'AccessDeniedException' })]);
+    await expect(conversar(b)).rejects.toMatchObject({ codigo: 'modelo' });
+  });
+
+  it('guardar lo MISMO que ya estaba no cuenta como avance: sigue siendo error', async () => {
+    const perfil = { ...perfilVacio(), notas: { Matemática: 'A' } };
+    const a = agenteCon(Array.from({ length: 10 }, () => usar('guardar_perfil', { notas: { Matemática: 'A' } })));
+    await expect(conversar(a, [est('hola')], perfil)).rejects.toMatchObject({ codigo: 'limite' });
   });
 
   it('si el modelo falla (permisos, red…), lanza un error del agente sin filtrar el mensaje original', async () => {

@@ -18,6 +18,7 @@ const ACCIONES = { pregunta: 'pregunta', confirmar: 'confirmar' };
 
 export { SUGERENCIAS_BASE }; // las ideas para quien no sabe qué contar viven en el banco de preguntas (dominio/banco.js)
 
+const CODIGOS_RECUPERADOS = new Set(['limite', 'salida_invalida', 'plazo']);
 const MENSAJE_FALLA_IA = 'No pude generar la respuesta en este momento. Inténtalo de nuevo en unos segundos.';
 const MENSAJE_FALLA_INTERNA = 'Algo salió mal de nuestro lado. Inténtalo de nuevo.';
 
@@ -103,6 +104,8 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         registrarFalla('chat', e);
         return error(502, MENSAJE_FALLA_IA);
       }
+      // El agente se recuperó de una falla sin perder lo guardado (ver RECUPERABLES en agente.js): se anota solo el código, nunca texto.
+      if (CODIGOS_RECUPERADOS.has(salida?.recuperado)) log({ evento: 'recuperado', donde: 'chat', codigo: salida.recuperado });
 
       // El modelo puede detectar riesgo con otras palabras: solo manda la señal (accion 'riesgo'); no redacta la ayuda ni se guarda nada.
       if (salida?.accion === 'riesgo') return señalDeRiesgo('modelo');
