@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { proponerEtiquetas } from '../../backend/dominio/propuestas.js';
 import { perfilSinDatos } from '../../backend/dominio/sinDatos.js';
 import { BOTON_IDEAS, BOTON_RUTAS, TEXTO_CONFIRMAR_VACIO, TEXTO_ESPERA_RUTAS } from '../textos.js';
 import { TARJETAS } from '../tarjetas.js';
@@ -33,6 +34,8 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
 
   const sinIntereses = perfil.intereses.length + perfil.interesesLibres.length === 0;
   const notas = Object.entries(perfil.notas);
+  // Propuestas del código para lo escrito con sus palabras ("videos" → "medios"). Solo se suman si el estudiante las toca.
+  const propuestas = proponerEtiquetas(perfil, etiquetas);
 
   return (
     <section aria-label="Esto entendí">
@@ -51,6 +54,20 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
         </ul>
         {perfil.interesesLibres.length > 0 && (
           <p className="suave">Las que tienen borde punteado las escribiste con tus palabras: no se usan para buscar rutas, pero sí salen en tu hoja para casa.</p>
+        )}
+        {propuestas.length > 0 && (
+          <div className="propuestas" aria-label="Temas parecidos a lo que escribiste">
+            <p>Lo que escribiste se parece a estos temas del catálogo. Súmalos solo si te representan:</p>
+            <ul className="etiquetas">
+              {propuestas.map((p) => (
+                <li key={p.etiqueta}>
+                  <button type="button" className="boton sugerencia" onClick={() => onCambiar({ ...perfil, intereses: [...perfil.intereses, p.etiqueta] })} aria-label={`Sumar ${p.etiqueta}, parecido a ${p.desde}`}>
+                    + {p.etiqueta} <span className="suave">(por «{p.desde}»)</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         <Actividades tarjetas={TARJETAS} todas={etiquetas} elegidas={perfil.intereses} verTodas={verTodas} onAlternarTarjeta={(t) => onCambiar(alternarTarjeta(perfil, t))} onAlternarEtiqueta={(e) => onCambiar(alternarEtiqueta(perfil, e))} onVerTodas={() => setVerTodas((v) => !v)} />
       </Grupo>
