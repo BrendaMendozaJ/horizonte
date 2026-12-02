@@ -11,18 +11,50 @@ Equipo **Agent4good** · HACK[CIS] UNI 2026 · track IA & Educación (reto de Ma
 - **Video (≤ 1 min):** _[pendiente: enlace]_
 - **Láminas (PDF, ≤ 7):** _[pendiente: enlace o `docs/laminas.pdf`]_
 
-## Qué hace
+## Pruébalo
 
-1. **Conversa** con preguntas fijas (un banco escrito por el equipo). La IA no redacta preguntas: solo guarda lo que el estudiante dijo y
-   propone el tema de la siguiente.
-2. **«Esto entendí»:** el estudiante revisa y corrige su perfil. Sin su confirmación no hay rutas.
-3. **3 rutas**, elegidas por el código (no por la IA) a partir de `data/carreras.csv`. Nombre, tipo, duración, costo, requisitos y salidas
-   los inserta el código; la IA solo escribe el porqué, y un validador lo descarta si usa palabras fuera de la ficha o habla de empleo, becas
-   o sueldos (entonces sale un texto de reglas, rotulado «Reglas de Horizonte»).
-4. **Hoja para casa**, para conversar con la familia.
-5. **Explorar qué hay:** el catálogo por áreas y **Dónde estudiar**, un mapa con las universidades licenciadas por la Sunedu, sin IA y sin
-   datos del estudiante.
-6. **Voz opcional** (Sol), si hay clave en el servidor.
+- **Demo en línea:** https://main.d2ysvveas6hq6d.amplifyapp.com, con la IA real. Pide usuario y contraseña: los entrega el equipo
+  (no están en el repo). Detalles y protecciones: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
+- **En tu computadora:** ver [Cómo correrlo](#cómo-correrlo). Funciona sin AWS en modo simulado.
+
+## Qué tiene la app
+
+1. **Conversación guiada.** Preguntas fijas de un banco escrito por el equipo, en español claro y con botones de respuesta rápida. La IA no
+   redacta preguntas: guarda lo que dijo el estudiante y elige el tema de la siguiente. Como máximo 2 preguntas de seguimiento.
+2. **«Esto entendí».** El estudiante ve su perfil (intereses, cursos y notas, lo que se le da bien, presupuesto, preferencia, preocupación) y lo
+   corrige. Puede sumar intereses con 12 tarjetas de actividades. **Sin su confirmación no hay rutas.**
+3. **3 rutas para explorar**, sin orden de mejor a peor. Cada una trae tipo, duración, costo referencial, requisitos, salidas laborales y un
+   **porqué ligado a lo que dijo**, con el recibo de evidencia (qué dijo él, qué dice el catálogo, qué es de la IA y qué de las reglas).
+4. **«Cómo llego».** Por cada ruta: requisitos, qué averiguar antes de elegir y un siguiente paso concreto.
+5. **Hoja para casa**, imprimible, con preguntas para conversar con la familia y con un profesional.
+6. **Explorar qué hay**, sin responder nada: el catálogo por áreas y **Dónde estudiar**, un mapa del Perú con las universidades licenciadas
+   por la Sunedu.
+7. **Perfiles de ejemplo** (10 estudiantes ficticios) para ver cómo funciona en un clic.
+8. **Ayuda ante angustia o riesgo:** si el mensaje lo indica, se muestra una pantalla fija de ayuda, sin IA y sin registrar el mensaje.
+9. **Voz opcional** (Sol) en local, si hay clave en el servidor. Apagada en la demo en línea.
+
+## Por qué es confiable (sus fuertes)
+
+- **Cero datos inventados.** Nombre, duración, costo, requisitos y salidas los inserta el código desde `data/carreras.csv`. Las rutas las
+  elige el código, no la IA. La IA solo escribe el porqué, y un validador lo descarta si usa palabras fuera de la ficha o habla de empleo,
+  sueldos o becas; entonces sale un texto de reglas rotulado «Reglas de Horizonte».
+- **Orienta, no decide.** Sin ganador, sin porcentajes de afinidad, sin «tú deberías».
+- **Un agente real con límites duros.** Bucle propio sobre la API Converse de Amazon Bedrock con 7 herramientas (`guardar_perfil`,
+  `tema_de_la_pregunta`, `pedir_confirmacion`, `senalar_riesgo`, `buscar_carreras`, `ver_carrera`, `presentar_rutas`), máximo 5 llamadas y
+  45 s por turno. Si se corta después de guardar algo válido, la conversación sigue con una pregunta del banco en vez de fallar.
+- **Errores honestos.** Si la IA falla, la pantalla lo dice; nunca muestra una respuesta inventada.
+- **Privacidad.** Sin login, sin base de datos y sin guardar conversaciones. Detecta DNI, celular y correo y no los manda a la IA. El
+  registro solo anota cifras y códigos, nunca el texto del estudiante.
+- **Probado.** Más de 1900 pruebas automáticas (Vitest). Evaluación con la IA real el 2 de diciembre: **los 10 perfiles ficticios llegan a 3
+  rutas**, 16 casos adversos con 50/50 comprobaciones, 0 errores y 26 de 30 porqués escritos por la IA.
+  Ver [`eval/RESULTADOS.md`](eval/RESULTADOS.md).
+- **Barato.** La corrida completa de los 10 perfiles costó unos **US$ 0,03** en Bedrock (unos US$ 0,003 por estudiante; tarifa no
+  confirmada).
+- **Pensada para celular** y para alguien de 16 años y su familia: textos cortos, botones grandes y una mascota, Lucero, que acompaña.
+
+**Límites que declaramos:** los textos fijos (banco de preguntas, ayuda ante riesgo, tarjetas) son borradores que falta revisar con
+personas; el glosario está oculto hasta revisarlo; la IA a veces guarda una fortaleza como interés (P10, 1 de 6 corridas), algo que el
+estudiante puede corregir en «Esto entendí».
 
 Cómo funciona por dentro: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md). Qué hace el producto: [`docs/ESPEC.md`](docs/ESPEC.md).
 
@@ -66,7 +98,7 @@ Resultados con IA real: [`eval/RESULTADOS.md`](eval/RESULTADOS.md).
 ## Stack
 
 React + Vite · CSS con variables · Node.js (`http`, sin framework) · Amazon Bedrock (API Converse, `gpt-oss-120b`) con un bucle de agente
-propio de 7 herramientas · Vitest. **Sin base de datos ni login.** No se guardan conversaciones: el registro solo anota cifras y códigos.
+propio de 7 herramientas · Vitest · Demo en AWS Amplify + API Gateway + Lambda. **Sin base de datos ni login.** No se guardan conversaciones: el registro solo anota cifras y códigos.
 
 ## Seguridad y privacidad
 
@@ -74,7 +106,8 @@ propio de 7 herramientas · Vitest. **Sin base de datos ni login.** No se guarda
 - Si el estudiante escribe un DNI, un celular o un correo, la app lo detecta y no lo envía a la IA. Nombres y direcciones no se detectan
   (son palabras comunes): la pantalla pide no escribirlos.
 - Las claves viven solo en el servidor (`.env` o perfil local de AWS), nunca en el navegador ni en variables `VITE_*`.
-- El servidor escucha solo en 127.0.0.1. No hay despliegue público.
+- En local, el servidor escucha solo en 127.0.0.1. La demo en línea está protegida con usuario y contraseña, un límite de pedidos y un
+  rol de AWS que solo puede invocar el modelo (ver [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md)).
 - Si la IA falla, se muestra un error honesto; nunca una respuesta inventada.
 
 ## Qué reutilizamos (declaración)
