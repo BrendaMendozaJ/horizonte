@@ -346,3 +346,10 @@ Caso real (P10): dijo «música, videos», el modelo guardó la etiqueta «medio
 - **Pantalla:** texto fijo encima `TEXTO_SIN_DATOS`: «Como todavía sé poco de ti, te muestro tres ideas muy distintas entre sí para que veas la variedad. No son recomendaciones.»
 - Respuesta de `/api/rutas`: se agrega `sinDatos` (booleano). Si hay cualquier dato (incluido texto libre) se sigue el camino de siempre: P01 a P10 no cambian.
 - ⚠️ **PENDIENTE de revisión por una persona del equipo:** `TEXTO_SIN_DATOS` y el porqué «Es una idea para que veas…».
+
+## No repetir la pregunta de intereses
+`elegirPregunta` (`backend/dominio/banco.js`) salta el tema «intereses» cuando:
+- hay **texto libre de intereses con contenido** (`interesesLibres`), aunque ninguna etiqueta del catálogo coincida (antes bastaban 2 etiquetas), o
+- la persona **ya respondió una pregunta de intereses** con contenido (`interesesYaRespondidos`): el saludo siempre es una pregunta de intereses, así que su primera respuesta con contenido ya cuenta.
+Un «no sé», «—» o un mensaje vacío NO cuenta como respuesta: la pregunta sigue disponible para el botón «Contarme más» (justo después de un «no sé» el chat no insiste, como antes).
+Consecuencia (decidida así): una primera respuesta vaga pero con contenido («varias cosas», «hola») ya no provoca el «Cuéntame una cosa que disfrutes hacer»; se pasa al siguiente tema del banco o a «Esto entendí», donde están las fichas.

@@ -192,7 +192,7 @@ describe('el agente propone el tema con una herramienta que termina su turno', (
     expect(p).toMatch(/[Ee]l sistema (las |los )?cuenta/);
     expect(p).toMatch(/NO guardes nada/);
   });
-  it('con agente y cliente Converse falso, 4 turnos que piden siempre "intereses" no producen un 3.er seguimiento', async () => {
+  it('con agente y cliente Converse falso, aunque el modelo pida siempre "intereses", tras contestar no se repite y no hay seguimientos', async () => {
     const turno = () => usar('tema_de_la_pregunta', { tema: 'intereses' });
     const cliente = clienteFalso([turno(), turno(), turno(), turno(), turno(), turno()]);
     const api = crearApi({ catalogo, ejemplos, modelo: crearAgente({ converse: cliente.converse, catalogo }), log: () => {} });
@@ -209,8 +209,8 @@ describe('el agente propone el tema con una herramienta que termina su turno', (
       temas.push(r.cuerpo.tema);
       mensajes.push(asi(r.cuerpo.texto, r.cuerpo.tema));
     }
-    expect(temas.slice(0, 2)).toEqual(['intereses', 'intereses']); // las 2 variantes que quedan del banco: los 2 únicos seguimientos posibles
-    expect(temas[2]).not.toBe('intereses');
+    expect(temas).not.toContain('intereses'); // ya contestó la pregunta de intereses: se pasa a otros temas (antes se repreguntaba hasta 2 veces)
+    expect(temas.length).toBeGreaterThan(0);
     expect(contarSeguimientos(mensajes).seguimientos).toBeLessThanOrEqual(2);
   });
 });

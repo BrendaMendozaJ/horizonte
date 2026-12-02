@@ -64,7 +64,8 @@ describe('temaCubierto', () => {
 });
 
 describe('elegirPregunta', () => {
-  const saludo = [asi(SALUDO_INICIAL, 'intereses'), est('hola')];
+  // Respondió "no sé": eso NO cuenta como respuesta de intereses, así que la pregunta de intereses sigue disponible (una respuesta con contenido sí la cubre: ver tests/intereses-no-repetir.test.js).
+  const saludo = [asi(SALUDO_INICIAL, 'intereses'), est('no sé')];
 
   it('usa el tema que propone el modelo y devuelve el texto del banco, con su tema y sus botones', () => {
     const r = elegirPregunta({ mensajes: saludo, perfil: p({ intereses: ['dibujar'] }), temaSugerido: 'cursos', puedeSeguimiento: true });
@@ -82,7 +83,7 @@ describe('elegirPregunta', () => {
   it('NUNCA repite el saludo ni una pregunta ya hecha: pasa a la siguiente variante', () => {
     const r1 = elegirPregunta({ mensajes: saludo, perfil: p(), temaSugerido: 'intereses', puedeSeguimiento: true });
     expect(r1.texto).not.toBe(SALUDO_INICIAL);
-    const r2 = elegirPregunta({ mensajes: [...saludo, asi(r1.texto, 'intereses'), est('x')], perfil: p(), temaSugerido: 'intereses', puedeSeguimiento: true });
+    const r2 = elegirPregunta({ mensajes: [...saludo, asi(r1.texto, 'intereses'), est('no sé')], perfil: p(), temaSugerido: 'intereses', puedeSeguimiento: true });
     expect([SALUDO_INICIAL, r1.texto]).not.toContain(r2.texto);
     expect(r2.texto).toBe(BANCO.intereses.variantes[2]);
   });
@@ -109,7 +110,7 @@ describe('elegirPregunta', () => {
     expect(textoYaPreguntado(BANCO.cursos.variantes[0], [est(BANCO.cursos.variantes[0])])).toBe(false); // lo dijo el estudiante, no se mostró
   });
   it('el saludo no se repite NUNCA, aunque el cliente lo quite del historial', () => {
-    const r = elegirPregunta({ mensajes: [est('hola')], perfil: p(), temaSugerido: 'intereses', puedeSeguimiento: true });
+    const r = elegirPregunta({ mensajes: [est('no sé')], perfil: p(), temaSugerido: 'intereses', puedeSeguimiento: true });
     expect(r.texto).not.toBe(SALUDO_INICIAL);
     expect(r.texto).toBe(BANCO.intereses.variantes[1]);
     expect(elegirPregunta({ mensajes: [], perfil: p(), temaSugerido: 'intereses', puedeSeguimiento: true }).texto).not.toBe(SALUDO_INICIAL);

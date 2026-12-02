@@ -3,6 +3,7 @@
 // "carrera universitaria" y "programa técnico"), sin nombrar instituciones ni tipos que no estén en el catálogo, y nunca repetir una pregunta ya hecha.
 // ⚠️ BORRADOR: los textos los escribió Claude y están PENDIENTES de revisión por una persona del equipo (no están marcados como revisados).
 // Módulo puro (sin Node): lo pueden usar el servidor y el navegador.
+import { esRespuestaVacia } from './respuestaVacia.js';
 import { normalizarTexto } from './texto.js';
 
 /** Saludo inicial: texto FIJO (variante 0 del tema "intereses"). */
@@ -55,7 +56,8 @@ export function temaCubierto(tema, perfil) {
   const lleno = (t) => typeof t === 'string' && t.trim() !== '';
   switch (tema) {
     case 'intereses':
-      return (perfil?.intereses?.length ?? 0) >= 2;
+      // Dos etiquetas del catálogo, o cualquier interés escrito con sus palabras: ya contó algo, no se le repregunta.
+      return (perfil?.intereses?.length ?? 0) >= 2 || (perfil?.interesesLibres ?? []).some(lleno);
     case 'cursos':
       return Object.keys(perfil?.notas ?? {}).length > 0;
     case 'fortalezas':
@@ -72,6 +74,19 @@ export function temaCubierto(tema, perfil) {
 }
 
 /**
+ * ¿La persona ya respondió una pregunta de intereses (con contenido)? El saludo SIEMPRE es una pregunta de intereses, así que su primera
+ * respuesta con contenido ya cuenta; también cualquier respuesta con contenido justo después de otra pregunta de intereses.
+ * "no sé", "—" o un mensaje vacío NO cuentan: ahí la pregunta sigue disponible (por ejemplo, para el botón "Contarme más").
+ */
+export function interesesYaRespondidos(mensajes) {
+  const todos = Array.isArray(mensajes) ? mensajes : [];
+  const conContenido = (m) => m?.rol === 'estudiante' && typeof m.texto === 'string' && !esRespuestaVacia(m.texto);
+  const primero = todos.find((m) => m?.rol === 'estudiante');
+  if (primero && conContenido(primero)) return true;
+  return todos.some((m, i) => m?.rol === 'asistente' && m.tema === 'intereses' && conContenido(todos.slice(i + 1).find((x) => x?.rol === 'estudiante')));
+}
+
+/**
  * Elige la próxima pregunta del banco, o null si no hay ninguna que se pueda hacer.
  * @param temaSugerido      lo que propone el modelo (se prueba primero); si no sirve, se sigue el orden de ORDEN_DE_TEMAS
  * @param puedeSeguimiento  false si ya no cabe otra pregunta de seguimiento (tope de 2, o acaba de decir "no lo sé")
@@ -83,6 +98,7 @@ export function elegirPregunta({ mensajes, perfil, temaSugerido, puedeSeguimient
   const candidatos = [...new Set([...(TEMAS_PREGUNTA.includes(temaSugerido) ? [temaSugerido] : []), ...ORDEN_DE_TEMAS])];
   for (const tema of candidatos) {
     if (temaCubierto(tema, perfil)) continue;
+    if (tema === 'intereses' && interesesYaRespondidos(mensajes)) continue; // ya contestó una pregunta de intereses: no se repite
     const { variantes, sugerencias } = BANCO[tema];
     // El saludo SIEMPRE ya se mostró (el servidor lo manda al empezar): aunque el cliente lo quite del historial, no se repite.
     const i = variantes.findIndex((v) => v !== SALUDO_INICIAL && !textoYaPreguntado(v, mensajes));
