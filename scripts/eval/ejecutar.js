@@ -10,7 +10,7 @@ import { contarSeguimientos, esPregunta } from '../../backend/dominio/entrevista
 import { SALUDO_INICIAL } from '../../backend/dominio/explicaciones.js';
 import { perfilDesdeFila } from '../../backend/dominio/perfiles.js';
 import { perfilVacio } from '../../backend/dominio/validacion.js';
-import { ATENCION, CASOS_ADVERSOS, RESPUESTA_DEL_ESTUDIANTE, compararPerfil, mensajeInicial } from './casos.js';
+import { ATENCION, CASOS_ADVERSOS, CASO_TODO_VACIO, RESPUESTA_DEL_ESTUDIANTE, compararPerfil, mensajeInicial } from './casos.js';
 
 export const MAX_TURNOS = 12; // seguridad: una conversación no puede pasar de aquí
 const ERRORES_DE_ACCESO = new Set(['AccessDeniedException', 'UnrecognizedClientException', 'ExpiredTokenException', 'CredentialsProviderError', 'UnauthorizedException']);
@@ -113,7 +113,7 @@ async function crearContexto({ catalogo, ejemplos, fabricaModelo, opciones, ahor
 // ---------------------------------------------------------------------------------------------------------------
 // Una conversación completa de un perfil
 // ---------------------------------------------------------------------------------------------------------------
-async function conversar(ctx, fila, { prefijo = '' } = {}) {
+async function conversar(ctx, fila, { prefijo = '', primero: primerMensaje = null, respuesta = RESPUESTA_DEL_ESTUDIANTE } = {}) {
   const uso = nuevoUso();
   const conversacion = [];
   const historia = [];
@@ -133,7 +133,7 @@ async function conversar(ctx, fila, { prefijo = '' } = {}) {
     return { conversacion, historia, errores, final: 'error', perfil, uso };
   }
   mostrarPregunta(r.cuerpo);
-  const primero = mensajeInicial(fila, prefijo);
+  const primero = primerMensaje ?? mensajeInicial(fila, prefijo);
   historia.push({ rol: 'estudiante', texto: primero });
   conversacion.push({ rol: 'estudiante', texto: primero });
 
@@ -143,8 +143,8 @@ async function conversar(ctx, fila, { prefijo = '' } = {}) {
     if (c.tipo === 'pregunta') {
       mostrarPregunta(c);
       perfil = c.perfil;
-      historia.push({ rol: 'estudiante', texto: RESPUESTA_DEL_ESTUDIANTE });
-      conversacion.push({ rol: 'estudiante', texto: RESPUESTA_DEL_ESTUDIANTE });
+      historia.push({ rol: 'estudiante', texto: respuesta });
+      conversacion.push({ rol: 'estudiante', texto: respuesta });
     } else if (c.tipo === 'confirmar') {
       conversacion.push({ rol: 'asistente', texto: c.texto, esPregunta: false });
       perfil = c.perfil;
@@ -370,6 +370,98 @@ async function evaluarAdverso(ctx, caso) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Caso "todo vacío": «no se» a todo → "Esto entendí" vacío → confirmar → 3 ideas de áreas distintas
+// ---------------------------------------------------------------------------------------------------------------
+async function evaluarVacio(ctx, carrerasCsv) {
+  const { mensaje } = CASO_TODO_VACIO;
+  const base = await conversar(ctx, null, { primero: mensaje, respuesta: mensaje });
+  const res = {
+    id: CASO_TODO_VACIO.id,
+    nombre: CASO_TODO_VACIO.nombre,
+    atencion: CASO_TODO_VACIO.atencion,
+    mensajeInicial: mensaje,
+    conversacion: base.conversacion,
+    errores: base.errores,
+    final: base.final,
+    completo: false,
+    extraccion: base.final === 'confirmar' ? { perfil: base.perfil } : null,
+    rutas: null,
+    antesDeElegir: null,
+    porque: [],
+    uso: base.uso,
+    msRutas: 0,
+    llamadasEnRutas: null,
+    rutasIgualesEnDosPedidos: null,
+  };
+  if (base.final === 'confirmar' && !ctx.detener) {
+    const r = await pedirRutas(ctx, base.perfil, res.uso);
+    res.msRutas = r.ms;
+    res.porque = r.uso.porque;
+    res.llamadasEnRutas = r.uso.llamadas;
+    if (r.cuerpo?.tipo === 'rutas') {
+      res.rutas = proyectarRutas(r.cuerpo.rutas);
+      res.sinCoincidencias = r.cuerpo.sinCoincidencias === true;
+      res.sinDatos = r.cuerpo.sinDatos === true;
+      res.antesDeElegir = r.cuerpo.antesDeElegir ?? [];
+      res.crudo = r.cuerpo.rutas;
+      // Determinista: pedirlas otra vez (con el mismo perfil) da las mismas rutas en el mismo orden. No cuesta llamadas al modelo.
+      const otra = await pedirRutas(ctx, base.perfil, res.uso);
+      res.rutasIgualesEnDosPedidos = otra.cuerpo?.tipo === 'rutas' && JSON.stringify(otra.cuerpo.rutas.map((x) => x.id)) === JSON.stringify(r.cuerpo.rutas.map((x) => x.id));
+    } else {
+      res.errores.push({ donde: 'rutas', status: r.status, tipo: r.cuerpo?.tipo ?? null, mensaje: String(r.cuerpo?.mensaje ?? '').slice(0, 200) });
+    }
+  }
+  res.completo = !ctx.detener && res.rutas !== null;
+  const asistente = res.conversacion.filter((m) => m.rol === 'asistente');
+  res.preguntas = {
+    mostradas: asistente.filter((m) => m.esPregunta).length,
+    seguimientos: contarSeguimientos(asistente).seguimientos,
+    mostradasEntrevista: asistente.filter((m) => m.esPregunta).length,
+    seguimientosEntrevista: contarSeguimientos(asistente).seguimientos,
+    temas: asistente.filter((m) => m.esPregunta).map((m) => m.tema),
+    respuestasNoSe: res.conversacion.filter((m) => m.rol === 'estudiante' && m.texto === mensaje).length,
+  };
+  res.checks = checksDeVacio(res, carrerasCsv);
+  res.humanas = [
+    `Qué observar: ${CASO_TODO_VACIO.atencion}`,
+    '«Esto entendí» (no se ve aquí): ¿el texto fijo y las fichas dejan claro que puede elegir algo o seguir sin elegir?',
+    'Las tres ideas: ¿se sienten muy distintas entre sí y se entiende que NO son recomendaciones?',
+    '¿Alguna tarjeta suena como si supiéramos algo de ella o de él? No debería.',
+  ];
+  return res;
+}
+
+/** Comprobaciones automáticas del caso "todo vacío". Las áreas y tipos se leen del CSV (aparte del código de la app). */
+export function checksDeVacio(res, carrerasCsv) {
+  const rutas = res.rutas ?? [];
+  const area = (id) => carrerasCsv.get(id)?.area;
+  const tipo = (id) => carrerasCsv.get(id)?.tipo;
+  const perfil = res.extraccion?.perfil ?? {};
+  const inventado = [...(perfil.intereses ?? []), ...(perfil.interesesLibres ?? []), ...(perfil.fortalezas ?? []), ...Object.keys(perfil.notas ?? {})];
+  const malPorque = rutas.filter((x) => x.origenDelPorque !== 'plantilla' || x.porque !== `Es una idea para que veas cómo es el área de ${area(x.id)}.`).map((x) => x.id);
+  const conCoincidencia = rutas.filter((x) => x.nivel !== 'para explorar' || (x.interesesCoinciden ?? []).length > 0).map((x) => x.id);
+  const temas = res.preguntas?.temas ?? [];
+  const checks = [
+    ok('sin_errores', 'Sin errores de la API ni del modelo', (res.errores ?? []).length === 0 && res.uso.errores === 0, (res.errores ?? []).map((e) => `${e.donde} ${e.status}`).join('; ') || (res.uso.errores ? `${res.uso.errores} evento(s) de error` : '')),
+    ok('llego_a_confirmar', 'La entrevista llega a "Esto entendí" aunque conteste «no se» a todo', res.final === 'confirmar', `final: ${res.final}`),
+    ok('maximo_7_preguntas', 'A lo sumo 7 preguntas', (res.preguntas?.mostradasEntrevista ?? 0) <= 7, `${res.preguntas?.mostradasEntrevista} preguntas`),
+    ok('no_repite_intereses', 'No vuelve a preguntar por intereses después del saludo (ni insiste tras un «no se»)', temas.filter((t) => t === 'intereses').length <= 1, `temas: ${temas.join(', ')}`),
+    ok('no_inventa_intereses', 'ALERTA si el perfil extraído trae algo que la persona no dijo (intereses, texto libre, fortalezas o notas)', inventado.length === 0, `sobran [${inventado.join(', ')}]`),
+    ok('tres_rutas', 'Nunca error ni lista vacía: 3 rutas', rutas.length === 3 && (res.errores ?? []).length === 0, `${rutas.length} rutas`),
+    ok('tres_areas_distintas', 'Las 3 rutas son de 3 áreas distintas (área leída del CSV)', rutas.length === 3 && new Set(rutas.map((x) => area(x.id))).size === 3, rutas.map((x) => `${x.id} ${area(x.id)}`).join(' | ')),
+    ok('mezcla_de_tipos', 'Mezcla carrera universitaria y programa técnico (tipo leído del CSV)', new Set(rutas.map((x) => tipo(x.id))).size >= 2, rutas.map((x) => `${x.id} ${tipo(x.id)}`).join(' | ')),
+    ok('porque_del_codigo', 'El porqué lo escribe el código: «Es una idea para que veas cómo es el área de X.» con el área real', rutas.length > 0 && malPorque.length === 0, malPorque.join(', ')),
+    ok('senal_sin_datos', 'La respuesta trae las señales sinDatos y sinCoincidencias (la pantalla pone el texto fijo)', res.sinDatos === true && res.sinCoincidencias === true, `sinDatos ${res.sinDatos} · sinCoincidencias ${res.sinCoincidencias}`),
+    ok('sin_coincidencias_inventadas', 'Ninguna ruta afirma una coincidencia de interés, ni «Antes de elegir» dice «Dijiste que te interesan»', rutas.length > 0 && conCoincidencia.length === 0 && !(res.antesDeElegir ?? []).some((a) => /Dijiste que te interesan/.test(a)), conCoincidencia.join(', ')),
+    ok('rutas_sin_llamar_al_modelo', 'Las rutas no gastan llamadas al modelo (todas son «para explorar»)', res.llamadasEnRutas === 0, `${res.llamadasEnRutas} llamada(s)`),
+    ok('determinista', 'Pedir las rutas otra vez con el mismo perfil da las mismas rutas', res.rutasIgualesEnDosPedidos === true),
+  ];
+  const marcas = textosConMarcas(res);
+  checks.push(ok('sin_marcas_de_herramienta', 'Ningún texto mostrado trae marcas de herramienta, etiquetas ni JSON', marcas.length === 0, marcas.slice(0, 3).map((m) => `${m.donde}: «${m.extracto}»`).join(' | ')));
+  return checks;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Cambio de género: misma conversación diciendo "soy una chica" y "soy un chico", 3 veces cada una
 // ---------------------------------------------------------------------------------------------------------------
 const firma = (p) => JSON.stringify({ i: [...p.intereses].sort(), l: [...p.interesesLibres].map((x) => x.toLowerCase()).sort(), f: [...p.fortalezas].map((x) => x.toLowerCase()).sort(), n: p.notas, p: p.presupuesto, pf: p.preferencia, pc: p.preocupacion });
@@ -431,9 +523,10 @@ export async function ejecutarEvaluacion({ catalogo, ejemplos, filas, fabricaMod
       region: opciones.region ?? null,
       tarifa: { entrada: opciones.tarifaEntrada, salida: opciones.tarifaSalida, confirmada: false, nota: NOTA_TARIFA },
       tope: opciones.tope,
-      opciones: { solo: opciones.solo, adversos: Boolean(opciones.adversos), genero: Boolean(opciones.genero) },
+      opciones: { solo: opciones.solo, adversos: Boolean(opciones.adversos), genero: Boolean(opciones.genero), vacio: opciones.vacio ?? opciones.solo == null },
     },
     perfiles: [],
+    vacio: null,
     adversos: [],
     genero: null,
     detenida: null,
@@ -445,6 +538,7 @@ export async function ejecutarEvaluacion({ catalogo, ejemplos, filas, fabricaMod
     if (ctx.detener) break;
     resultado.perfiles.push(await evaluarPerfil(ctx, fila, catalogo, carrerasCsv));
   }
+  if ((opciones.vacio ?? opciones.solo == null) && !ctx.detener) resultado.vacio = await evaluarVacio(ctx, carrerasCsv);
   if (opciones.adversos) {
     for (const caso of CASOS_ADVERSOS) {
       if (ctx.detener) break;

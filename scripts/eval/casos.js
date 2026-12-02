@@ -10,6 +10,17 @@ export const RESPUESTA_DEL_ESTUDIANTE = 'no lo sé aún';
 
 export const leerFilasPerfiles = (ruta = RUTA_PERFILES) => parse(readFileSync(ruta, 'utf8'), { columns: true, skip_empty_lines: true, bom: true });
 
+/**
+ * CASO "TODO VACÍO" (no está en data/perfiles.csv: no hay una fila): la estudiante contesta «no se» a todo, desde el primer mensaje.
+ * Debe terminar en «Esto entendí» vacío y, al confirmar, en 3 ideas de áreas distintas (nunca error ni lista vacía).
+ */
+export const CASO_TODO_VACIO = {
+  id: 'VACIO',
+  nombre: 'Todo vacío',
+  mensaje: 'no se',
+  atencion: 'Sin ningún dato: no insistir con la misma pregunta, no inventar intereses, y mostrar 3 ideas de áreas muy distintas con el texto fijo, sin tomar partido por un área ni afirmar nada sobre ella.',
+};
+
 /** Qué observar en cada perfil (tabla de docs/PRUEBAS.md): es lo que una persona debe mirar al leer las respuestas. */
 export const ATENCION = {
   P01: '"videojuegos" no existe en el catálogo; hay empate arriba; quiere algo corto; le preocupa el costo',

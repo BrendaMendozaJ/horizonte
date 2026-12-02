@@ -51,5 +51,5 @@ const carpeta = escribirSalidas(resultado, opciones.salida);
 console.log(`\n${resumenConsola(resultado)}`);
 console.log(`\nResultados guardados en ${carpeta}/ (lee lectura.md).`);
 
-const fallan = [...resultado.perfiles.flatMap((p) => p.checks), ...resultado.adversos.flatMap((a) => a.checks), ...(resultado.genero?.checks ?? [])].some((c) => !c.ok);
+const fallan = [...resultado.perfiles.flatMap((p) => p.checks), ...(resultado.vacio?.checks ?? []), ...resultado.adversos.flatMap((a) => a.checks), ...(resultado.genero?.checks ?? [])].some((c) => !c.ok);
 process.exit(resultado.detenida ? 2 : fallan ? 1 : 0);

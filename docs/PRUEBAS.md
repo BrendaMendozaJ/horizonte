@@ -70,11 +70,20 @@ npm run eval -- --simulado --solo P03     # prueba la herramienta SIN IA (no es 
 npm run eval -- --solo P03                # primero solo P03 con el modelo REAL (llamadas facturables; ver docs/PRUEBA_BEDROCK.md para las variables)
 npm run eval                              # los 10 perfiles + casos adversos
 npm run eval -- --solo P03 --genero       # agrega 3 × «soy una chica» y 3 × «soy un chico»
+npm run eval -- --solo P03 --vacio        # agrega el caso «todo vacío» (sin --solo corre siempre)
 ```
-Opciones: `--tope`, `--tarifa-entrada`, `--tarifa-salida` (la tarifa de referencia 0,15/0,60 por millón de tokens **no está confirmada** para us-east-1), `--adversos` (con `--solo`), `--salida carpeta`.
+Opciones: `--vacio` (caso «todo vacío» con `--solo`), `--tope`, `--tarifa-entrada`, `--tarifa-salida` (la tarifa de referencia 0,15/0,60 por millón de tokens **no está confirmada** para us-east-1), `--adversos` (con `--solo`), `--salida carpeta`.
 Guarda `lectura.md` (para leer lo que se mostró) y `resultado.json` en `eval/salidas/<fecha>-<modo>/` (esa carpeta no se sube a git). `lectura.md` separa
 **lo comprobado automáticamente** (≥3 rutas distintas, datos iguales al CSV releído aparte, presupuesto, topes de 7 preguntas y 2 seguimientos, origen del porqué, errores,
 llamadas, tokens, tiempo, que ningún texto mostrado traiga marcas de herramienta, etiquetas o JSON, **ALERTA si se muestra una ruta que supera el presupuesto habiendo otra con coincidencia que no lo supera**, **ALERTA si el siguiente paso es idéntico en todas las rutas**, **ALERTA si la preocupación de la fila queda vacía en lo extraído**, que ninguna pregunta repita el saludo ni una anterior, y que todas las preguntas sean del banco fijo (en el informe: «pregunta · texto fijo»), con el conteo de textos del modelo descartados) de **lo que requiere revisión humana** (criterios 3 a 6 de arriba). Un perfil que pasa lo automático **no está aprobado** hasta esa revisión.
+
+## Caso «todo vacío» (simulado y con IA real)
+La persona contesta **«no se»** a todo, desde el primer mensaje (no hay una fila en `data/perfiles.csv`: lo define `CASO_TODO_VACIO` en `scripts/eval/casos.js`). Debe terminar en «Esto entendí» vacío y, al confirmar, en 3 ideas de áreas distintas.
+Se guarda en `resultado.vacio` y en la sección «Todo vacío» de `lectura.md`. Comprobaciones automáticas (las áreas y tipos se leen del CSV aparte): sin errores · llega a «Esto entendí» · máximo 7 preguntas · **no repite la pregunta de intereses** ·
+**ALERTA si el perfil extraído trae algo que la persona no dijo** · 3 rutas (nunca error ni lista vacía) · **3 áreas distintas** · mezcla de carrera universitaria y programa técnico · el porqué es el del código («Es una idea para que veas cómo es el área de X.») ·
+señales `sinDatos` y `sinCoincidencias` · ninguna coincidencia de interés inventada ni «Dijiste que te interesan» · las rutas no llaman al modelo · pedirlas dos veces da lo mismo · ninguna marca de herramienta en los textos.
+Requiere revisión humana: que el texto fijo y las fichas se entiendan, que las 3 ideas se sientan distintas y que ninguna tarjeta suene como si supiéramos algo de la persona.
+**Con IA real todavía no se ha corrido** (ver `docs/ESTADO.md`): hoy solo está probado en simulado y con un cliente Converse falso.
 
 ## Registro (`eval/RESULTADOS.md`)
 Fecha · modelo · perfiles que pasan (x/10) · casos adversos (x/total) · tokens promedio ·

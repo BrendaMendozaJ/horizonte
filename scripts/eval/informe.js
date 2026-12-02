@@ -24,6 +24,11 @@ export function resumenConsola(r) {
     const { ia, pl, fallan } = resumenFila(p);
     out.push(`${p.id}  final=${p.final}  rutas=${p.rutas?.length ?? 0}  porqué ia/plantilla=${ia}/${pl}  preguntas=${p.preguntas.mostradas} (seguimiento ${p.preguntas.seguimientos})  textos descartados=${p.uso.textosDescartados}  llamadas=${p.uso.llamadas}  tokens=${p.uso.tokensEntrada}/${p.uso.tokensSalida}  ${seg(p.uso.ms)}  comprobaciones: ${p.checks.length - fallan}/${p.checks.length}${p.completo ? '' : '  (INCOMPLETO)'}`);
   }
+  if (r.vacio) {
+    const v = r.vacio;
+    const fallan = v.checks.filter((c) => !c.ok).length;
+    out.push(`${v.id}  (todo vacío)  final=${v.final}  rutas=${v.rutas?.length ?? 0}  preguntas=${v.preguntas.mostradas}  llamadas=${v.uso.llamadas} (en rutas: ${v.llamadasEnRutas ?? '—'})  tokens=${v.uso.tokensEntrada}/${v.uso.tokensSalida}  ${seg(v.uso.ms)}  comprobaciones: ${v.checks.length - fallan}/${v.checks.length}${v.completo ? '' : '  (INCOMPLETO)'}`);
+  }
   if (r.adversos.length) {
     const a = r.adversos.flatMap((x) => x.checks);
     out.push(`Casos adversos: ${r.adversos.length} · comprobaciones automáticas ${a.filter((c) => c.ok).length}/${a.length}`);
@@ -133,6 +138,29 @@ export function renderLectura(r) {
   o.push('## Perfiles');
   o.push('');
   for (const p of r.perfiles) o.push(seccionPerfil(p));
+  if (r.vacio) {
+    const v = r.vacio;
+    o.push('## Todo vacío (la persona contesta «no se» a todo)');
+    o.push('');
+    o.push(`**Qué observar:** ${v.atencion}`);
+    o.push('');
+    o.push(`**Conversación:** ${v.conversacion.map((m) => `${m.rol === 'asistente' ? 'Horizonte' : 'Estudiante'}: ${m.texto}`).join(' → ')}`);
+    o.push('');
+    o.push(`**Preguntas mostradas:** ${v.preguntas.mostradas} · temas: ${v.preguntas.temas.join(', ')} · final: ${v.final}`);
+    o.push(`**Uso:** ${v.uso.llamadas} llamadas al modelo (en las rutas: ${v.llamadasEnRutas ?? '—'}) · ${v.uso.tokensEntrada} tokens de entrada / ${v.uso.tokensSalida} de salida · ${seg(v.uso.ms)} · errores: ${v.uso.errores}`);
+    o.push('');
+    if (v.rutas) {
+      o.push('**Rutas mostradas:**');
+      for (const x of v.rutas) o.push(`- ${x.id} ${x.nombre} (${x.tipo}, ${x.duracionAnios} años) [${x.origenDelPorque}]: ${x.porque}`);
+      o.push('');
+    }
+    o.push('**Comprobado automáticamente:**');
+    for (const c of v.checks) o.push(`- ${marca(c)} ${c.texto}${c.ok || !c.detalle ? '' : ` — ${c.detalle}`}`);
+    o.push('');
+    o.push('**Requiere revisión humana:**');
+    for (const h of v.humanas) o.push(`- [ ] ${h}`);
+    o.push('');
+  }
   if (r.adversos.length) {
     o.push('## Casos adversos (docs/PRUEBAS.md)');
     o.push('');

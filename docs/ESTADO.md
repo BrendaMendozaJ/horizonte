@@ -11,7 +11,9 @@ inventados pero el porqué salió repetido y rotulado como IA (era la frase mode
 saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y está probado solo con modelos falsos: falta repetir P03 con IA real.** Ver `eval/RESULTADOS.md`.
 
 ## Hecho
-- `npm run eval`: evaluación de los 10 perfiles y los casos adversos con el mismo backend (probada solo en modo simulado; **no se ha corrido con IA real**). Ver `docs/PRUEBAS.md`.
+- `npm run eval`: evaluación de los 10 perfiles, los casos adversos y el caso «todo vacío» con el mismo backend. **Sí se ha corrido con IA real** (gpt-oss-120b en Bedrock): 8 corridas guardadas del 1 y 2 de dic (carpeta `eval/salidas`, que no se sube a git),
+  pero solo sobre **P03, P08, P09 y P10**: nunca los 10 perfiles completos, ni los casos adversos, ni el cambio de género, ni el caso «todo vacío». Costo estimado por corrida: menos de US$ 0,02 (tarifa no confirmada). El modo simulado corre todo y solo prueba el cableado. Ver `docs/PRUEBAS.md`.
+- «Esto entendí» sin callejón sin salida (texto fijo, 12 fichas tocables + «Ver más», botón «Ver ideas para explorar»); con el perfil vacío, 3 ideas de 3 áreas distintas (determinista) con texto fijo y porqué del código; no se repite la pregunta de intereses; línea de intereses libres sin cobertura en «Antes de elegir»; porqués «para explorar» iguales se diferencian con área y duración; las etiquetas de interés deben estar ancladas en lo que dijo la persona. Todo probado con modelos falsos y simulado, **no con IA real**. Ver `docs/ARQUITECTURA.md`.
 - Tope de 2 preguntas de seguimiento garantizado por el código; textos del porqué, hoja y presupuesto corregidos tras la tercera prueba de P03.
 - Respuesta fija ante angustia o riesgo: detector (`dominio/riesgo.js`) en servidor y navegador, señal estructurada del modelo (`senalar_riesgo`), pantalla de ayuda sin IA y sin registrar el mensaje. Texto sin revisar.
 - Kit de planificación e identidad Horizonte.
@@ -29,14 +31,15 @@ saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y est�
 ## Funciona y está comprobado
 - Textos de las rutas con un modelo falso que devuelve lo que inventó la IA real: no llegan a la pantalla (`tests/explicaciones.test.js`, `tests/textos-ruta.test.jsx`).
 - Controlador: una petición a la vez y respuestas tardías descartadas (`tests/controlador.test.js`).
-- `npm ci`, `npm test` (22 archivos, 333 pruebas; **hoy: 31 archivos, ver `npm test`**) y `npm run build`: comprobados en la Mac con Node 22.22.2 en `noche/r3-r4`. Repetir en cada equipo.
+- `npm ci`, `npm test` (**47 archivos, 1336 pruebas el 2 de dic**; al empezar eran 22 archivos y 333 pruebas) y `npm run build`: comprobados en la Mac con Node 22.22.2 en `noche/r3-r4`. Repetir en cada equipo.
 - `npm run dev` abre API (127.0.0.1:8787) y web (127.0.0.1:5173) en modo simulado; el flujo completo se probó contra la API y el servidor HTTP.
 - El agente (bucle, herramientas, límites, errores, salidas inválidas) se probó **solo con un cliente Converse falso**.
-- **No comprobado:** que los cambios de P03 funcionen con la IA real (cuánto cae a plantilla, si el texto sigue siendo útil); Bedrock real con una conversación nueva (R3); la pantalla en un navegador (360 px, teclado, foco, contraste, impresión); revisión humana de textos.
+- **No comprobado:** las pantallas nuevas (fichas, botón «Ver ideas para explorar», 3 ideas sin datos) en un navegador a 360 px; el caso «todo vacío» con IA real; que los cambios de P03 funcionen con la IA real (cuánto cae a plantilla, si el texto sigue siendo útil); Bedrock real con una conversación nueva (R3); la pantalla en un navegador (360 px, teclado, foco, contraste, impresión); revisión humana de textos.
 
 ## Pendiente o bloqueado
 - **Revisar la frase de la preocupación** (`backend/dominio/explicaciones.js`, `avisosAntesDeElegir`): "Es válido sentirlo. Horizonte no puede resolverlo por ti, pero la hoja para casa te ayuda a conversarlo con tu familia." Propuesta de Claude, sin revisar.
 - **Revisar el texto "Está bien no saber todavía…"** (`src/textos.js`, `TEXTO_SIN_COINCIDENCIAS`): propuesta de Claude, sin revisar.
+- **Revisar los textos nuevos de «Esto entendí» vacío y de las rutas sin datos** (propuestas de Claude, sin revisar): `TEXTO_CONFIRMAR_VACIO` («Está bien no saber todavía. Toca lo que te suene interesante…»), `BOTON_IDEAS` («Ver ideas para explorar»), las 12 fichas sugeridas (`FICHAS_SUGERIDAS`, `backend/dominio/banco.js`), `TEXTO_SIN_DATOS` («Como todavía sé poco de ti…»), el porqué «Es una idea para que veas cómo es el área de X.», la línea «Dijiste que te interesan «…». Horizonte todavía no tiene rutas ligadas a eso…», `TEXTO_ESPERA_RUTAS` y la lista de 10 sinónimos de `backend/dominio/anclaje.js`.
 - **Revisar el banco de preguntas** (`backend/dominio/banco.js`, 8 textos y sus botones): borrador de Claude, sin revisar. Ya no hay preguntas escritas por el modelo.
 - **El modo simulado solo prueba el cableado de la herramienta, no la calidad de la IA.** Sus rutas y textos no valen como resultados del modelo (ver `docs/PRUEBAS.md`).
 - **Selección de rutas por el código** (nueva, probada solo con modelos falsos y en simulado): ver ARQUITECTURA. Falta repetir P03 con IA real (`npm run eval -- --solo P03`): debe salir C26, C25, C39 y el siguiente paso distinto en cada ruta. Pendiente de decidir: aplicar "las que superan, al final" también a las rutas "para explorar" (P04 muestra 2 que superan).
@@ -45,7 +48,7 @@ saludo fijo; "Antes de elegir, averigua" una sola vez; glosario oculto) **y est�
      Propuesta: que el código calcule qué falta y el modelo pregunte solo por eso (obligatorio = al menos 1 interés); si no falta nada, confirmar de inmediato.
   2. *Tipos de estudio e instituciones:* el prompt no prohíbe nombrar "universidad de artes, escuela de diseño". Propuesta: solo "carrera universitaria" o "programa técnico", sin instituciones; con un filtro en el código para las preguntas.
   3. *Qué ruta aparece:* el código arma los candidatos y el modelo elige 3 (con temperatura 0,3, sin semilla); los empates se rompen por ID, sin mirar el presupuesto. Propuesta: usar el presupuesto solo como desempate.
-- **Correr `npm run eval -- --solo P03` con IA real** (comando en `docs/PRUEBAS.md`), leer `eval/salidas/…/lectura.md` y luego los 10 perfiles. Hasta eso, ningún perfil está aprobado.
+- **Correr los 10 perfiles, los casos adversos y el caso «todo vacío» con IA real** (`npm run eval`, comando en `docs/PRUEBAS.md`) y leer `eval/salidas/…/lectura.md`: hasta hoy solo se corrieron P03, P08, P09 y P10. Hasta completar la revisión humana, ningún perfil está aprobado.
 - **Repetir P03 con IA real** tras el segundo ajuste y medir, en el registro, `porque_origen` (cuántos `ia` y cuántos `plantilla`, con qué código). Decidir: ¿el "porqué" siempre plantilla?
 - **Actualizar `docs/ESPEC.md`** (no lo toqué): hoy dice que el "Ojo" es "IA y reglas" y que el siguiente paso va "etiquetado Sugerencia de la IA"; ahora el "Ojo", "Antes de elegir, averigua", el siguiente paso y las preguntas de casa son del código, y el porqué puede ser plantilla.
 - **Glosario: revisar las 7 definiciones** (`backend/dominio/glosario.js`). Mientras ninguna esté revisada, la sección "Palabras que quizá nadie te explicó" **no se muestra**.

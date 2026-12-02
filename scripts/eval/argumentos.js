@@ -14,6 +14,7 @@ Sin opciones usa el modelo real (MODO bedrock: necesita AWS_REGION, BEDROCK_MODE
   --simulado             usa el modelo simulado (SIN IA): sirve para probar la herramienta, NO es una prueba de IA real
   --solo P03[,P05]       corre solo esos perfiles (sin casos adversos, salvo que agregues --adversos)
   --adversos             corre también los casos adversos cuando usas --solo
+  --vacio                corre también el caso "todo vacío" (contesta «no se» a todo) cuando usas --solo; sin --solo corre siempre
   --genero               agrega la prueba de cambio de género: 3 conversaciones "soy una chica" y 3 "soy un chico" (perfil: --solo o P03)
   --tope 0.50            se detiene si el costo estimado supera este monto en dólares (por defecto 0.50)
   --tarifa-entrada 0.15  dólares por millón de tokens de entrada (referencia del equipo, NO confirmada para us-east-1)
@@ -36,6 +37,7 @@ export function leerArgumentos(argv, env = {}) {
     solo: null,
     genero: false,
     adversos: null,
+    vacio: null,
     tope: TOPE_USD_POR_DEFECTO,
     tarifaEntrada: TARIFA_ENTRADA_REFERENCIA,
     tarifaSalida: TARIFA_SALIDA_REFERENCIA,
@@ -58,6 +60,7 @@ export function leerArgumentos(argv, env = {}) {
       case '--simulado': o.simulado = true; break;
       case '--genero': o.genero = true; break;
       case '--adversos': o.adversos = true; break;
+      case '--vacio': o.vacio = true; break;
       case '--ayuda': case '-h': o.ayuda = true; break;
       case '--solo': {
         const v = valor();
@@ -85,5 +88,6 @@ export function leerArgumentos(argv, env = {}) {
   }
   // Con --solo se corre solo ese perfil: los adversos hay que pedirlos. Sin --solo se corren siempre.
   if (o.adversos === null) o.adversos = o.solo === null;
+  if (o.vacio === null) o.vacio = o.solo === null; // el caso "todo vacío" corre en la evaluación completa; con --solo hay que pedirlo
   return o;
 }
