@@ -11,6 +11,7 @@ import ListaRutas, { TarjetaRuta } from '../src/componentes/ListaRutas.jsx';
 import Portada from '../src/componentes/Portada.jsx';
 import Riesgo from '../src/componentes/Riesgo.jsx';
 import Actividades from '../src/componentes/Actividades.jsx';
+import { ETIQUETA_ENCAJA } from '../src/textos.js';
 import { TARJETAS } from '../src/tarjetas.js';
 import { VARIABLES, VARIABLES_IMPRESION, APP, appResuelto, contraste, resolver } from './ayudas-css.js';
 import { catalogo, ejemplo, ejemplos } from './ayudas.js';
@@ -80,18 +81,38 @@ describe('tarjetas de ruta: tipo, duración y "Para explorar" bien diferenciados
     expect(regla('.dato-duracion')).toMatch(/border:\s*2px solid #1f4e6b/i);
     expect(contraste(resolver('var(--sobre-acento)'), resolver('var(--acento)'))).toBeGreaterThanOrEqual(4.5);
   });
-  it('"Para explorar": la tarjeta sale con contorno de rayas y la insignia ámbar con rayas; una con evidencia no', () => {
+  it('las que COINCIDEN con intereses: borde dorado sólido de 3 px, sombra dorada y la etiqueta «Encaja con lo que dijiste»', () => {
+    const r = rutas[0];
+    expect(r.evidencia.interesesCoinciden.length).toBeGreaterThan(0); // dato real de la app: P01 sí coincide
+    const h = ver(r);
+    expect(h).toMatch(/<article class="tarjeta-ruta encaja"[^>]*><p class="etq etq-encaja">Encaja con lo que dijiste<\/p><h2/);
+    expect(h).not.toContain('Para explorar');
+    expect(ETIQUETA_ENCAJA).toBe('Encaja con lo que dijiste');
+    expect(regla('.tarjeta-ruta.encaja')).toMatch(/border:\s*3px solid #f2b84b/i);
+    expect(regla('.tarjeta-ruta.encaja')).toMatch(/box-shadow:/);
+  });
+  it('las «para explorar» (sin intereses en común): borde punteado de 2,5 px, fondo suave y la etiqueta que ya existía', () => {
     const h = ver(explorar(rutas[0]));
-    expect(h).toMatch(/<article class="tarjeta-ruta explorar"/);
-    expect(h).toContain('<p class="insignia insignia-explorar">Para explorar: todavía sabemos poco</p>');
-    const n = ver(conEvidencia(rutas[0]));
-    expect(n).toMatch(/<article class="tarjeta-ruta"/);
-    expect(n).not.toContain('Para explorar');
-    expect(n).not.toContain('insignia-explorar');
-    expect(regla('.tarjeta-ruta.explorar')).toMatch(/border:\s*2px dashed/);
-    expect(regla('.insignia-explorar')).toMatch(/border:\s*2px dashed/);
-    expect(regla('.insignia-explorar')).toMatch(/background:\s*#fbe3b0/i);
-    expect(regla('.tarjeta-ruta')).toMatch(/border-top:/); // la normal lleva su franja dorada
+    expect(h).toMatch(/<article class="tarjeta-ruta explorar"[^>]*><p class="etq etq-explorar">Para explorar: todavía sabemos poco<\/p><h2/);
+    expect(h).not.toContain('Encaja con lo que dijiste');
+    expect(regla('.tarjeta-ruta.explorar')).toMatch(/border:\s*2\.5px dashed #7c9bb0/i);
+    expect(regla('.tarjeta-ruta.explorar')).toMatch(/background:\s*linear-gradient\(180deg, #eef3f7, #f7f3ea\)/i);
+  });
+  it('el dato que decide es el que ya trae la ruta (evidencia.nivel): ninguna ruta lleva las dos etiquetas ni ninguna', () => {
+    for (const r of [rutas[0], explorar(rutas[0]), conEvidencia(rutas[1])]) {
+      const h = ver(r);
+      expect(Number(h.includes('etq-encaja')) + Number(h.includes('etq-explorar')), r.id).toBe(1);
+    }
+    const n = rutas.filter((r) => r.evidencia.nivel !== 'para explorar').length;
+    const h = renderToStaticMarkup(<ListaRutas rutas={rutas} modo="bedrock" presupuesto={null} onNinguna={nada} onReiniciar={nada} />);
+    expect((h.match(/etq-encaja/g) ?? []).length).toBe(n);
+  });
+  it('las etiquetas se leen: texto sobre fondo con contraste AA, y no dependen solo del borde', () => {
+    expect(contraste(resolver('var(--texto)'), resolver('var(--dorado)'))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(resolver('var(--azul-medio)'), resolver('var(--etq-explorar)'))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(resolver('var(--texto)'), resolver('var(--explorar-1)'))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(resolver('var(--texto)'), resolver('var(--explorar-2)'))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(resolver('var(--texto-suave)'), resolver('var(--explorar-2)'))).toBeGreaterThanOrEqual(4.5);
   });
   it('la tarjeta de ruta ya no comparte clase con la tarjeta de actividad (antes se pisaban los estilos)', () => {
     expect(ver(rutas[0])).not.toMatch(/class="tarjeta"/);

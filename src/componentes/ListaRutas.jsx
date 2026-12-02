@@ -1,4 +1,4 @@
-import { esSimulado, rotuloTexto, ROTULO_REGLAS, TEXTO_SIN_COINCIDENCIAS, TEXTO_SIN_DATOS, TEXTO_PENSION_CERO } from '../textos.js';
+import { esSimulado, rotuloTexto, ROTULO_REGLAS, TEXTO_SIN_COINCIDENCIAS, TEXTO_SIN_DATOS, TEXTO_PENSION_CERO, ETIQUETA_ENCAJA } from '../textos.js';
 import Mascota from './Mascota.jsx';
 
 const ESTADO_PRESUPUESTO = {
@@ -29,15 +29,17 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
   const c = ruta.catalogo;
   const idTitulo = `ruta-${ruta.id}`;
   const ev = ruta.evidencia;
+  const explorar = ev.nivel === 'para explorar'; // el dato que ya trae cada ruta: sin intereses en común = para explorar
   return (
-    <article className={ev.nivel === 'para explorar' ? 'tarjeta-ruta explorar' : 'tarjeta-ruta'} aria-labelledby={idTitulo}>
+    <article className={explorar ? 'tarjeta-ruta explorar' : 'tarjeta-ruta encaja'} aria-labelledby={idTitulo}>
+      {/* La etiqueta va primero y dice con texto de qué tipo es (el borde sólido o punteado solo lo refuerza) */}
+      {explorar ? <p className="etq etq-explorar">Para explorar: todavía sabemos poco</p> : <p className="etq etq-encaja">{ETIQUETA_ENCAJA}</p>}
       <h2 id={idTitulo}>{c.nombre}</h2>
       <p className="datos-ruta">
         <span className="dato dato-tipo">{c.tipo}</span>
         <span className="solo-lector"> · </span>
         <span className="dato dato-duracion">{c.duracionAnios} años</span>
       </p>
-      {ev.nivel === 'para explorar' && <p className="insignia insignia-explorar">Para explorar: todavía sabemos poco</p>}
       {ruta.cumplePreferencia === false && <p className="insignia aviso-insignia">No es el tipo de estudio que preferías</p>}
 
       <Bloque rotulo="Tú dijiste · de tu perfil">

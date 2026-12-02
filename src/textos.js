@@ -59,3 +59,6 @@ export const TEXTO_PENSION_CERO = 'Desde S/ 0 al mes en el catálogo. No signifi
 
 // Aviso junto al micrófono. El audio lo procesa Sol (servicio externo); Horizonte no lo guarda. PENDIENTE de revisión del equipo.
 export const AVISO_VOZ = 'Tu voz se convierte en texto con un servicio externo (Sol) y Horizonte no la guarda. Revisa el texto antes de enviarlo. No digas tu nombre ni datos personales. Si prefieres, escribe.';
+
+// Etiqueta de las rutas que coinciden con lo que la persona dijo (tienen al menos un interés en común). Texto nuevo: pendiente de revisión por una persona del equipo.
+export const ETIQUETA_ENCAJA = 'Encaja con lo que dijiste';

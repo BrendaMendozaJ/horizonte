@@ -85,6 +85,15 @@
   --confeti-3: var(--coral);      /* decoración de la celebración, no una acción */
   --espera-fin: #16405a;
   --avatar: 50px;
+
+  /* Rutas: «encaja» (borde dorado sólido) y «para explorar» (borde punteado y fondo suave) */
+  --linea-encaja: 3px;
+  --linea-explorar: 2.5px;
+  --borde-explorar: #7c9bb0;
+  --explorar-1: #eef3f7;
+  --explorar-2: #f7f3ea;
+  --etq-explorar: #dde7ee;
+  --sombra-encaja: 0 6px 16px rgba(242, 184, 75, 0.28);
 }
 /* La hoja para casa siempre se imprime clara */
 @media print {
