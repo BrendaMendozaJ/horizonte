@@ -10,6 +10,11 @@ import { AvisoDato, AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
 
 export const MAX_CARACTERES = 1000;
 
+/** ¿Esta tecla envía el mensaje? Solo Enter sin Shift, fuera de una composición (acentos, IME) y no en pantallas táctiles. */
+export function debeEnviarConEnter(e, tactil = false) {
+  return e.key === 'Enter' && !e.shiftKey && !e.nativeEvent?.isComposing && !e.isComposing && !tactil;
+}
+
 export default function Chat({ modo, mensajes, sugerencias, ocupado, error, aviso, desdeConfirmacion, onEnviar, onReintentar, onReiniciar, nombre = null, pidiendoNombre = false, nombreRespondido = false, onNombre = () => {}, onRiesgo = () => {} }) {
   const [texto, setTexto] = useState('');
   const fin = useRef(null);
@@ -76,6 +81,12 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
     if (hayRiesgoEnMensajes([{ rol: 'estudiante', texto: t }])) return onRiesgo();
     onNombre(detectarDatosPersonales(t).length ? null : limpiarNombre(t));
     setTexto('');
+  }
+
+  // Enter envía; Shift+Enter hace un salto de línea. En el celular (pantalla táctil) Enter sigue siendo salto de línea y se envía con el botón.
+  function teclaEnTexto(e) {
+    if (!debeEnviarConEnter(e, globalThis.matchMedia?.('(pointer: coarse)').matches)) return;
+    enviar(e);
   }
 
   function enviar(e) {
@@ -175,6 +186,8 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
           maxLength={MAX_CARACTERES}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
+          onKeyDown={teclaEnTexto}
+          enterKeyHint="send"
           placeholder={pidiendoNombre ? PLACEHOLDER_NOMBRE : 'Escribe con tus palabras'}
           autoComplete="off"
         />
