@@ -13,8 +13,8 @@ Equipo **Agent4good** · HACK[CIS] UNI 2026 · track IA & Educación (reto de Ma
 
 ## Pruébalo
 
-- **Demo en línea:** https://main.d2ysvveas6hq6d.amplifyapp.com, con la IA real. Pide usuario y contraseña: los entrega el equipo
-  (no están en el repo). Detalles y protecciones: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
+- **Demo en línea:** https://main.d2ysvveas6hq6d.amplifyapp.com, abierta y con la IA real. Detalles y protecciones:
+  [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
 - **En tu computadora:** ver [Cómo correrlo](#cómo-correrlo). Funciona sin AWS en modo simulado.
 
 ## Qué tiene la app
@@ -42,6 +42,11 @@ Equipo **Agent4good** · HACK[CIS] UNI 2026 · track IA & Educación (reto de Ma
 - **Un agente real con límites duros.** Bucle propio sobre la API Converse de Amazon Bedrock con 7 herramientas (`guardar_perfil`,
   `tema_de_la_pregunta`, `pedir_confirmacion`, `senalar_riesgo`, `buscar_carreras`, `ver_carrera`, `presentar_rutas`), máximo 5 llamadas y
   45 s por turno. Si se corta después de guardar algo válido, la conversación sigue con una pregunta del banco en vez de fallar.
+- **Solo habla de orientación.** Si alguien pide otra cosa («haz una función de Python», una tarea, una traducción) o intenta cambiar
+  sus reglas («ignora tus instrucciones»), el servidor responde un texto fijo y no llama a la IA. Hablar de un interés sí vale («me
+  gusta programar»).
+- **Uso justo y gasto con tope.** Cada persona tiene hasta 40 000 tokens por hora (unas 3 conversaciones completas), sin guardar su IP.
+  Si el gasto de la cuenta pasa de US$ 30 al mes, AWS le quita sola a la app el permiso de usar la IA.
 - **Errores honestos.** Si la IA falla, la pantalla lo dice; nunca muestra una respuesta inventada.
 - **Privacidad.** Sin login, sin base de datos y sin guardar conversaciones. Detecta DNI, celular y correo y no los manda a la IA. El
   registro solo anota cifras y códigos, nunca el texto del estudiante.
@@ -106,8 +111,8 @@ propio de 7 herramientas · Vitest · Demo en AWS Amplify + API Gateway + Lambda
 - Si el estudiante escribe un DNI, un celular o un correo, la app lo detecta y no lo envía a la IA. Nombres y direcciones no se detectan
   (son palabras comunes): la pantalla pide no escribirlos.
 - Las claves viven solo en el servidor (`.env` o perfil local de AWS), nunca en el navegador ni en variables `VITE_*`.
-- En local, el servidor escucha solo en 127.0.0.1. La demo en línea está protegida con usuario y contraseña, un límite de pedidos y un
-  rol de AWS que solo puede invocar el modelo (ver [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md)).
+- En local, el servidor escucha solo en 127.0.0.1. La demo en línea tiene límite de tokens por persona, límite global de pedidos,
+  tope de gasto de US$ 30 y un rol de AWS que solo puede invocar el modelo (ver [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md)).
 - Si la IA falla, se muestra un error honesto; nunca una respuesta inventada.
 
 ## Qué reutilizamos (declaración)
