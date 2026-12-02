@@ -94,7 +94,7 @@ describe('backend/lambda.js', () => {
     let llamadas = 0;
     const api = { chat: async () => { llamadas++; medidor.anotar({ evento: 'modelo', tokensEntrada: 700, tokensSalida: 100 }); return { status: 200, cuerpo: { tipo: 'pregunta' } }; } };
     const manejar = crearManejador({ crear: async () => api, log: () => {}, cuota: async () => cuota, medidor });
-    const de = (ip) => ({ ...evento('POST', '/api/chat', { mensajes: [] }), headers: { 'content-type': 'application/json', 'x-forwarded-for': `${ip}, 130.176.0.1` } });
+    const de = (ip) => ({ ...evento('POST', '/api/chat', { mensajes: [] }), headers: { 'content-type': 'application/json', 'x-forwarded-for': `${ip}, 10.0.0.1, 130.176.0.1` } });
     expect((await manejar(de('1.1.1.1'))).statusCode).toBe(200); // 800 tokens
     expect((await manejar(de('1.1.1.1'))).statusCode).toBe(200); // 1600: ya pasó el límite
     const r = await manejar(de('1.1.1.1'));
@@ -113,8 +113,8 @@ describe('backend/lambda.js', () => {
     expect((await manejar(evento('POST', '/api/chat', { mensajes: [], perfil: perfilVacio() }))).statusCode).toBe(429);
   });
 
-  it('la persona es la penúltima IP de X-Forwarded-For (lo que agrega el navegador al inicio no cuenta) y la clave no guarda la IP', () => {
-    expect(personaDe({ headers: { 'x-forwarded-for': '9.9.9.9, 1.1.1.1, 130.176.0.1' } })).toBe('1.1.1.1');
+  it('la persona es la tercera IP desde el final de X-Forwarded-For (lo que agrega el navegador al inicio no cuenta) y la clave no guarda la IP', () => {
+    expect(personaDe({ headers: { 'x-forwarded-for': '9.9.9.9, 1.1.1.1, 10.0.0.1, 130.176.0.1' } })).toBe('1.1.1.1');
     expect(personaDe({ headers: {}, requestContext: { http: { sourceIp: '5.5.5.5' } } })).toBe('5.5.5.5');
     const k = claveDe('1.1.1.1', 0, 'sal');
     expect(k).not.toMatch(/1\.1\.1\.1/);

@@ -68,13 +68,13 @@ export function crearCuotaDynamo({ tabla, cliente, comandos, limite = LIMITE_TOK
 }
 
 /**
- * IP de quien usa la web. Amplify (CloudFront) agrega la IP real al final de X-Forwarded-For y API Gateway agrega la de CloudFront
- * después, así que la persona es la PENÚLTIMA. Lo que el navegador ponga al inicio de esa cabecera se ignora (no se puede falsear).
+ * IP de quien usa la web. Comprobado en el despliegue: Amplify agrega la IP real a X-Forwarded-For, y después su capa interna y
+ * API Gateway agregan dos IP más. La persona es la TERCERA desde el final; lo que el navegador ponga al inicio se ignora (no se puede falsear).
  */
 export function personaDe(evento) {
   const xff = String(evento?.headers?.['x-forwarded-for'] ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  return xff.length >= 2 ? xff[xff.length - 2] : String(evento?.requestContext?.http?.sourceIp ?? 'desconocida');
+  return xff.length >= 3 ? xff[xff.length - 3] : String(evento?.requestContext?.http?.sourceIp ?? 'desconocida');
 }
