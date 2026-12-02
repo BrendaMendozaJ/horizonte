@@ -150,6 +150,10 @@ textarea { resize: vertical; }
 .mensajes { display: grid; gap: var(--espacio-2); margin: var(--espacio-3) 0; }
 .mensaje { max-width: 92%; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio-chico); overflow-wrap: anywhere; }
 .mensaje p { margin: 0; white-space: pre-wrap; }
+.fila-asistente { display: flex; align-items: flex-end; gap: var(--espacio-2); justify-self: start; max-width: 100%; }
+.fila-asistente .mensaje { min-width: 0; max-width: none; }
+.fila-estudiante { display: flex; justify-content: flex-end; }
+.pensando-fila { display: flex; align-items: center; gap: var(--espacio-3); }
 .mensaje.asistente { background: var(--superficie); border: var(--linea) solid var(--borde-suave); justify-self: start; box-shadow: var(--sombra-1); }
 .mensaje.estudiante { background: var(--superficie-2); justify-self: end; }
 .rotulo { display: block; font-size: var(--texto-rotulo); font-weight: 700; color: var(--acento-texto); text-transform: uppercase; letter-spacing: 0.06em; }

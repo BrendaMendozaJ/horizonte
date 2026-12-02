@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { detectarDatosPersonales } from '../../backend/dominio/privacidad.js';
 import { AVISO_VOZ, ROTULO_PRUEBA, ROTULO_SALUDO, esSimulado } from '../textos.js';
 import { detenerLectura, empezarGrabacion, estadoVoz, leerEnVoz, transcribir } from '../voz.js';
-import Mascota from './Mascota.jsx';
+import Avatar from './Avatar.jsx';
 import { AvisoDato, AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
 
 export const MAX_CARACTERES = 1000;
@@ -82,22 +82,35 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
       {desdeConfirmacion && <p className="nota">Cuéntame qué quieres corregir o agregar.</p>}
 
       <div className="mensajes" role="log" aria-live="polite" aria-label="Mensajes">
-        {mensajes.map((m, i) => (
-          <div key={i} className={`mensaje ${m.rol}`}>
-            <span className="solo-lector">{m.rol === 'estudiante' ? 'Tú: ' : 'Horizonte: '}</span>
-            <p>{m.texto}</p>
-            {m.rol === 'asistente' && voz.leer && (
-              <button type="button" className="boton voz-leer" onClick={() => escuchar(m.texto, i)} disabled={leyendo !== null} aria-label="Escuchar este mensaje en voz alta">
-                <span aria-hidden="true">🔊</span> {leyendo === i ? 'Preparando voz…' : 'Escuchar'}
-              </button>
-            )}
-            {m.rol === 'asistente' && m.origen === 'fijo' && <span className="rotulo">{ROTULO_SALUDO}</span>}
-            {m.rol === 'asistente' && m.origen !== 'fijo' && esSimulado(modo) && <span className="rotulo">{ROTULO_PRUEBA}</span>}
-          </div>
-        ))}
+        {mensajes.map((m, i) => {
+          const mensaje = (
+            <div className={`mensaje ${m.rol}`}>
+              <span className="solo-lector">{m.rol === 'estudiante' ? 'Tú: ' : 'Horizonte: '}</span>
+              <p>{m.texto}</p>
+              {m.rol === 'asistente' && voz.leer && (
+                <button type="button" className="boton voz-leer" onClick={() => escuchar(m.texto, i)} disabled={leyendo !== null} aria-label="Escuchar este mensaje en voz alta">
+                  <span aria-hidden="true">🔊</span> {leyendo === i ? 'Preparando voz…' : 'Escuchar'}
+                </button>
+              )}
+              {m.rol === 'asistente' && m.origen === 'fijo' && <span className="rotulo">{ROTULO_SALUDO}</span>}
+              {m.rol === 'asistente' && m.origen !== 'fijo' && esSimulado(modo) && <span className="rotulo">{ROTULO_PRUEBA}</span>}
+            </div>
+          );
+          // Los mensajes de Horizonte llevan el avatar de Lucero a la izquierda; los tuyos, no.
+          return m.rol === 'asistente' ? (
+            <div key={i} className="fila-asistente">
+              <Avatar />
+              {mensaje}
+            </div>
+          ) : (
+            <div key={i} className="fila-estudiante">
+              {mensaje}
+            </div>
+          );
+        })}
         {ocupado && (
           <div className="pensando-fila">
-            <Mascota pose="pensando" tamano={48} />
+            <Avatar late />
             <p className="pensando" role="status">
               Pensando…
             </p>
