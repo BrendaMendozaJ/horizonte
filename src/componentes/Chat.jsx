@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { detectarDatosPersonales } from '../../backend/dominio/privacidad.js';
 import { ROTULO_PRUEBA, ROTULO_SALUDO, esSimulado } from '../textos.js';
+import Mascota from './Mascota.jsx';
 import { AvisoDato, AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
 
 export const MAX_CARACTERES = 1000;
@@ -36,9 +37,12 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
           </div>
         ))}
         {ocupado && (
-          <p className="pensando" role="status">
-            Pensando…
-          </p>
+          <div className="pensando-fila">
+            <Mascota pose="pensando" tamano={48} />
+            <p className="pensando" role="status">
+              Pensando…
+            </p>
+          </div>
         )}
         <div ref={fin} />
       </div>

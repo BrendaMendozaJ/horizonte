@@ -1,3 +1,4 @@
+import Mascota from './Mascota.jsx';
 import { esSimulado, rotuloTexto, ROTULO_REGLAS, TEXTO_SIN_COINCIDENCIAS, TEXTO_SIN_DATOS } from '../textos.js';
 
 const ESTADO_PRESUPUESTO = {
@@ -105,7 +106,11 @@ export default function ListaRutas({ rutas, antesDeElegir = [], sinCoincidencias
           <p>{sinDatos ? TEXTO_SIN_DATOS : TEXTO_SIN_COINCIDENCIAS}</p>
         </aside>
       )}
-      <p>No hay un orden de mejor a peor. Son ideas para explorar con calma.</p>
+      <div className="intro-rutas">
+        {/* Celebra que ya hay rutas; si no hubo datos y son solo ideas de variedad, no celebra: saluda */}
+        <Mascota pose={sinCoincidencias ? 'saludo' : 'celebrando'} tamano={72} />
+        <p>No hay un orden de mejor a peor. Son ideas para explorar con calma.</p>
+      </div>
       <p className="suave">
         Una ruta es una carrera o un programa que podrías explorar. Cada bloque dice de dónde sale: de lo que tú contaste, del catálogo de Horizonte (una lista fija de carreras y programas con sus datos), de {esSimulado(modo) ? 'un texto de prueba (sin IA)' : 'la IA'} o de las reglas fijas de Horizonte.
       </p>

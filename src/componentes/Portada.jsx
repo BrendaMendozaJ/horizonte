@@ -2,6 +2,7 @@ import { useState } from 'react';
 import paisaje from '../assets/horizonte.svg';
 import { esSimulado } from '../textos.js';
 import { BandaModo } from './Marco.jsx';
+import Mascota from './Mascota.jsx';
 import { AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
 
 export default function Portada({ modo, ejemplos, ocupado, error, onEmpezar, onEjemplo, onReintentar }) {
@@ -11,6 +12,7 @@ export default function Portada({ modo, ejemplos, ocupado, error, onEmpezar, onE
       <BandaModo modo={modo} />
       <main className="cielo">
         <div className="cielo-contenido">
+          <Mascota pose="saludo" tamano={96} />
           <p className="marca">
             <strong>Horizonte</strong>
           </p>

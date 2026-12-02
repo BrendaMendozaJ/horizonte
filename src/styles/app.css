@@ -59,6 +59,16 @@ textarea { resize: vertical; }
 .ejemplo label { margin: 0; }
 .cielo-contenido .panel p { margin-top: 0; }
 
+/* Mascota (decorativa): el marcador toma sus colores de las variables */
+.mascota { display: block; flex: none; }
+.cielo-contenido > .mascota { margin: 0 auto var(--espacio-2); }
+.mascota-cuerpo { fill: var(--dorado); stroke: var(--noche); stroke-width: 3; }
+.mascota-ojo { fill: var(--noche); }
+.mascota-trazo { fill: none; stroke: var(--noche); stroke-width: 4; stroke-linecap: round; }
+.mascota-boca { fill: var(--noche); }
+.pensando-fila, .intro-rutas { display: flex; align-items: center; gap: var(--espacio-3); }
+.intro-rutas p { margin: 0; }
+
 /* Avisos y errores */
 .aviso { background: var(--superficie-2); border-radius: var(--radio-chico); padding: var(--espacio-2) var(--espacio-3); margin-bottom: var(--espacio-3); font-size: 0.95rem; }
 .aviso p { margin: var(--espacio-1) 0; }
@@ -128,7 +138,7 @@ textarea { resize: vertical; }
 
 /* La hoja para casa se imprime clara, sin paisaje ni botones (los colores vienen de las variables de impresión). */
 @media print {
-  .noprint, .cabecera, .pasos, .banda-prueba, .paisaje { display: none; }
+  .noprint, .cabecera, .pasos, .banda-prueba, .paisaje, .mascota { display: none; }
   body { background: var(--fondo); font-size: 12pt; }
   .pantalla { min-height: 0; display: block; }
   .cuerpo { max-width: none; padding: 0; }
