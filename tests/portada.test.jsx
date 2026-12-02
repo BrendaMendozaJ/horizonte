@@ -18,15 +18,15 @@ describe('la portada conserva todos sus textos y aria-label', () => {
     expect(h.replace(/<[^>]+>/g, '')).toContain('Tu camino empieza con una pregunta.');
     expect(h).toContain('Aunque en casa nadie conozca el proceso: explora al menos 3 rutas y entiende por qué aparece cada una.');
     expect(h).toContain('Horizonte te orienta, no decide por ti.');
-    expect(h).toContain('No escribas tu nombre, DNI, colegio, teléfono ni dirección.');
-    expect(h).toContain('¿Solo quieres ver cómo funciona? Usa un perfil de ejemplo.');
+    expect(h).toContain('No escribas tu DNI, colegio, teléfono ni dirección. Tu nombre o apodo se queda solo en tu pantalla.');
+    expect(h).toContain('¿Solo quieres ver cómo funciona? Usa un perfil de ejemplo');
     expect(h).toContain('Usar este perfil de ejemplo');
     expect(h).toContain('Son personas inventadas. No hay datos reales de nadie.');
   });
   it('aria-label "Empezar" y "Antes de empezar" siguen ahí, y el botón principal dice Empezar', () => {
     expect(h).toContain('aria-label="Empezar"');
     expect(h).toContain('aria-label="Antes de empezar"');
-    expect(h).toMatch(/<button[^>]*class="boton principal ancho grande"[^>]*>Empezar<\/button>/);
+    expect(h).toMatch(/<button[^>]*class="boton principal grande empezar"[^>]*>Empezar<\/button>/);
   });
   it('hay un solo h1 y solo UNA palabra va en dorado (la cursiva Fraunces es de todo el titular)', () => {
     expect((h.match(/<h1/g) ?? []).length).toBe(1);

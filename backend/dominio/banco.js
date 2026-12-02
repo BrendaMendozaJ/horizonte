@@ -24,9 +24,10 @@ export const BANCO = {
   cursos: { variantes: ['¿En qué cursos del colegio te va mejor? Si quieres, cuéntame tu nota (AD, A, B o C).'], sugerencias: [NO_SE] },
   fortalezas: { variantes: ['¿Qué cosas sientes que se te dan bien, aunque sean pequeñas?'], sugerencias: [NO_SE] },
   presupuesto: { variantes: ['¿Tu familia te ha dicho más o menos cuánto podrían pagar al mes por tus estudios? Es opcional: si no lo sabes, lo puedes conversar en casa después. Solo sirve para mostrarte costos con más claridad.'], sugerencias: [NO_SE, 'Prefiero no decirlo'] },
+  // «Carrera en mente»: la segunda pregunta, justo después de los intereses (ver elegirPregunta). Solo ofrece los dos tipos del catálogo.
   preferencia: {
-    variantes: ['¿Te imaginas una carrera universitaria, un programa técnico, o todavía no lo sabes?'],
-    sugerencias: ['Carrera universitaria', 'Programa técnico', 'Todavía no lo sé'],
+    variantes: ['¿Tienes alguna carrera en mente? Puede ser una carrera universitaria, un programa técnico o algo que todavía no sabes cómo se llama.'],
+    sugerencias: ['Carrera universitaria', 'Programa técnico', 'Aún no lo sé'],
   },
   preocupacion: { variantes: ['¿Qué es lo que más te preocupa al elegir?'], sugerencias: [NO_SE] },
 };
@@ -35,7 +36,7 @@ export const BANCO = {
 export const TEMAS_PREGUNTA = Object.keys(BANCO);
 
 /** Si el modelo no propone un tema (o no sirve), se prueba en este orden: primero lo que falta para que el perfil baste. */
-export const ORDEN_DE_TEMAS = ['intereses', 'presupuesto', 'cursos', 'preferencia', 'preocupacion', 'fortalezas'];
+export const ORDEN_DE_TEMAS = ['intereses', 'preferencia', 'presupuesto', 'cursos', 'preocupacion', 'fortalezas'];
 
 /** Todos los textos del banco (para comprobar que nadie los cambia sin querer y que ninguno repite a otro). */
 export const TEXTOS_DEL_BANCO = Object.values(BANCO).flatMap((t) => t.variantes);
@@ -113,7 +114,11 @@ export function interesesYaRespondidos(mensajes) {
  */
 export function elegirPregunta({ mensajes, perfil, temaSugerido, puedeSeguimiento }) {
   const asistente = mensajesDelAsistente(mensajes);
-  const candidatos = [...new Set([...(TEMAS_PREGUNTA.includes(temaSugerido) ? [temaSugerido] : []), ...ORDEN_DE_TEMAS])];
+  // Orden fijo de la entrevista: intereses → carrera en mente. Recién después decide el tema que propone el modelo.
+  // Se aplica justo después de responder una pregunta de intereses (la última pregunta mostrada fue de intereses).
+  const ultimaFueIntereses = asistente.length > 0 && (asistente.at(-1).tema === 'intereses' || asistente.at(-1).texto === SALUDO_INICIAL);
+  const carreraPrimero = ultimaFueIntereses && interesesYaRespondidos(mensajes) && !asistente.some((m) => m.tema === 'preferencia') ? ['preferencia'] : [];
+  const candidatos = [...new Set([...carreraPrimero, ...(TEMAS_PREGUNTA.includes(temaSugerido) ? [temaSugerido] : []), ...ORDEN_DE_TEMAS])];
   for (const tema of candidatos) {
     if (temaCubierto(tema, perfil)) continue;
     if (tema === 'intereses' && interesesYaRespondidos(mensajes)) continue; // ya contestó una pregunta de intereses: no se repite

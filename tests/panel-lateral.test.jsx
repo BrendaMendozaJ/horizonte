@@ -20,10 +20,11 @@ const bloque = (css, desde) => {
 describe('botón «Ocultar panel / Mostrar panel»', () => {
   const h = marco(<p>resumen</p>);
   it('con panel: botón con texto, aria-expanded y aria-controls que apunta al panel', () => {
-    expect(h).toMatch(/<button type="button" class="boton secundario alternar-panel" aria-expanded="true" aria-controls="panel-lateral">Ocultar panel<\/button>/);
+    expect(h).toMatch(/<button type="button" class="alternar-panel" aria-expanded="true" aria-controls="panel-lateral">Ocultar resumen<span aria-hidden="true" class="alternar-flecha">›<\/span><\/button>/);
+    expect(h.indexOf('alternar-panel')).toBeLessThan(h.indexOf('</header>')); // en la cabecera, no entre los mensajes
     expect(h).toMatch(/<aside class="der" id="panel-lateral">/);
-    expect(BOTON_OCULTAR_PANEL).toBe('Ocultar panel');
-    expect(BOTON_MOSTRAR_PANEL).toBe('Mostrar panel');
+    expect(BOTON_OCULTAR_PANEL).toBe('Ocultar resumen');
+    expect(BOTON_MOSTRAR_PANEL).toBe('Ver lo que entendí');
   });
   it('sin panel (las demás pantallas) no hay botón ni panel', () => {
     const sin = marco(undefined);

@@ -5,12 +5,14 @@ import { BandaModo } from './Marco.jsx';
 import Mascota from './Mascota.jsx';
 import { AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
 
+// Portada: UNA acción principal («Empezar»), centrada. Lo demás queda en segundo plano: «mirar primero» como enlace
+// y el perfil de ejemplo plegado al pie (para quien solo quiere ver cómo funciona).
 export default function Portada({ modo, ejemplos, ocupado, error, onEmpezar, onEjemplo, onReintentar, onExplorar }) {
   const [elegido, setElegido] = useState(ejemplos[0]?.id ?? '');
   return (
     <div className="pantalla">
       <BandaModo modo={modo} />
-      <main className="cielo">
+      <main className="cielo portada">
         <div className="cielo-contenido">
           <Mascota pose="saludo" tamano={200} />
           <p className="marca">
@@ -21,21 +23,26 @@ export default function Portada({ modo, ejemplos, ocupado, error, onEmpezar, onE
           </h1>
           <p className="entradilla">Aunque en casa nadie conozca el proceso: explora al menos 3 rutas y entiende por qué aparece cada una.</p>
 
-          <section className="panel" aria-label="Empezar">
-            <AvisoPrivacidad simulado={esSimulado(modo)} />
+          <section className="llamado" aria-label="Empezar">
             <ErrorHonesto error={error} onReintentar={onReintentar} />
-            <button type="button" className="boton principal ancho grande" onClick={onEmpezar} disabled={ocupado}>
+            <button type="button" className="boton principal grande empezar" onClick={onEmpezar} disabled={ocupado}>
               Empezar
             </button>
             {onExplorar && (
-              <button type="button" className="boton secundario ancho" onClick={onExplorar} disabled={ocupado}>
+              <button type="button" className="boton enlace enlace-cielo" onClick={onExplorar} disabled={ocupado}>
                 {BOTON_EXPLORAR_PORTADA}
               </button>
             )}
+            <div className="aviso-portada">
+              <AvisoPrivacidad simulado={esSimulado(modo)} />
+            </div>
+          </section>
 
-            {ejemplos.length > 0 && (
+          {ejemplos.length > 0 && (
+            <details className="ejemplo-pie">
+              <summary>¿Solo quieres ver cómo funciona? Usa un perfil de ejemplo</summary>
               <div className="ejemplo">
-                <label htmlFor="ejemplo">¿Solo quieres ver cómo funciona? Usa un perfil de ejemplo.</label>
+                <label htmlFor="ejemplo">Perfil de ejemplo</label>
                 <select id="ejemplo" value={elegido} onChange={(e) => setElegido(e.target.value)}>
                   {ejemplos.map((e) => (
                     <option key={e.id} value={e.id}>
@@ -48,8 +55,8 @@ export default function Portada({ modo, ejemplos, ocupado, error, onEmpezar, onE
                 </button>
                 <p className="suave">Son personas inventadas. No hay datos reales de nadie.</p>
               </div>
-            )}
-          </section>
+            </details>
+          )}
         </div>
         <img className="paisaje" src={paisaje} alt="" />
       </main>

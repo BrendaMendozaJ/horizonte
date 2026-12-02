@@ -62,6 +62,8 @@ describe('chat: de cero a "Esto entendí"', () => {
     expect(primera.cuerpo.tipo).toBe('pregunta');
     expect(primera.cuerpo.sugerencias.length).toBeGreaterThan(0);
     await e.decir('Me gustan la tecnología y programar');
+    const carrera = await e.decir('Aún no lo sé'); // 2.ª pregunta: carrera en mente
+    expect(carrera.cuerpo.tema).not.toBe('preferencia');
     await e.decir('Matemática AD, Inglés A');
     await e.decir('lógica, paciencia');
     const fin = await e.decir('Hasta S/ 800'); // ya hay 2 intereses del catálogo y un presupuesto: no se pregunta nada más

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { detectarDatosPersonales } from '../../backend/dominio/privacidad.js';
+import { hayRiesgoEnMensajes } from '../../backend/dominio/riesgo.js';
+import { PLACEHOLDER_NOMBRE, PREGUNTA_NOMBRE, SUGERENCIAS_NOMBRE, limpiarNombre, saludoConNombre } from '../nombre.js';
 import { ROTULO_ESCRITO_CON_IA, ROTULO_PRUEBA, esSimulado } from '../textos.js';
 import { detenerLectura, empezarGrabacion, estadoVoz, leerEnVoz, transcribir } from '../voz.js';
 import Avatar from './Avatar.jsx';
@@ -8,7 +10,7 @@ import { AvisoDato, AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
 
 export const MAX_CARACTERES = 1000;
 
-export default function Chat({ modo, mensajes, sugerencias, ocupado, error, aviso, desdeConfirmacion, onEnviar, onReintentar, onReiniciar }) {
+export default function Chat({ modo, mensajes, sugerencias, ocupado, error, aviso, desdeConfirmacion, onEnviar, onReintentar, onReiniciar, nombre = null, pidiendoNombre = false, nombreRespondido = false, onNombre = () => {}, onRiesgo = () => {} }) {
   const [texto, setTexto] = useState('');
   const fin = useRef(null);
   // Voz (Sol): solo aparece si el servidor la tiene encendida. Escribir siempre sigue disponible.
@@ -69,9 +71,20 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
     fin.current?.scrollIntoView?.({ block: 'nearest' });
   }, [mensajes.length, ocupado]);
 
+  // El nombre se queda en esta pantalla: no pasa por onEnviar (que habla con el servidor).
+  function darNombre(t) {
+    if (hayRiesgoEnMensajes([{ rol: 'estudiante', texto: t }])) return onRiesgo();
+    onNombre(detectarDatosPersonales(t).length ? null : limpiarNombre(t));
+    setTexto('');
+  }
+
   function enviar(e) {
     e.preventDefault();
     const limpio = texto.trim();
+    if (pidiendoNombre) {
+      if (limpio) darNombre(limpio);
+      return;
+    }
     if (!limpio || ocupado) return;
     onEnviar(limpio);
     // Si traía un dato personal, no se envió: el texto queda en el cuadro para que lo corrija en vez de reescribirlo todo.
@@ -84,13 +97,31 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
       {desdeConfirmacion && <p className="nota">Cuéntame qué quieres corregir o agregar.</p>}
 
       <div className="mensajes" role="log" aria-live="polite" aria-label="Mensajes">
-        {mensajes.map((m, i) => {
+        {(pidiendoNombre || nombreRespondido) && (
+          <div className="fila-asistente">
+            <Avatar />
+            <div className="mensaje asistente">
+              <span className="solo-lector">Horizonte: </span>
+              <p>{PREGUNTA_NOMBRE}</p>
+            </div>
+          </div>
+        )}
+        {nombreRespondido && (
+          <div className="fila-estudiante">
+            <div className="mensaje estudiante">
+              <span className="solo-lector">Tú: </span>
+              <p>{nombre ?? SUGERENCIAS_NOMBRE[0]}</p>
+            </div>
+          </div>
+        )}
+        {!pidiendoNombre && mensajes.map((m, i) => {
+          const visible = nombreRespondido ? saludoConNombre(m.texto, nombre) : m.texto;
           const mensaje = (
             <div className={`mensaje ${m.rol}`}>
               <span className="solo-lector">{m.rol === 'estudiante' ? 'Tú: ' : 'Horizonte: '}</span>
-              <p>{m.texto}</p>
+              <p>{visible}</p>
               {m.rol === 'asistente' && voz.leer && (
-                <button type="button" className="boton voz-leer" onClick={() => escuchar(m.texto, i)} disabled={leyendo !== null} aria-label="Escuchar este mensaje en voz alta">
+                <button type="button" className="boton voz-leer" onClick={() => escuchar(visible, i)} disabled={leyendo !== null} aria-label="Escuchar este mensaje en voz alta">
                   <span aria-hidden="true">🔊</span> {leyendo === i ? 'Preparando voz…' : 'Escuchar'}
                 </button>
               )}
@@ -110,7 +141,7 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
             </div>
           );
         })}
-        {ocupado && (
+        {ocupado && !pidiendoNombre && (
           <div className="pensando-fila">
             <Avatar late />
             <p className="pensando" role="status">
@@ -124,11 +155,11 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
       <AvisoDato aviso={aviso} />
       <ErrorHonesto error={error} onReintentar={onReintentar} />
 
-      {!ocupado && sugerencias.length > 0 && (
+      {(pidiendoNombre ? SUGERENCIAS_NOMBRE : !ocupado ? sugerencias : []).length > 0 && (
         <ul className="sugerencias" aria-label="Respuestas sugeridas">
-          {sugerencias.map((s) => (
+          {(pidiendoNombre ? SUGERENCIAS_NOMBRE : sugerencias).map((s) => (
             <li key={s}>
-              <button type="button" className="boton sugerencia" onClick={() => onEnviar(s)}>
+              <button type="button" className="boton sugerencia" onClick={() => (pidiendoNombre ? darNombre(s) : onEnviar(s))}>
                 {s}
               </button>
             </li>
@@ -144,7 +175,7 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
           maxLength={MAX_CARACTERES}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="Escribe con tus palabras"
+          placeholder={pidiendoNombre ? PLACEHOLDER_NOMBRE : 'Escribe con tus palabras'}
           autoComplete="off"
         />
         {voz.escuchar && <ControlVoz microfono={microfono} ocupado={ocupado} infoAbierta={infoVozAbierta} onMicrofono={microfonoPulsado} onAlternarInfo={() => setInfoVozAbierta((v) => !v)} />}
@@ -158,7 +189,7 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
             {texto.length} de {MAX_CARACTERES} caracteres
           </p>
         )}
-        <button type="submit" className="boton principal ancho" disabled={ocupado || !texto.trim()}>
+        <button type="submit" className="boton principal ancho" disabled={(ocupado && !pidiendoNombre) || !texto.trim()}>
           Enviar
         </button>
       </form>

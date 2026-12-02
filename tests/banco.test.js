@@ -14,7 +14,7 @@ describe('el banco', () => {
   it('tiene los 6 temas y las preguntas de ejemplo del equipo', () => {
     expect(TEMAS_PREGUNTA).toEqual(['intereses', 'cursos', 'fortalezas', 'presupuesto', 'preferencia', 'preocupacion']);
     expect(TEXTOS_DEL_BANCO).toContain('¿Hay alguna materia del colegio que te guste más que otras?');
-    expect(TEXTOS_DEL_BANCO).toContain('¿Te imaginas una carrera universitaria, un programa técnico, o todavía no lo sabes?');
+    expect(TEXTOS_DEL_BANCO).toContain('¿Tienes alguna carrera en mente? Puede ser una carrera universitaria, un programa técnico o algo que todavía no sabes cómo se llama.');
     expect(TEXTOS_DEL_BANCO).toContain('Cuéntame una cosa que disfrutes hacer, aunque sea pequeña.');
     expect(BANCO.intereses.variantes[0]).toBe(SALUDO_INICIAL);
   });
@@ -40,12 +40,12 @@ describe('el banco', () => {
   });
   it('las sugerencias son botones de respuesta rápida del catálogo o respuestas vacías honestas', () => {
     for (const e of SUGERENCIAS_BASE) expect(catalogo.etiquetas).toContain(e);
-    expect(BANCO.preferencia.sugerencias).toEqual(['Carrera universitaria', 'Programa técnico', 'Todavía no lo sé']);
+    expect(BANCO.preferencia.sugerencias).toEqual(['Carrera universitaria', 'Programa técnico', 'Aún no lo sé']);
     for (const t of ['cursos', 'fortalezas', 'presupuesto', 'preocupacion']) expect(esRespuestaVacia(BANCO[t].sugerencias[0]), t).toBe(true); // "No lo sé aún" cuenta como vacía
-    expect(esRespuestaVacia('Todavía no lo sé')).toBe(true);
+    expect(esRespuestaVacia('Aún no lo sé')).toBe(true);
   });
-  it('el orden de respaldo empieza por lo que falta para que el perfil baste', () => {
-    expect(ORDEN_DE_TEMAS.slice(0, 2)).toEqual(['intereses', 'presupuesto']);
+  it('el orden de respaldo: intereses, carrera en mente y lo que falta para que el perfil baste', () => {
+    expect(ORDEN_DE_TEMAS.slice(0, 3)).toEqual(['intereses', 'preferencia', 'presupuesto']);
     expect([...ORDEN_DE_TEMAS].sort()).toEqual([...TEMAS_PREGUNTA].sort());
   });
 });
@@ -92,9 +92,15 @@ describe('elegirPregunta', () => {
     expect(elegirPregunta({ mensajes: saludo, perfil, temaSugerido: 'cursos', puedeSeguimiento: false }).tema).toBe('presupuesto');
   });
   it('si no puede haber seguimientos, se salta lo que sería seguimiento y busca un tema nuevo', () => {
-    const r = elegirPregunta({ mensajes: saludo, perfil: p({ intereses: ['dibujar'] }), temaSugerido: 'intereses', puedeSeguimiento: false });
+    const r = elegirPregunta({ mensajes: saludo, perfil: p({ intereses: ['dibujar'], preferencia: 'Aún no lo sé' }), temaSugerido: 'intereses', puedeSeguimiento: false });
     expect(r.tema).toBe('presupuesto');
     expect(r.esSeguimiento).toBe(false);
+  });
+  it('después de los intereses, la segunda pregunta es SIEMPRE «carrera en mente», aunque el modelo proponga otro tema', () => {
+    const r = elegirPregunta({ mensajes: [asi(SALUDO_INICIAL, 'intereses'), est('me gusta dibujar')], perfil: p({ intereses: ['dibujar'] }), temaSugerido: 'cursos', puedeSeguimiento: true });
+    expect(r.tema).toBe('preferencia');
+    expect(r.texto).toMatch(/carrera en mente/);
+    expect(r.sugerencias).toContain('Aún no lo sé');
   });
   it('cuando ya no queda ninguna, devuelve null (la entrevista termina)', () => {
     const perfil = p({ intereses: ['dibujar', 'diseño'], notas: { Matemática: 'A' }, fortalezas: ['x'], presupuesto: 100, preferencia: 'a', preocupacion: 'b' });

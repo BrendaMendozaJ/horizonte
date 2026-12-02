@@ -15,6 +15,14 @@ import { estadoInicial, reducir } from './flujo.js';
 import { TITULO_EXPLORAR } from './textos.js';
 
 const sinAccion = () => {};
+// Estrellas de la pantalla de carga: posiciones fijas (sin azar, así no cambian en cada render). Solo CSS las mueve.
+const ESTRELLAS = Array.from({ length: 16 }, (_, i) => ({
+  '--x': `${(i * 37) % 100}%`,
+  '--y': `${(i * 53) % 90}%`,
+  '--s': `${8 + ((i * 7) % 12)}px`,
+  '--t': `${2.4 + ((i * 3) % 5) * 0.35}s`,
+  '--d': `${((i * 0.37) % 2.4).toFixed(2)}s`,
+}));
 // Paso de la barra lateral donde estaba la persona al empezar a explorar («tu lugar»). Desde la portada no hay paso.
 const LUGAR_EN_LOS_PASOS = { chat: 0, confirmar: 0, rutas: 1 };
 
@@ -38,9 +46,12 @@ export default function App() {
   switch (paso) {
     case 'cargando':
       return (
-        <p className="cargando" role="status">
-          Cargando Horizonte…
-        </p>
+        <div className="carga" role="status">
+          {ESTRELLAS.map((e, i) => (
+            <span key={i} className="estrella-cae" aria-hidden="true" style={e} />
+          ))}
+          <p className="carga-texto">Siguiendo las estrellas…</p>
+        </div>
       );
     case 'sin_servidor':
       return (
@@ -55,7 +66,7 @@ export default function App() {
         <Marco
           key={paso}
           modo={modo}
-          titulo="Cuéntame de ti"
+          titulo={estado.nombre ? `Cuéntame de ti, ${estado.nombre}` : 'Cuéntame de ti'}
           paso={0}
           explorar={entradaExplorar}
           lateral={
@@ -63,12 +74,12 @@ export default function App() {
             <Confirmacion modo={modo} etiquetas={estado.etiquetas} perfil={perfil} ocupado={false} error={null} aviso={null} onCambiar={(p) => dispatch({ tipo: 'editar_perfil', perfil: p })} onConfirmar={sinAccion} onCorregir={sinAccion} onReintentar={sinAccion} />
           }
         >
-          <Chat modo={modo} mensajes={estado.mensajes} sugerencias={estado.sugerencias} ocupado={ocupado} error={error} aviso={estado.aviso} desdeConfirmacion={estado.desdeConfirmacion} onEnviar={enviar} onReintentar={reintentar} onReiniciar={reiniciar} />
+          <Chat modo={modo} mensajes={estado.mensajes} sugerencias={estado.sugerencias} ocupado={ocupado} error={error} aviso={estado.aviso} desdeConfirmacion={estado.desdeConfirmacion} onEnviar={enviar} onReintentar={reintentar} onReiniciar={reiniciar} nombre={estado.nombre} pidiendoNombre={estado.pidiendoNombre} nombreRespondido={estado.nombreRespondido} onNombre={(n) => dispatch({ tipo: 'nombre', nombre: n })} onRiesgo={() => dispatch({ tipo: 'riesgo' })} />
         </Marco>
       );
     case 'confirmar':
       return (
-        <Marco key={paso} modo={modo} titulo="Cuéntame de ti" paso={0} explorar={entradaExplorar}>
+        <Marco key={paso} modo={modo} titulo={estado.nombre ? `Revisa lo que entendí, ${estado.nombre}` : 'Cuéntame de ti'} paso={0} explorar={entradaExplorar}>
           <Confirmacion modo={modo} etiquetas={estado.etiquetas} perfil={perfil} ocupado={ocupado} error={error} aviso={estado.aviso} onCambiar={(p) => dispatch({ tipo: 'editar_perfil', perfil: p })} onConfirmar={confirmar} onCorregir={() => dispatch({ tipo: 'corregir_en_chat' })} onReintentar={reintentar} onExplorar={explorar} />
         </Marco>
       );
@@ -118,7 +129,7 @@ export default function App() {
           }
           paso={3}
         >
-          <HojaCasa perfil={perfil} rutas={estado.rutas} modo={modo} onVolver={() => dispatch({ tipo: 'volver_rutas' })} />
+          <HojaCasa perfil={perfil} nombre={estado.nombre} rutas={estado.rutas} modo={modo} onVolver={() => dispatch({ tipo: 'volver_rutas' })} />
         </Marco>
       );
     case 'explorar':

@@ -31,13 +31,14 @@ const TEMA_DE = { intereses: 'intereses', concreto: 'intereses', cursos: 'cursos
 /** Los textos de las preguntas del guion (para las pruebas): los del banco fijo. */
 export const TEXTOS_DE_PREGUNTA = TEXTO_DE;
 
+// Mismo orden que la entrevista real: intereses → carrera en mente (preferencia) → cursos → fortalezas → presupuesto → preocupación.
 const SIGUIENTE = {
-  intereses: 'cursos',
-  concreto: 'cursos',
+  intereses: 'preferencia',
+  concreto: 'preferencia',
+  preferencia: 'cursos',
   cursos: 'fortalezas',
   fortalezas: 'presupuesto',
-  presupuesto: 'preferencia',
-  preferencia: 'preocupacion',
+  presupuesto: 'preocupacion',
   preocupacion: null, // → confirmar
 };
 
@@ -49,7 +50,7 @@ const CLAVE_POR_TEXTO = new Map([
 ]);
 
 // Respuestas que significan "no tengo respuesta" (ya sin tildes ni mayúsculas): "no lo sé aún", "no sé", "prefiero no decirlo"…
-const SIN_RESPUESTA = /^(prefiero no|no lo se\b|no se\b|no quiero|todavia no|ninguno|ninguna)/;
+const SIN_RESPUESTA = /^(prefiero no|no lo se\b|no se\b|no quiero|todavia no|aun no|ninguno|ninguna)/;
 
 const MAX_ITEM = 40;
 

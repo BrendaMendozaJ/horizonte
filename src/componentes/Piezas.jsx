@@ -9,7 +9,7 @@ export function AvisoPrivacidad({ simulado }) {
         <strong>Horizonte te orienta, no decide por ti.</strong>{' '}
         {simulado ? 'Ahora estás en modo de prueba: no hay IA, solo un guion fijo.' : 'Es una IA y puede equivocarse.'}
       </p>
-      <p>No escribas tu nombre, DNI, colegio, teléfono ni dirección.</p>
+      <p>No escribas tu DNI, colegio, teléfono ni dirección. Tu nombre o apodo se queda solo en tu pantalla.</p>
       {/* Con IA real: la distinción «pregunta fija / escrito con IA» va aquí, en una línea, y no en cada burbuja del chat. */}
       {!simulado && <p>{AVISO_PREGUNTAS_FIJAS}</p>}
     </aside>

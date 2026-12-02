@@ -158,6 +158,17 @@ textarea { resize: vertical; }
   .cinta { animation: brilla 1.8s linear infinite; }
   .dep { transition: fill 0.18s, stroke 0.18s, opacity 0.18s; }
   .boton-callao { transition: background-color 0.18s, color 0.18s; }
+  /* Carga, entrada de la portada y respuesta al toque (solo transform y opacity) */
+  .estrella-cae { top: -24px; opacity: 0; animation: cae var(--t) cubic-bezier(0.45, 0, 0.55, 1) var(--d) infinite; }
+  .carga-texto { animation: aparece 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .portada .cielo-contenido > * { animation: aparece 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .portada .cielo-contenido > :nth-child(2) { animation-delay: 0.06s; }
+  .portada .cielo-contenido > :nth-child(3) { animation-delay: 0.12s; }
+  .portada .cielo-contenido > :nth-child(4) { animation-delay: 0.18s; }
+  .portada .cielo-contenido > :nth-child(5) { animation-delay: 0.26s; }
+  .portada .cielo-contenido > :nth-child(6) { animation-delay: 0.4s; }
+  .boton { transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s; }
+  .boton:active:not(:disabled) { transform: scale(0.97); }
 }
 /* Por si algún navegador aplica una animación de otra regla: con "reducir movimiento" se apaga todo lo de Lucero */
 @media (prefers-reduced-motion: reduce) {
@@ -392,23 +403,21 @@ textarea { resize: vertical; }
   .der .tarjetas { grid-template-columns: 1fr; gap: var(--espacio-1); }
   .der .tarjeta { min-height: var(--toque); padding: var(--espacio-0) 10px; font-size: var(--texto-sm); line-height: 1.25; }
   /* Botón «Ocultar panel / Mostrar panel» (solo en pantallas anchas) y, con el panel oculto, la columna central ocupa el ancho libre */
-  .barra-panel { display: flex; justify-content: flex-end; margin-bottom: var(--espacio-3); }
+  .barra-panel { display: flex; position: relative; justify-content: flex-end; max-width: 720px; margin: 0 auto; padding: 0 var(--espacio-3) var(--espacio-3); }
+  .alternar-panel { display: inline-flex; align-items: center; gap: var(--espacio-1); min-height: var(--toque); padding: 0 var(--espacio-3); border: var(--linea) solid var(--lado-linea); border-radius: var(--radio-pildora); background: var(--lado-aviso); color: var(--sobre-cielo); font: 600 var(--texto-sm) var(--fuente-texto); cursor: pointer; }
+  .alternar-panel:hover { background: var(--lado-activo); }
+  .alternar-panel:focus-visible { outline-color: var(--dorado); }
+  .alternar-flecha { font-size: var(--texto-lg); line-height: 1; }
   .pantalla.con-lateral.sin-panel { grid-template-columns: var(--lado-ancho) minmax(0, 1fr); }
 
   /* Rutas: grilla de 3 columnas */
   .rutas { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
   .tarjeta-ruta { min-width: 0; overflow-wrap: anywhere; }
 
-  /* Portada: dos columnas. A la izquierda el cielo con Lucero; a la derecha el aviso y «Empezar» */
-  .pantalla > .cielo { display: grid; grid-template-columns: var(--portada-izq) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-content: stretch; min-height: 760px; background: var(--cielo-escritorio); }
-  .cielo-contenido { display: contents; text-align: left; }
-  .cielo-contenido > .marca { grid-column: 1; grid-row: 1; padding: 56px 56px 0; }
-  .cielo h1 { grid-column: 1; grid-row: 2; margin: var(--espacio-3) 0 0; padding: 0 56px; max-width: 34rem; font-size: clamp(2.5rem, 4vw, 3.5rem); }
-  .cielo-contenido > .entradilla { grid-column: 1; grid-row: 3; margin: var(--espacio-3) 0 0; padding: 0 56px; max-width: 34rem; }
-  .cielo-contenido > .lucero { grid-column: 1; grid-row: 4; align-self: center; justify-self: center; width: 300px; height: 300px; margin: var(--espacio-4) 0 clamp(110px, 10vw, 170px); }
-  .cielo-contenido > .panel { grid-column: 2; grid-row: 1 / -1; margin: 0; border-radius: 0; box-shadow: none; background: var(--fondo); display: flex; flex-direction: column; justify-content: center; gap: var(--espacio-3); padding: 70px 56px; }
-  .cielo-contenido > .panel .boton.principal, .cielo-contenido > .panel > .boton.secundario { max-width: 360px; }
-  .cielo .paisaje { width: var(--portada-izq); height: clamp(200px, 21.3vw, 340px); } /* 21,3 vw = la proporción del dibujo (360 × 150) a ese ancho: sin recortes */
+  /* Portada en escritorio: la misma columna centrada del celular, más grande (una sola acción principal) */
+  .portada .cielo-contenido { padding-top: 56px; }
+  .portada .cielo-contenido > .lucero { width: 210px; height: 210px; }
+  .portada h1 { font-size: clamp(2.5rem, 4vw, 3.5rem); }
 }
 
 /* Desde 1200 px el panel de la derecha se ensancha (320 a 420 px) y las tarjetas pasan a 2 columnas */
@@ -435,6 +444,28 @@ textarea { resize: vertical; }
 .ruta-hoja { margin-top: var(--espacio-3); padding-top: var(--espacio-2); border-top: var(--linea) solid var(--borde-suave); }
 .ruta-hoja p { margin: var(--espacio-1) 0 0; }
 .renglones span { display: block; height: 2.2rem; border-bottom: var(--linea) solid var(--borde); }
+
+/* ===== Carga: estrellas que caen mientras llega Horizonte ===== */
+.carga { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; background: linear-gradient(180deg, var(--img) 0, var(--azul-medio) 100%); color: var(--sobre-cielo); }
+.carga-texto { position: relative; margin: 0; font-family: var(--fuente-acento); font-style: italic; font-size: var(--texto-xl); }
+.estrella-cae { position: absolute; top: var(--y); left: var(--x); width: var(--s); height: var(--s); background: var(--dorado); opacity: 0.7; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+
+/* ===== Portada: una sola acción principal, centrada; lo demás en segundo plano ===== */
+.portada .cielo-contenido { display: flex; flex-direction: column; align-items: center; }
+.portada .cielo-contenido > .lucero { margin-bottom: 0; }
+.llamado { width: 100%; max-width: 22rem; margin: var(--espacio-4) auto 0; display: grid; gap: var(--espacio-1); justify-items: center; }
+.boton.empezar { width: 100%; min-height: 60px; font-size: var(--texto-xl); box-shadow: var(--sombra-2); }
+.boton.enlace.enlace-cielo { color: var(--sobre-cielo); text-underline-offset: 4px; }
+.aviso-portada { width: 100%; }
+.aviso-portada .aviso { margin: var(--espacio-2) 0 0; padding: 0; background: none; color: var(--sobre-cielo); opacity: 0.85; font-size: var(--texto-sm); text-align: center; }
+.aviso-portada .aviso p { margin: var(--espacio-0) 0; }
+.ejemplo-pie { width: 100%; max-width: 26rem; margin-top: var(--espacio-5); color: var(--sobre-cielo); font-size: var(--texto-sm); }
+.ejemplo-pie summary { min-height: var(--toque); display: flex; align-items: center; justify-content: center; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 4px; opacity: 0.85; }
+.ejemplo-pie summary::-webkit-details-marker { display: none; }
+.ejemplo-pie .ejemplo { margin-top: var(--espacio-2); padding: var(--espacio-3); border-radius: var(--radio); background: var(--superficie); color: var(--texto); text-align: left; box-shadow: var(--sombra-2); }
+
+@keyframes cae { 0% { opacity: 0; transform: translate3d(0, -12vh, 0) rotate(0deg); } 12% { opacity: 1; } 85% { opacity: 0.9; } 100% { opacity: 0; transform: translate3d(-6vw, 112vh, 0) rotate(160deg); } }
+@keyframes aparece { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* La hoja para casa se imprime clara, sin paisaje ni botones (los colores vienen de las variables de impresión). */
 @media print {

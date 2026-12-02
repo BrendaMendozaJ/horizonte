@@ -86,7 +86,7 @@ describe('API: primer mensaje "música, videos"', () => {
     expect(r.cuerpo.tipo).toBe('pregunta');
     expect(r.cuerpo.tema).not.toBe('intereses');
     expect(r.cuerpo.texto).not.toBe(CUENTAME);
-    expect(r.cuerpo.texto).toBe(BANCO.presupuesto.variantes[0]); // el siguiente del banco en su orden (ORDEN_DE_TEMAS)
+    expect(r.cuerpo.texto).toBe(BANCO.preferencia.variantes[0]); // después de los intereses va siempre «carrera en mente»
   });
   it('aunque el modelo no guarde nada del mensaje, no se repite la pregunta de intereses', async () => {
     const r = await chatear([usar('tema_de_la_pregunta', { tema: 'intereses' })], [saludo, est('música, videos')]);

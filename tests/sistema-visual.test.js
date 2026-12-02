@@ -26,9 +26,9 @@ describe('paleta y variables', () => {
   });
   it('toda variable que se usa está definida (en pantalla y en impresión)', () => {
     const usadas = new Set([...(APP + BASE + TOKENS).matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]));
-    const LOCALES = new Set(['--a', '--d', '--s']); // las pone el marcado en línea (ángulo y distancia del confeti, tamaño de Lucero)
+    const LOCALES = new Set(['--a', '--d', '--s', '--x', '--y', '--t']); // --x, --y, --t: posición y duración de cada estrella de la carga // las pone el marcado en línea (ángulo y distancia del confeti, tamaño de Lucero)
     for (const u of usadas) if (!LOCALES.has(u)) expect(VARIABLES[u], `falta ${u}`).toBeTruthy();
-    expect(resolver(APP + BASE, { ...VARIABLES, '--a': '0deg', '--d': '0px' })).not.toContain('NO_EXISTE');
+    expect(resolver(APP + BASE, { ...VARIABLES, '--a': '0deg', '--d': '0px', '--x': '0%', '--y': '0%', '--t': '1s', '--s': '8px' })).not.toContain('NO_EXISTE');
   });
   it('las variables cubren colores, radios, sombras, espaciado y tamaños de texto', () => {
     for (const n of ['--radio', '--radio-chico', '--radio-pildora', '--sombra-1', '--sombra-2', '--espacio-1', '--espacio-3', '--espacio-5', '--texto-sm', '--texto-base', '--texto-xl', '--toque', '--toque-boton']) expect(VARIABLES[n], n).toBeTruthy();

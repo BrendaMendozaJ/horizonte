@@ -103,7 +103,7 @@ describe('el texto que escribe el modelo NO se muestra nunca (las preguntas sale
     const { api: a } = api({ modo: 'bedrock', conversar: async () => ({ accion: 'pregunta', tema: 'cursos', sugerencias: ['<functions.x>{}'], perfil: conInteres }) });
     const r = await a.chat({ mensajes: historial, perfil: conInteres });
     expect(JSON.stringify(r.cuerpo)).not.toContain('functions');
-    expect(r.cuerpo.sugerencias).toEqual(BANCO.cursos.sugerencias);
+    expect(r.cuerpo.sugerencias).toEqual(BANCO[r.cuerpo.tema].sugerencias);
   });
 
   it('un mensaje del estudiante con HTML no da error: se guarda como texto y la API responde normal (caso adverso de PRUEBAS.md)', async () => {

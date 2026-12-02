@@ -209,7 +209,7 @@ describe('movimiento', () => {
   it('solo se animan transform y opacity, salvo tres excepciones de la maqueta: latido (box-shadow), camino (stroke-dashoffset) y brilla (background-position)', () => {
     const EXCEPCIONES = { latido: ['box-shadow'], camino: ['stroke-dashoffset'], brilla: ['background-position'] };
     const nombres = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]);
-    expect(nombres.length).toBe(12);
+    expect(nombres.length).toBe(14); // + cae (estrellas de la carga) y aparece (entrada de la portada)
     for (const n of nombres) {
       const m = css.match(new RegExp(`@keyframes ${n}\\s*\\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
       const props = new Set([...m[1].matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1]));

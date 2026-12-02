@@ -200,8 +200,8 @@ describe('las tres entradas', () => {
   const rutas = (props) => sinLink(renderToStaticMarkup(<ListaRutas rutas={[]} modo="bedrock" presupuesto={null} onNinguna={nada} onReiniciar={nada} {...props} />));
 
   it('portada: botón secundario «Prefiero mirar primero qué hay», junto a «Empezar»; se desactiva mientras hay una petición', () => {
-    expect(portada({ onExplorar: nada })).toMatch(/Empezar<\/button><button type="button" class="boton secundario ancho">Prefiero mirar primero qué hay<\/button>/);
-    expect(portada({ onExplorar: nada, ocupado: true })).toMatch(/<button type="button" class="boton secundario ancho" disabled="">Prefiero mirar primero qué hay</);
+    expect(portada({ onExplorar: nada })).toMatch(/Empezar<\/button><button type="button" class="boton enlace enlace-cielo">Prefiero mirar primero qué hay<\/button>/);
+    expect(portada({ onExplorar: nada, ocupado: true })).toMatch(/<button type="button" class="boton enlace enlace-cielo" disabled="">Prefiero mirar primero qué hay</);
     expect(portada()).not.toContain('Prefiero mirar');
   });
   it('«Esto entendí» vacío: enlace dentro de «Está bien no saber todavía», con el texto de siempre intacto', () => {

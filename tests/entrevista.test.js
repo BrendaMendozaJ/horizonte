@@ -143,7 +143,7 @@ describe('la API garantiza máximo 2 preguntas de seguimiento (el texto sale del
     let i = 0;
     const modelo = { modo: 'bedrock', conversar: async ({ perfil }) => ({ accion: 'pregunta', tema: orden[i++ % orden.length], perfil: { ...perfil, intereses: ['dibujar'] } }) };
     const { mostradas } = await conversar(modelo, 5);
-    expect(mostradas.map((m) => m.tema)).toEqual(['intereses', 'cursos', 'fortalezas', 'presupuesto', 'preferencia', 'preocupacion']);
+    expect(mostradas.map((m) => m.tema)).toEqual(['intereses', 'preferencia', 'fortalezas', 'presupuesto', 'cursos', 'preocupacion']); // después de los intereses va siempre «carrera en mente»
     expect(mostradas.map((m) => m.origen)).toEqual(Array(6).fill('fijo'));
   });
 
@@ -329,7 +329,7 @@ describe('la API deja de preguntar a tiempo', () => {
       mensajes.push(asi(r.cuerpo.texto, r.cuerpo.tema), est('no lo sé aún'));
       perfil = r.cuerpo.perfil;
     }
-    expect(mostradas).toEqual(['cursos', 'fortalezas', 'confirmar']); // 1.ª pregunta, "no sé", 2.ª pregunta, "no sé" → Esto entendí
+    expect(mostradas).toEqual(['preferencia', 'fortalezas', 'confirmar']); // «carrera en mente» va después de los intereses; // 1.ª pregunta, "no sé", 2.ª pregunta, "no sé" → Esto entendí
   });
 
   it('los topes absolutos siguen: con 7 preguntas mostradas, "Esto entendí"; y nunca un 3.er seguimiento', async () => {

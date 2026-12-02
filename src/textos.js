@@ -63,8 +63,8 @@ export const AVISO_VOZ = 'Tu voz se convierte en texto con un servicio externo (
 export const ETIQUETA_ENCAJA = 'Encaja con lo que dijiste';
 
 // Botón que oculta o muestra el panel «Esto entendí» a la derecha del chat (solo en pantallas anchas). Texto nuevo: pendiente de revisión del equipo.
-export const BOTON_OCULTAR_PANEL = 'Ocultar panel';
-export const BOTON_MOSTRAR_PANEL = 'Mostrar panel';
+export const BOTON_OCULTAR_PANEL = 'Ocultar resumen';
+export const BOTON_MOSTRAR_PANEL = 'Ver lo que entendí';
 
 // «Explorar qué hay»: mirar el catálogo sin responder nada. TODOS estos textos son nuevos: pendientes de revisión por una persona del equipo.
 export const BOTON_EXPLORAR_PORTADA = 'Prefiero mirar primero qué hay';

@@ -9,7 +9,7 @@ const Lista = ({ items }) => (
 );
 
 /** Hoja para conversar en casa. Se imprime con window.print(): no se guarda ni se envía nada. */
-export default function HojaCasa({ perfil, rutas, modo, onVolver }) {
+export default function HojaCasa({ perfil, nombre = null, rutas, modo, onVolver }) {
   const intereses = [...perfil.intereses, ...perfil.interesesLibres];
   return (
     <section className="hoja" aria-label="Hoja para conversar en casa">
@@ -17,7 +17,7 @@ export default function HojaCasa({ perfil, rutas, modo, onVolver }) {
       <p className="frase-final">Es una guía para conversar, no una decisión.</p>
 
       <div className="bloque">
-        <h3>Lo que conté</h3>
+        <h3>{nombre ? `Lo que conté (${nombre})` : 'Lo que conté'}</h3>
         <p>
           <strong>Me interesa:</strong> {intereses.length ? intereses.join(', ') : 'todavía no lo sé'}.
         </p>

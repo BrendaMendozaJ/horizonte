@@ -95,16 +95,18 @@ export default function Marco({ modo, titulo, paso, lateral, explorar, children 
             {titulo}
           </h1>
         </div>
-      </header>
-      <main className="cuerpo">
-        {paso !== null && paso !== undefined && <Pasos actual={paso} />}
+        {/* Control del panel «Esto entendí»: va en la cabecera (es un control de la pantalla, no un mensaje del chat) */}
         {lateral && (
           <div className="barra-panel">
-            <button type="button" className="boton secundario alternar-panel" aria-expanded={panelAbierto} aria-controls="panel-lateral" onClick={() => setPanelAbierto((v) => !v)}>
+            <button type="button" className="alternar-panel" aria-expanded={panelAbierto} aria-controls="panel-lateral" onClick={() => setPanelAbierto((v) => !v)}>
               {panelAbierto ? BOTON_OCULTAR_PANEL : BOTON_MOSTRAR_PANEL}
+              <span aria-hidden="true" className="alternar-flecha">{panelAbierto ? '›' : '‹'}</span>
             </button>
           </div>
         )}
+      </header>
+      <main className="cuerpo">
+        {paso !== null && paso !== undefined && <Pasos actual={paso} />}
         {children}
       </main>
       {lateral && (

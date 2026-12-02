@@ -20,6 +20,9 @@ export const perfilVacio = () => ({
 export const estadoInicial = {
   paso: 'cargando', // cargando | sin_servidor | portada | chat | confirmar | rutas | como_llego | casa | explorar | riesgo
   explorarDesde: null, // paso al que se vuelve al salir de «Explorar qué hay»
+  nombre: null, // cómo quiere que le digan: SOLO en esta pantalla, nunca se envía (ver src/nombre.js)
+  pidiendoNombre: false, // true: la primera pregunta (local) es el nombre
+  nombreRespondido: false, // true: ya contestó (con nombre o «prefiero no decirlo»)
   modo: null, // 'simulado' mientras no haya IA real
   etiquetas: [],
   ejemplos: [],
@@ -69,9 +72,13 @@ export function reducir(estado, accion) {
       return { ...estado, paso: 'cargando', error: null };
 
     case 'empezar':
-      return { ...estado, paso: 'chat', mensajes: [], sugerencias: [], perfil: perfilVacio(), rutas: [], ocupado: true, error: null, desdeConfirmacion: false, aviso: null };
+      // El saludo se pide al servidor como siempre; mientras llega, la pantalla pregunta el nombre (local, nunca se envía).
+      return { ...estado, paso: 'chat', mensajes: [], sugerencias: [], perfil: perfilVacio(), rutas: [], nombre: null, pidiendoNombre: true, nombreRespondido: false, ocupado: true, error: null, desdeConfirmacion: false, aviso: null };
+    case 'nombre':
+      if (!estado.pidiendoNombre) return estado;
+      return { ...estado, nombre: accion.nombre ?? null, pidiendoNombre: false, nombreRespondido: true };
     case 'usar_ejemplo':
-      return { ...estado, paso: 'confirmar', mensajes: [], sugerencias: [], perfil: sinConfirmar(accion.perfil), rutas: [], ocupado: false, error: null, desdeConfirmacion: false, aviso: null };
+      return { ...estado, paso: 'confirmar', mensajes: [], sugerencias: [], perfil: sinConfirmar(accion.perfil), rutas: [], nombre: null, pidiendoNombre: false, nombreRespondido: false, ocupado: false, error: null, desdeConfirmacion: false, aviso: null };
 
     case 'estudiante_dice':
       return { ...estado, mensajes: [...estado.mensajes, { rol: 'estudiante', texto: accion.texto }], sugerencias: [], ocupado: true, error: null, aviso: null };
