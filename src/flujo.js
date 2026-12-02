@@ -28,6 +28,7 @@ export const estadoInicial = {
   perfil: perfilVacio(),
   rutas: [],
   antesDeElegir: [], // avisos que valen para todas las rutas (los arma el servidor)
+  sinDatos: false, // true: el perfil estaba vacío; se muestran 3 ideas muy distintas con otro texto fijo encima
   sinCoincidencias: false, // true: ninguna ruta coincide con un interés; se muestran "para explorar" con un texto fijo encima
   rutaId: null, // ruta abierta en "Cómo llego"
   ocupado: false,
@@ -98,7 +99,7 @@ export function reducir(estado, accion) {
     case 'rutas_ok':
       // La puerta de confirmación: sin perfil confirmado, la respuesta se ignora.
       if (!estado.perfil.confirmado) return estado;
-      return { ...estado, paso: 'rutas', rutas: accion.rutas, antesDeElegir: accion.antesDeElegir ?? [], sinCoincidencias: accion.sinCoincidencias === true, ocupado: false, error: null };
+      return { ...estado, paso: 'rutas', rutas: accion.rutas, antesDeElegir: accion.antesDeElegir ?? [], sinCoincidencias: accion.sinCoincidencias === true, sinDatos: accion.sinDatos === true, ocupado: false, error: null };
     case 'rutas_pregunta': {
       const r = accion.respuesta;
       return {
@@ -135,6 +136,7 @@ export function reducir(estado, accion) {
         rutas: [],
         antesDeElegir: [],
         sinCoincidencias: false,
+        sinDatos: false,
         rutaId: null,
         ocupado: false,
         error: null,
@@ -146,7 +148,7 @@ export function reducir(estado, accion) {
       return { ...estado, paso: 'rutas', rutaId: null };
 
     case 'ninguna_convence':
-      return { ...estado, paso: 'chat', rutas: [], antesDeElegir: [], sinCoincidencias: false, rutaId: null, perfil: sinConfirmar(estado.perfil), ocupado: false, error: null, desdeConfirmacion: true };
+      return { ...estado, paso: 'chat', rutas: [], antesDeElegir: [], sinCoincidencias: false, sinDatos: false, rutaId: null, perfil: sinConfirmar(estado.perfil), ocupado: false, error: null, desdeConfirmacion: true };
     case 'reiniciar':
       return { ...estadoInicial, paso: 'portada', modo: estado.modo, etiquetas: estado.etiquetas, ejemplos: estado.ejemplos, glosario: estado.glosario, glosarioPendiente: estado.glosarioPendiente };
     default:

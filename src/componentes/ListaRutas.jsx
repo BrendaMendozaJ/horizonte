@@ -1,4 +1,4 @@
-import { esSimulado, rotuloTexto, ROTULO_REGLAS, TEXTO_SIN_COINCIDENCIAS } from '../textos.js';
+import { esSimulado, rotuloTexto, ROTULO_REGLAS, TEXTO_SIN_COINCIDENCIAS, TEXTO_SIN_DATOS } from '../textos.js';
 
 const ESTADO_PRESUPUESTO = {
   entra: (p) => `Con S/ ${p} al mes: el costo referencial máximo entra.`,
@@ -96,13 +96,13 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
   );
 }
 
-export default function ListaRutas({ rutas, antesDeElegir = [], sinCoincidencias = false, onContarMas, modo, presupuesto, onNinguna, onReiniciar, onComoLlego, onHoja }) {
+export default function ListaRutas({ rutas, antesDeElegir = [], sinCoincidencias = false, sinDatos = false, onContarMas, modo, presupuesto, onNinguna, onReiniciar, onComoLlego, onHoja }) {
   return (
     <section aria-label="Tus rutas">
       {sinCoincidencias && (
         <aside className="aviso" aria-label="Está bien no saber todavía">
           <p className="rotulo">{ROTULO_REGLAS}</p>
-          <p>{TEXTO_SIN_COINCIDENCIAS}</p>
+          <p>{sinDatos ? TEXTO_SIN_DATOS : TEXTO_SIN_COINCIDENCIAS}</p>
         </aside>
       )}
       <p>No hay un orden de mejor a peor. Son ideas para explorar con calma.</p>

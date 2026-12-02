@@ -96,6 +96,8 @@ export function plantillaPorque({ candidata }) {
     const { texto, plural, varios } = frasearIntereses(interesesCoinciden);
     return `Aparece porque dijiste que te ${plural ? 'interesan' : 'interesa'} ${texto}, ${varios ? 'temas' : 'un tema'} que el catálogo relaciona con esta ruta.`;
   }
+  // Perfil vacío: no hay nada dicho. Solo se nombra el área real de la carrera (ver elegirVariedad en coincidencias.js).
+  if (candidata.motivoExplorar === 'variedad') return `Es una idea para que veas cómo es el área de ${candidata.carrera.area}.`;
   if (candidata.motivoExplorar === 'cursos') {
     const fuertes = cursosRelacionados.filter((x) => x.nota === 'AD' || x.nota === 'A').slice(0, 2);
     const [primero, segundo] = fuertes.map((x) => `${x.curso}, un curso en el que tienes ${x.nota}`);
@@ -114,6 +116,7 @@ export function plantillaPorqueHoja({ candidata }) {
     const { texto, plural, varios } = frasearIntereses(interesesCoinciden);
     return `Me ${plural ? 'interesan' : 'interesa'} ${texto}. El catálogo relaciona ${varios ? 'esos temas' : 'ese tema'} con esta ruta.`;
   }
+  if (candidata.motivoExplorar === 'variedad') return `Es una idea para ver cómo es el área de ${candidata.carrera.area}.`;
   if (candidata.motivoExplorar === 'area') {
     return `Todavía se sabe poco de lo que me interesa. Es una idea para explorar: es del área de ${candidata.carrera.area}, un área relacionada con lo que conté.`;
   }

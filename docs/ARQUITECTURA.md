@@ -336,3 +336,13 @@ Caso real (P10): dijo «música, videos», el modelo guardó la etiqueta «medio
   (Tab y Enter/Espacio nativos), de al menos 44 × 44 px, con ✓ cuando está elegida (no depende solo del color). Tocar agrega a `intereses`; volver a tocar la quita.
 - Lo que la persona elige en la pantalla viaja en su perfil y cuenta como anclado: la regla de anclaje solo juzga etiquetas nuevas que devuelve el modelo.
 - ⚠️ **PENDIENTES de revisión por una persona del equipo:** `TEXTO_CONFIRMAR_VACIO`, `BOTON_IDEAS` y la selección de las 12 fichas.
+
+## Rutas con el perfil vacío (sin intereses, notas ni fortalezas)
+- `seleccionarRutas` (`backend/dominio/coincidencias.js`, `elegirVariedad`) devuelve 3 rutas «para explorar» **muy distintas entre sí**, con `sinCoincidencias: true` y `sinDatos: true`. Nunca error ni lista vacía.
+- **Áreas:** la combinación de 3 áreas que menos se parecen entre sí según los intereses del catálogo (se calcula; empates por orden alfabético). No depende del orden del catálogo: mismo resultado cada vez. Con el catálogo actual: Industria, Negocios y Sociales y comunicación (C31, C16, C21).
+  Antes salían C01, C27 y C02, las tres de Tecnología (el orden por id).
+- **Tipo:** se reparte para que haya carrera universitaria y programa técnico si se puede. Dentro de cada área y tipo: la que no supera el presupuesto, la que cumple la preferencia, el id.
+- **Porqué** del código: «Es una idea para que veas cómo es el área de X.» (área real del catálogo; no se nombra ningún interés). No se llama a la IA (todas son «para explorar»).
+- **Pantalla:** texto fijo encima `TEXTO_SIN_DATOS`: «Como todavía sé poco de ti, te muestro tres ideas muy distintas entre sí para que veas la variedad. No son recomendaciones.»
+- Respuesta de `/api/rutas`: se agrega `sinDatos` (booleano). Si hay cualquier dato (incluido texto libre) se sigue el camino de siempre: P01 a P10 no cambian.
+- ⚠️ **PENDIENTE de revisión por una persona del equipo:** `TEXTO_SIN_DATOS` y el porqué «Es una idea para que veas…».

@@ -24,6 +24,9 @@ export const TEXTO_CONFIRMAR_VACIO = 'Está bien no saber todavía. Toca lo que 
 export const BOTON_RUTAS = 'Sí, es correcto: ver mis rutas';
 export const BOTON_IDEAS = 'Ver ideas para explorar';
 
+// Texto FIJO sobre las rutas cuando el perfil está vacío (sin intereses, notas ni fortalezas). ⚠️ PENDIENTE de revisión por una persona del equipo.
+export const TEXTO_SIN_DATOS = 'Como todavía sé poco de ti, te muestro tres ideas muy distintas entre sí para que veas la variedad. No son recomendaciones.';
+
 // Texto FIJO sobre las rutas cuando no hubo ninguna coincidencia de interés (el servidor solo manda la señal `sinCoincidencias`).
 // ⚠️ PROPUESTA de Claude, PENDIENTE de revisión por una persona del equipo (NO está marcada como revisada).
 // Texto FIJO mientras se arman las rutas (la IA tiene hasta ~8 s para explicar; si no llega, salen con las reglas de Horizonte). ⚠️ PENDIENTE de revisión por el equipo.

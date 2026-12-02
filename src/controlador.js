@@ -63,7 +63,7 @@ export function crearControlador({ dispatch, leer, api = API }) {
       const r = await api.pedirRutas({ ...perfil, confirmado: true });
       if (mia !== generacion) return;
       if (r.tipo === 'riesgo') dispatch({ tipo: 'riesgo' });
-      else if (r.tipo === 'rutas') dispatch({ tipo: 'rutas_ok', rutas: r.rutas, antesDeElegir: r.antesDeElegir, sinCoincidencias: r.sinCoincidencias === true });
+      else if (r.tipo === 'rutas') dispatch({ tipo: 'rutas_ok', rutas: r.rutas, antesDeElegir: r.antesDeElegir, sinCoincidencias: r.sinCoincidencias === true, sinDatos: r.sinDatos === true });
       else if (r.tipo === 'pregunta') dispatch({ tipo: 'rutas_pregunta', respuesta: r });
       else throw new ErrorApi('No pude entender la respuesta. Inténtalo de nuevo.');
     } catch (e) {

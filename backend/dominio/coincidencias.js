@@ -2,6 +2,7 @@
 // cursos relacionados con sus notas, estado de presupuesto y si cumple la preferencia.
 // Las notas apoyan o advierten; el presupuesto informa. Ninguno de los dos excluye.
 import { estadoPresupuesto } from './presupuesto.js';
+import { perfilSinDatos } from './sinDatos.js';
 import { normalizarTexto } from './texto.js';
 
 export const MAXIMO_CANDIDATAS = 8;
@@ -152,6 +153,72 @@ function elegirParaExplorar(todas, cuantas) {
   return elegidas;
 }
 
+
+// ---------------------------------------------------------------------------------------------------------------
+// PERFIL VACÍO (sin intereses, notas ni fortalezas): 3 ideas MUY DISTINTAS entre sí, de 3 áreas distintas. Determinista y sin tomar partido por un área.
+// ---------------------------------------------------------------------------------------------------------------
+const porNombre = (a, b) => a.localeCompare(b, 'es');
+
+/** Parecido (0 a 1) entre dos áreas: intereses del catálogo que comparten / intereses distintos en total. */
+function parecido(a, b) {
+  let comunes = 0;
+  for (const x of a) if (b.has(x)) comunes++;
+  return a.size + b.size - comunes === 0 ? 0 : comunes / (a.size + b.size - comunes);
+}
+
+/** Todas las combinaciones de `k` elementos de `lista`, en orden. */
+function combinaciones(lista, k, desde = 0, actual = []) {
+  if (actual.length === k) return [[...actual]];
+  const salida = [];
+  for (let i = desde; i < lista.length; i++) salida.push(...combinaciones(lista, k, i + 1, [...actual, lista[i]]));
+  return salida;
+}
+
+/**
+ * Sin ningún dato no hay con qué ordenar: se muestran ideas de áreas muy distintas para que la persona vea la variedad del catálogo.
+ *  1. Áreas: la combinación de 3 áreas que MENOS se parecen entre sí según los intereses del catálogo (se calcula con los datos; no se elige a mano).
+ *     Empates: orden alfabético. No depende del orden del catálogo ni de ningún área en particular.
+ *  2. Tipo: se reparte para que haya carrera universitaria y programa técnico si el catálogo lo permite (luego, el que cumple la preferencia, si la dijo).
+ *  3. Dentro de cada área y tipo: la que no supera el presupuesto, la que cumple la preferencia y, al final, el id.
+ * Se muestran en orden alfabético de área. Si hay menos de 3 áreas, se completa con otras carreras por id.
+ */
+function elegirVariedad(todas, cuantas) {
+  const porArea = new Map();
+  for (const c of todas) {
+    const a = porArea.get(c.carrera.area) ?? { intereses: new Set(), candidatas: [] };
+    c.carrera.intereses.forEach((i) => a.intereses.add(i));
+    a.candidatas.push(c);
+    porArea.set(c.carrera.area, a);
+  }
+  const areas = [...porArea.keys()].sort(porNombre);
+  const k = Math.min(cuantas, areas.length);
+  let elegidas = [];
+  if (k > 0) {
+    const distancia = (grupo) => {
+      let suma = 0;
+      let pares = 0;
+      for (let i = 0; i < grupo.length; i++) for (let j = i + 1; j < grupo.length; j++, pares++) suma += 1 - parecido(porArea.get(grupo[i]).intereses, porArea.get(grupo[j]).intereses);
+      return pares ? Math.round((suma / pares) * 1e9) : 0;
+    };
+    const [mejorGrupo] = combinaciones(areas, k).sort((x, y) => distancia(y) - distancia(x) || porNombre(x.join('|'), y.join('|')));
+    const mejorDe = (area, tipo) =>
+      porArea.get(area).candidatas
+        .filter((c) => c.carrera.tipo === tipo)
+        .sort((a, b) => rangoPresupuesto(a) - rangoPresupuesto(b) || Number(b.cumplePreferencia === true) - Number(a.cumplePreferencia === true) || porNombre(a.carrera.id, b.carrera.id))[0];
+    const tiposDe = (area) => [...new Set(porArea.get(area).candidatas.map((c) => c.carrera.tipo))].sort(porNombre);
+    const asignaciones = mejorGrupo.reduce((acc, area) => acc.flatMap((previa) => tiposDe(area).map((tipo) => [...previa, tipo])), [[]]);
+    const puntaje = (tipos) => [new Set(tipos).size, tipos.filter((t, i) => mejorDe(mejorGrupo[i], t).cumplePreferencia === true).length];
+    const [mejorAsignacion] = asignaciones.sort((x, y) => puntaje(y)[0] - puntaje(x)[0] || puntaje(y)[1] - puntaje(x)[1] || porNombre(x.join('|'), y.join('|')));
+    elegidas = mejorGrupo.map((area, i) => ({ ...mejorDe(area, mejorAsignacion[i]), motivoExplorar: 'variedad' }));
+  }
+  if (elegidas.length < cuantas) {
+    const usadas = new Set(elegidas.map((c) => c.carrera.id));
+    const resto = todas.filter((c) => !usadas.has(c.carrera.id)).sort((a, b) => porNombre(a.carrera.id, b.carrera.id));
+    for (const c of resto) if (elegidas.length < cuantas) elegidas.push({ ...c, motivoExplorar: 'variedad' });
+  }
+  return elegidas;
+}
+
 /**
  * Elige las 3 rutas que se muestran. La hace el CÓDIGO: la IA solo escribe el porqué de estas 3.
  *  1. Primero rutas con al menos una coincidencia de interés que NO superan el presupuesto.
@@ -165,6 +232,8 @@ function elegirParaExplorar(todas, cuantas) {
 export function seleccionarRutas(catalogo, perfil, cuantas = RUTAS_A_MOSTRAR) {
   const todas = catalogo.carreras.map((c) => evaluarCarrera(catalogo, perfil, c));
   const conCoincidencia = todas.filter((c) => c.evidencia.interesesCoinciden.length > 0);
+  // PERFIL VACÍO: no hay nada con qué ordenar. 3 ideas muy distintas, de áreas distintas (no el orden por id, que dejaría todo en Tecnología).
+  if (perfilSinDatos(perfil)) return { candidatas: elegirVariedad(todas, cuantas), evidenciaSuficiente: false, sinCoincidencias: true, sinDatos: true };
   // NUNCA CERO RUTAS: sin ninguna coincidencia de interés se proponen 3 rutas "para explorar" a partir de lo que SÍ se sabe (los cursos fuertes). No se inventa un interés.
   if (conCoincidencia.length === 0) return { candidatas: elegirParaExplorar(todas, cuantas), evidenciaSuficiente: false, sinCoincidencias: true };
   const elegidas = [];
