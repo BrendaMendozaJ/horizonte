@@ -79,3 +79,10 @@ llamadas, tokens, tiempo, que ningún texto mostrado traiga marcas de herramient
 ## Registro (`eval/RESULTADOS.md`)
 Fecha · modelo · perfiles que pasan (x/10) · casos adversos (x/total) · tokens promedio ·
 costo estimado por orientación (con la tarifa y su fecha) · latencia · fallos conocidos.
+
+## Límites conocidos
+- **Una etiqueta dicha solo como fortaleza se acepta como interés.** La regla de anclaje (`backend/dominio/anclaje.js`) acepta una etiqueta del catálogo si aparece en lo que escribió el estudiante,
+  sin mirar en qué contexto. Si dice «creatividad» solo como algo que se le da bien y el modelo la guarda como interés, el código la acepta. El prompt le pide al modelo no hacerlo,
+  pero no hay garantía. En la pantalla «Esto entendí» la persona puede quitarla antes de ver rutas.
+- Los nombres de los cursos («Ciencia y Tecnología B») sí se ignoran al buscar el ancla, para que una nota no cuente como interés.
+- Los sinónimos aceptados son una lista fija de 10 pares, pendiente de revisión por una persona del equipo.

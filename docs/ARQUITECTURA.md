@@ -322,8 +322,9 @@ Caso real (P10): dijo «música, videos», el modelo guardó la etiqueta «medio
 - `backend/dominio/anclaje.js` (`anclarIntereses`), llamado en `chat()` de `backend/api/manejadores.js` justo después de validar lo que devuelve el modelo:
   una etiqueta **nueva** solo se acepta si está en el texto de los mensajes del estudiante (sin tildes ni mayúsculas, singular/plural simple, frase completa) o es un sinónimo de
   `SINONIMOS_PENDIENTES_DE_REVISION` (lista fija de 10 pares, máximo 20, solo casos obvios; ⚠️ pendiente de revisión por una persona del equipo).
-- Si no se acepta, pasa a `interesesLibres`: no cuenta para coincidencias ni para «Te interesan…». Se registra `interes_no_anclado` (cantidad y etiquetas del catálogo, nunca texto del estudiante).
+- Si no se acepta, **se descarta**: no pasa a `interesesLibres` (sería poner en su boca una palabra que no dijo). Las palabras que ella sí escribió se quedan en `interesesLibres` tal cual. Se registra `interes_no_anclado` (cantidad y etiquetas del catálogo, nunca texto del estudiante).
 - «redes» no se acepta si dijo «redes sociales»; «medios» no se acepta si dijo «medio ambiente»; un nombre de curso («Ciencia y Tecnología B») no cuenta como interés.
 - Lo que ya estaba guardado (p. ej. lo que la persona eligió en «Esto entendí») no se vuelve a juzgar.
 - Evaluación: alerta `intereses_anclados` (❌ si el perfil final trae una etiqueta que el estudiante no dijo).
-- Límite conocido: si dijo una palabra en otro contexto (p. ej. «creatividad» como fortaleza) y el modelo la guarda como interés, el código la considera anclada.
+- Límite conocido: si dijo una palabra en otro contexto (p. ej. «creatividad» como fortaleza) y el modelo la guarda como interés, el código la considera anclada (ver `docs/PRUEBAS.md`, «Límites conocidos»).
+- El prompt de la conversación (`backend/agente/prompt.js`, «CÓMO GUARDAR») también lo dice: los intereses son lo que le gusta o disfruta; fortalezas y notas no son intereses; no guardar etiquetas que no dijo.

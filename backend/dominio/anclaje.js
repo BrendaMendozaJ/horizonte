@@ -1,6 +1,7 @@
 // Una etiqueta de interés solo se acepta si el estudiante la DIJO. El modelo traduce su texto libre a las etiquetas del catálogo,
 // pero no puede añadir una que ella no mencionó (caso real P10: dijo "música, videos" y el modelo guardó "medios").
-// Lo que no se acepta pasa a interesesLibres: queda como texto, no cuenta para coincidencias.
+// Lo que no se acepta se DESCARTA: no pasa a interesesLibres (sería poner en su boca una palabra que no dijo). Lo que ella sí escribió
+// se queda en interesesLibres tal como lo escribió.
 // Módulo puro: no llama a nada, no guarda nada.
 import { CURSOS } from './catalogo.js';
 import { normalizarTexto } from './texto.js';
@@ -67,22 +68,20 @@ export function etiquetasAncladas(textoEstudiante, etiquetas) {
 
 /**
  * Aplica la regla a lo que devolvió el modelo. Una etiqueta NUEVA (que no estaba en `antes`) sin ancla en el texto del estudiante
- * se quita de `intereses` y queda en `interesesLibres`. Lo que ya estaba guardado (por ejemplo, lo que la persona eligió en la
- * pantalla "Esto entendí") no se vuelve a juzgar. No modifica los perfiles que recibe.
- * @returns {{ perfil, movidas: string[] }}
+ * se DESCARTA de `intereses` (no pasa a `interesesLibres`; las palabras que ella escribió ya están allí, como las escribió).
+ * Lo que ya estaba guardado (por ejemplo, lo que la persona eligió en la pantalla "Esto entendí") no se vuelve a juzgar.
+ * No modifica los perfiles que recibe.
+ * @returns {{ perfil, descartadas: string[] }}
  */
 export function anclarIntereses(perfilDelModelo, antes, textoEstudiante, etiquetas) {
   const permitidas = new Set(etiquetasAncladas(textoEstudiante, etiquetas));
   const yaGuardadas = new Set(antes?.intereses ?? []);
   const perfil = structuredClone(perfilDelModelo);
-  const movidas = [];
+  const descartadas = [];
   perfil.intereses = perfil.intereses.filter((e) => {
     if (yaGuardadas.has(e) || permitidas.has(e)) return true;
-    movidas.push(e);
+    descartadas.push(e);
     return false;
   });
-  for (const e of movidas) {
-    if (!perfil.interesesLibres.some((x) => normalizarTexto(x) === normalizarTexto(e))) perfil.interesesLibres.push(e);
-  }
-  return { perfil, movidas };
+  return { perfil, descartadas };
 }

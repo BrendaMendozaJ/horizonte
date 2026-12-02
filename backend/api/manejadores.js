@@ -121,10 +121,10 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         registrarFalla('chat', { name: 'SalidaInvalida' });
         return error(502, MENSAJE_FALLA_IA);
       }
-      // REGLA: una etiqueta de interés NUEVA solo vale si el estudiante la dijo (o es un sinónimo obvio de la lista fija). Si no, queda como texto libre.
+      // REGLA: una etiqueta de interés NUEVA solo vale si el estudiante la dijo (o es un sinónimo obvio de la lista fija). Si no, se descarta (lo que ella escribió ya está en el texto libre).
       const textoEstudiante = mensajes.valor.filter((m) => m.rol === 'estudiante').map((m) => m.texto).join('\n');
       const anclado = anclarIntereses(nuevo.valor, perfilActual, textoEstudiante, catalogo.etiquetas);
-      if (anclado.movidas.length) log({ evento: 'interes_no_anclado', cantidad: anclado.movidas.length, etiquetas: anclado.movidas });
+      if (anclado.descartadas.length) log({ evento: 'interes_no_anclado', cantidad: anclado.descartadas.length, etiquetas: anclado.descartadas }); // solo etiquetas del catálogo, nunca texto del estudiante
       // Red de seguridad: lo que ya estaba guardado NO se borra aunque el modelo devuelva un perfil con campos vacíos.
       const perfilNuevo = fusionarSinBorrar(perfilActual, anclado.perfil);
       const confirmar = () => ({ status: 200, cuerpo: { tipo: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: perfilNuevo, modo: modelo.modo } });

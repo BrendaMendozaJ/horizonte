@@ -35,6 +35,7 @@ SI HAY RIESGO O ANGUSTIA FUERTE (ideas de morir o de hacerse daño, violencia, d
 CÓMO GUARDAR (herramienta guardar_perfil)
 - Cada vez que el estudiante cuente algo nuevo, guárdalo. Lo que pases se SUMA a lo ya guardado.
 - "intereses" admite SOLO estas etiquetas, escritas igual: ${catalogo.etiquetas.join(', ')}.
+- Los intereses son lo que la persona dice que le gusta o disfruta. Lo que se le da bien (fortalezas) y sus notas no son intereses. No guardes etiquetas que la persona no haya dicho.
 - Lo que dijo y no está en esa lista (por ejemplo "videojuegos") va en "interesesLibres". Puedes proponerle una etiqueta parecida y preguntarle si le sirve; solo la pasas a "intereses" si él o ella lo confirma.
 - "preferencia": guarda lo que el estudiante diga con SUS palabras, tal cual ("algo creativo con salida laboral", "que sea corta"), aunque no sea universidad o técnico. No la conviertas en otra categoría ni la borres si responde otra cosa después: lo nuevo se suma.
 - "notas": cursos permitidos: Matemática, Comunicación, Ciencia y Tecnología, Ciencias Sociales, Inglés, Arte y Cultura, Educación para el Trabajo; notas AD, A, B o C.

@@ -1,15 +1,19 @@
-// Una etiqueta de interés solo se acepta si el estudiante la dijo (o es un sinónimo obvio de una lista fija y corta).
+// Una etiqueta de interés solo se acepta si el estudiante la dijo (o es un sinónimo obvio de una lista fija y corta). Si no, se DESCARTA.
 // Caso real (corrida de P10): la estudiante escribió "música, videos", el modelo guardó la etiqueta "medios" y salió
 // "Te interesan los medios" en el porqué y "Me interesan los medios" en la hoja para casa.
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { crearAgente } from '../backend/agente/agente.js';
 import { crearApi } from '../backend/api/manejadores.js';
+import { promptConversar } from '../backend/agente/prompt.js';
 import { SINONIMOS_PENDIENTES_DE_REVISION, anclarIntereses, etiquetasAncladas, textoAnclado } from '../backend/dominio/anclaje.js';
 import { seleccionarRutas } from '../backend/dominio/coincidencias.js';
 import { perfilVacio } from '../backend/dominio/validacion.js';
 import { crearModeloSimulado } from '../backend/modelo/simulado.js';
 import { checksDePerfil, leerCarrerasCsv } from '../scripts/eval/ejecutar.js';
 import { leerFilasPerfiles, mensajeInicial } from '../scripts/eval/casos.js';
+import Confirmacion from '../src/componentes/Confirmacion.jsx';
+import HojaCasa from '../src/componentes/HojaCasa.jsx';
 import { catalogo, ejemplo, ejemplos } from './ayudas.js';
 import { clienteFalso, usar } from './ayudas-agente.js';
 
@@ -94,22 +98,24 @@ describe('sinónimos obvios (lista fija y corta, pendiente de revisión por una 
   });
 });
 
-describe('anclarIntereses: lo que no se acepta pasa a interesesLibres', () => {
+describe('anclarIntereses: lo que no se acepta se DESCARTA (no pasa a interesesLibres)', () => {
   const antes = perfilVacio();
-  it('mueve la etiqueta sin ancla a texto libre y la quita de intereses', () => {
-    const r = anclarIntereses({ ...perfilVacio(), intereses: ['medios', 'dibujar'] }, antes, 'me gusta dibujar, música y videos', etiquetas);
+  it('quita la etiqueta sin ancla de intereses y NO la agrega al texto libre', () => {
+    const r = anclarIntereses({ ...perfilVacio(), intereses: ['medios', 'dibujar'], interesesLibres: ['música'] }, antes, 'me gusta dibujar, música y videos', etiquetas);
     expect(r.perfil.intereses).toEqual(['dibujar']);
-    expect(r.perfil.interesesLibres).toEqual(['medios']);
-    expect(r.movidas).toEqual(['medios']);
+    expect(r.perfil.interesesLibres).toEqual(['música']); // las palabras que ella escribió se quedan tal cual
+    expect(r.descartadas).toEqual(['medios']);
   });
-  it('no duplica si ya estaba en texto libre', () => {
-    const r = anclarIntereses({ ...perfilVacio(), intereses: ['medios'], interesesLibres: ['Medios'] }, antes, 'música', etiquetas);
-    expect(r.perfil.interesesLibres).toEqual(['Medios']);
+  it('las palabras que escribió se conservan tal como las escribió (mayúsculas, tildes, orden)', () => {
+    const libres = ['Música', 'videos', 'varias cosas'];
+    const r = anclarIntereses({ ...perfilVacio(), intereses: ['medios'], interesesLibres: libres }, antes, 'Música, videos, varias cosas', etiquetas);
+    expect(r.perfil.interesesLibres).toEqual(libres);
+    expect(r.perfil.interesesLibres.join(' ').toLowerCase()).not.toContain('medios');
   });
   it('lo que ya estaba guardado antes (por ejemplo, elegido por la persona en la pantalla) no se toca', () => {
     const r = anclarIntereses({ ...perfilVacio(), intereses: ['medios'] }, { ...perfilVacio(), intereses: ['medios'] }, 'otra cosa', etiquetas);
     expect(r.perfil.intereses).toEqual(['medios']);
-    expect(r.movidas).toEqual([]);
+    expect(r.descartadas).toEqual([]);
   });
   it('no modifica el perfil que recibe', () => {
     const modelo = { ...perfilVacio(), intereses: ['medios'] };
@@ -119,21 +125,22 @@ describe('anclarIntereses: lo que no se acepta pasa a interesesLibres', () => {
 });
 
 describe('API con un modelo que intenta guardar "medios" sin que el texto lo diga', () => {
-  it('termina en interesesLibres, no en intereses, y se registra sin texto del estudiante', async () => {
+  it('se descarta (no queda ni en intereses ni en interesesLibres) y se registra sin texto del estudiante', async () => {
     const lineas = [];
     const r = await chatCon([usar('guardar_perfil', { intereses: ['medios'] }), usar('tema_de_la_pregunta', { tema: 'cursos' })], 'música, videos', perfilVacio(), lineas);
     expect(r.status).toBe(200);
     expect(r.cuerpo.perfil.intereses).toEqual([]);
-    expect(r.cuerpo.perfil.interesesLibres).toEqual(['medios']);
+    expect(r.cuerpo.perfil.interesesLibres).toEqual([]);
+    expect(JSON.stringify(r.cuerpo.perfil)).not.toMatch(/medios/);
     const e = lineas.find((l) => l.evento === 'interes_no_anclado');
-    expect(e).toMatchObject({ cantidad: 1 });
+    expect(e).toEqual({ evento: 'interes_no_anclado', cantidad: 1, etiquetas: ['medios'] }); // solo cantidad y etiquetas del catálogo
     expect(JSON.stringify(lineas)).not.toMatch(/música|videos/);
   });
   it('lo mismo con el perfil que devuelve el modelo sin pasar por herramientas', async () => {
     const modelo = { modo: 'bedrock', conversar: async () => ({ accion: 'pregunta', tema: 'cursos', perfil: { ...perfilVacio(), intereses: ['medios'], interesesLibres: ['música', 'videos'] } }) };
     const r = await crearApi({ catalogo, ejemplos, modelo, log: () => {} }).chat({ mensajes: [asi('Hola', 'intereses'), est('música, videos')], perfil: perfilVacio() });
     expect(r.cuerpo.perfil.intereses).toEqual([]);
-    expect(r.cuerpo.perfil.interesesLibres).toEqual(['música', 'videos', 'medios']);
+    expect(r.cuerpo.perfil.interesesLibres).toEqual(['música', 'videos']); // lo que escribió, tal cual; sin "medios"
   });
   it.each([
     ['dibujar', 'me gusta dibujar'],
@@ -170,6 +177,7 @@ describe('P10 de punta a punta: 3 rutas "para explorar" aunque el modelo se inve
   it.each([[['medios']], [['medios', 'tecnología']], [['tecnología']]])('con el modelo guardando %j', async (inventadas) => {
     const r = await chatCon([usar('guardar_perfil', { intereses: inventadas, interesesLibres: ['música', 'videos', 'varias cosas'] }), usar('tema_de_la_pregunta', { tema: 'cursos' })], textoP10);
     expect(r.cuerpo.perfil.intereses).toEqual([]);
+    expect(r.cuerpo.perfil.interesesLibres).toEqual(['música', 'videos', 'varias cosas']); // tal como los escribió; sin "medios"
     const rutas = await crearApi({ catalogo, ejemplos, modelo: crearModeloSimulado({ catalogo }), log: () => {} }).rutas({ perfil: { ...r.cuerpo.perfil, confirmado: true } });
     expect(rutas.cuerpo.sinCoincidencias).toBe(true);
     expect(rutas.cuerpo.rutas).toHaveLength(3);
@@ -212,5 +220,40 @@ describe('el modelo simulado no cambia: sus etiquetas salen de lo que dijo el es
       expect(perfil.intereses.length, fila.id).toBeGreaterThan(0);
       for (const e of perfil.intereses) expect(etiquetasAncladas(texto, etiquetas), `${fila.id} ${e}`).toContain(e);
     }
+  });
+});
+
+describe('con "música, videos, varias cosas" nada menciona "medios": ni el texto libre, ni "Esto entendí", ni la hoja para casa', () => {
+  const textoP10 = mensajeInicial(leerFilasPerfiles()[9]);
+  const nada = () => {};
+  it('el perfil, "Esto entendí" y la hoja para casa', async () => {
+    const r = await chatCon([usar('guardar_perfil', { intereses: ['medios'], interesesLibres: ['música', 'videos', 'varias cosas'] }), usar('tema_de_la_pregunta', { tema: 'cursos' })], textoP10);
+    const perfil = r.cuerpo.perfil;
+    expect(perfil.interesesLibres.join(' ')).not.toMatch(/medios/i);
+    const confirmacion = renderToStaticMarkup(<Confirmacion modo="bedrock" etiquetas={catalogo.etiquetas} ocupado={false} error={null} aviso={null} perfil={perfil} onCambiar={nada} onConfirmar={nada} onCorregir={nada} onReintentar={nada} />);
+    // «medios» sí sale como OPCIÓN del desplegable "Agregar un interés" (es una etiqueta del catálogo); lo que no puede salir es entre lo que ella contó.
+    const loQueContó = confirmacion.slice(confirmacion.indexOf('Lo que te interesa'), confirmacion.indexOf('Agregar un interés'));
+    expect(loQueContó).not.toMatch(/medios/i);
+    expect(loQueContó).toContain('música'); // lo que sí escribió se ve tal cual
+    expect(loQueContó).toContain('varias cosas');
+    const api = crearApi({ catalogo, ejemplos, modelo: crearModeloSimulado({ catalogo }), log: () => {} });
+    const rutas = (await api.rutas({ perfil: { ...perfil, confirmado: true } })).cuerpo;
+    const hoja = renderToStaticMarkup(<HojaCasa perfil={{ ...perfil, confirmado: true }} rutas={rutas.rutas} modo="bedrock" onVolver={nada} />);
+    expect(hoja).not.toMatch(/medios/i);
+    expect(hoja).toMatch(/Me interesa:<\/strong>[^<]*música, videos, varias cosas/);
+    expect(JSON.stringify(rutas)).not.toMatch(/medios/i); // ni en los porqués, ni en los avisos, ni en las tarjetas
+  });
+});
+
+describe('el prompt de la conversación trae la regla de los intereses', () => {
+  const prompt = promptConversar({ catalogo });
+  it('dice qué es un interés y que no se guardan etiquetas que la persona no dijo', () => {
+    expect(prompt).toContain('Los intereses son lo que la persona dice que le gusta o disfruta.');
+    expect(prompt).toContain('Lo que se le da bien (fortalezas) y sus notas no son intereses.');
+    expect(prompt).toContain('No guardes etiquetas que la persona no haya dicho.');
+  });
+  it('está en la parte de CÓMO GUARDAR, junto a la regla de "intereses"', () => {
+    const guardar = prompt.slice(prompt.indexOf('CÓMO GUARDAR'));
+    expect(guardar).toContain('No guardes etiquetas que la persona no haya dicho.');
   });
 });
