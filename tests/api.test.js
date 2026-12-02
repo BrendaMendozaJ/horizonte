@@ -78,15 +78,25 @@ describe('chat: de cero a "Esto entendí"', () => {
     });
   });
 
-  it('si la respuesta es vaga pero con contenido ("varias cosas"), ya contestó la pregunta de intereses: sigue con otro tema, sin repetirla', async () => {
+  it('si la respuesta es vaga ("no sé, varias cosas": sin ninguna palabra con contenido), NO contestó la pregunta de intereses: pregunta por actividades concretas antes de seguir', async () => {
     const e = estudiante(crear());
     await e.empezar();
     const r = await e.decir('no sé, varias cosas');
     expect(r.cuerpo.tipo).toBe('pregunta');
-    expect(r.cuerpo.texto).not.toMatch(/Cuéntame una cosa que disfrutes hacer/); // antes se repreguntaba; ahora no
-    expect(r.cuerpo.tema).not.toBe('intereses');
+    expect(r.cuerpo.texto).toMatch(/Cuéntame una cosa que disfrutes hacer/); // otra variante del banco fijo (nunca repite el saludo)
     expect(r.cuerpo.origen).toBe('fijo');
     expect(r.cuerpo.perfil.intereses).toEqual([]);
+    const r2 = await e.decir('dibujar');
+    expect(r2.cuerpo.perfil.intereses).toEqual(['dibujar']);
+    expect(r2.cuerpo.texto).not.toMatch(/Cuéntame una cosa que disfrutes hacer/);
+  });
+
+  it('si responde con algo que sí dice qué le gusta ("me gusta dibujar y cocinar"), ya contestó: sigue con otro tema, sin repetir', async () => {
+    const e = estudiante(crear());
+    await e.empezar();
+    const r = await e.decir('me gusta dibujar y cocinar');
+    expect(r.cuerpo.texto).not.toMatch(/Cuéntame una cosa que disfrutes hacer/);
+    expect(r.cuerpo.tema).not.toBe('intereses');
   });
 
   it('si responde solo "no sé", no se insiste; la pregunta de intereses queda para el botón "Contarme más"', async () => {

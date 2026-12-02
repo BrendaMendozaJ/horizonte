@@ -3,8 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { crearAgente } from '../backend/agente/agente.js';
 import { crearApi } from '../backend/api/manejadores.js';
-import { BANCO, SALUDO_INICIAL, elegirPregunta, interesesYaRespondidos, temaCubierto } from '../backend/dominio/banco.js';
+import { BANCO, SALUDO_INICIAL, elegirPregunta, interesesYaRespondidos, temaCubierto, tieneContenidoDeIntereses } from '../backend/dominio/banco.js';
 import { perfilVacio } from '../backend/dominio/validacion.js';
+import { TARJETAS } from '../src/tarjetas.js';
 import { preguntaParaContarMas } from '../src/controlador.js';
 import { catalogo, ejemplos } from './ayudas.js';
 import { clienteFalso, usar } from './ayudas-agente.js';
@@ -53,7 +54,7 @@ describe('elegirPregunta: no vuelve a preguntar por intereses', () => {
     expect(p.texto).not.toBe(MATERIA);
   });
   it('si ya respondió una pregunta de intereses (aunque el modelo no guardó nada), tampoco', () => {
-    const p = elegirPregunta({ mensajes: [saludo, est('me gustan muchas cosas')], perfil: perfilVacio(), temaSugerido: 'intereses', puedeSeguimiento: true });
+    const p = elegirPregunta({ mensajes: [saludo, est('me gustan los animales')], perfil: perfilVacio(), temaSugerido: 'intereses', puedeSeguimiento: true });
     expect(p.tema).not.toBe('intereses');
   });
   it('con UNA sola etiqueta (antes se le pedía "una cosa más") ya no se repregunta', () => {
@@ -91,6 +92,11 @@ describe('API: primer mensaje "música, videos"', () => {
     const r = await chatear([usar('tema_de_la_pregunta', { tema: 'intereses' })], [saludo, est('música, videos')]);
     expect(r.cuerpo.tema).not.toBe('intereses');
   });
+  it('si respondió solo "hola", NO contestó la pregunta de intereses: se le vuelve a preguntar (otra variante)', async () => {
+    const r = await chatear([usar('tema_de_la_pregunta', { tema: 'intereses' })], [saludo, est('hola')]);
+    expect(r.cuerpo.tema).toBe('intereses');
+    expect(r.cuerpo.texto).toBe(CUENTAME);
+  });
   it('si respondió "no sé" al saludo, sigue sin insistir con intereses (temas nuevos)', async () => {
     const r = await chatear([usar('tema_de_la_pregunta', { tema: 'intereses' })], [saludo, est('no sé')]);
     expect(r.cuerpo.tema).not.toBe('intereses');
@@ -105,5 +111,56 @@ describe('"Contarme más" tras dos "no sé": la pregunta de intereses SÍ puede 
   it('pero si ya había contestado con contenido, el botón propone otro tema', () => {
     const mensajes = [saludo, est('música, videos'), asi(BANCO.presupuesto.variantes[0], 'presupuesto'), est('no se')];
     expect(preguntaParaContarMas({ mensajes, perfil: conLibres })?.tema).not.toBe('intereses');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Qué cuenta como respuesta de intereses: una palabra con contenido, no un saludo ni un relleno
+// ---------------------------------------------------------------------------------------------------------------
+const SIN_CONTENIDO = ['hola', 'Hola!', '¡Hola!', 'holaa', 'buenas', 'Buenas tardes', 'buenos días', 'ok', 'OK.', 'okay', 'no sé', 'No sé…', 'no se', 'nada', 'Nada.', 'varias cosas', 'Varias cosas', 'muchas cosas', 'hola, buenas', 'ok, no sé', 'no sé, varias cosas', 'nada, varias cosas', 'hola ok', 'no sé qué estudiar', 'no sé qué me gusta', 'me gustan varias cosas', 'de todo un poco', 'gracias', 'sí', 'no', '12', '??', 'prefiero no decirlo', 'no aplica', 'sin respuesta', 'n/a', 'ni idea', 'no tengo idea', 'todavía no sabe', '—'];
+const CON_CONTENIDO = ['dibujar', 'Dibujar!', 'música', 'música, videos', 'hola, me gusta dibujar', 'ok música', 'no sé, pero me gusta cocinar', 'varias cosas como dibujar', 'varias cosas y música', 'me gustan los videojuegos', 'las plantas', 'ayudar a personas', 'redes sociales', 'diseno', 'idiomas', 'hacer videos'];
+
+describe('tieneContenidoDeIntereses', () => {
+  it.each(SIN_CONTENIDO)('«%s» NO cuenta como respuesta de intereses', (t) => {
+    expect(tieneContenidoDeIntereses(t), t).toBe(false);
+  });
+  it.each(CON_CONTENIDO)('«%s» SÍ cuenta (tiene una palabra con contenido)', (t) => {
+    expect(tieneContenidoDeIntereses(t), t).toBe(true);
+  });
+  it('lo que no es texto no cuenta', () => {
+    for (const x of [null, undefined, 5, {}, [], '', '   ']) expect(tieneContenidoDeIntereses(x)).toBe(false);
+  });
+  it('TODA etiqueta del catálogo, y toda tarjeta de actividades, cuentan (así "al menos una etiqueta anclada" siempre se cumple)', () => {
+    for (const e of catalogo.etiquetas) expect(tieneContenidoDeIntereses(e), e).toBe(true);
+    for (const e of catalogo.etiquetas) expect(tieneContenidoDeIntereses(`me gusta ${e}`), e).toBe(true);
+    for (const t of TARJETAS) expect(tieneContenidoDeIntereses(t.texto), t.id).toBe(true);
+  });
+  it('mayúsculas, tildes y puntuación no cambian el resultado', () => {
+    expect(tieneContenidoDeIntereses('¡¡HOLA!! ¿OK?')).toBe(false);
+    expect(tieneContenidoDeIntereses('¡¡HOLA!! ¿DIBUJAR?')).toBe(true);
+  });
+});
+
+describe('interesesYaRespondidos con saludos y rellenos', () => {
+  it.each(SIN_CONTENIDO)('primera respuesta «%s»: la pregunta de intereses NO se omite', (t) => {
+    expect(interesesYaRespondidos([saludo, est(t)]), t).toBe(false);
+    const p = elegirPregunta({ mensajes: [saludo, est(t)], perfil: perfilVacio(), temaSugerido: 'intereses', puedeSeguimiento: true });
+    expect(p.tema, t).toBe('intereses');
+    expect(p.texto, t).toBe(CUENTAME);
+  });
+  it.each(CON_CONTENIDO)('primera respuesta «%s»: ya contestó, se pasa a otro tema', (t) => {
+    expect(interesesYaRespondidos([saludo, est(t)]), t).toBe(true);
+    const p = elegirPregunta({ mensajes: [saludo, est(t)], perfil: perfilVacio(), temaSugerido: 'intereses', puedeSeguimiento: true });
+    expect(p.tema, t).not.toBe('intereses');
+  });
+  it('"hola" y después una respuesta de verdad a la pregunta de intereses que se le repitió: ya está respondida', () => {
+    expect(interesesYaRespondidos([saludo, est('hola'), asi(CUENTAME, 'intereses'), est('dibujar')])).toBe(true);
+  });
+  it('"hola" dos veces seguidas: sigue sin responder', () => {
+    expect(interesesYaRespondidos([saludo, est('hola'), asi(CUENTAME, 'intereses'), est('ok')])).toBe(false);
+  });
+  it('justo después de un relleno el chat no insiste de inmediato si no puede haber seguimiento', () => {
+    const p = elegirPregunta({ mensajes: [saludo, est('ok')], perfil: perfilVacio(), temaSugerido: 'intereses', puedeSeguimiento: false });
+    expect(p.tema).not.toBe('intereses');
   });
 });

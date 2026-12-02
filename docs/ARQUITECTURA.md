@@ -353,8 +353,10 @@ Caso real (P10): dijo «música, videos», el modelo guardó la etiqueta «medio
 `elegirPregunta` (`backend/dominio/banco.js`) salta el tema «intereses» cuando:
 - hay **texto libre de intereses con contenido** (`interesesLibres`), aunque ninguna etiqueta del catálogo coincida (antes bastaban 2 etiquetas), o
 - la persona **ya respondió una pregunta de intereses** con contenido (`interesesYaRespondidos`): el saludo siempre es una pregunta de intereses, así que su primera respuesta con contenido ya cuenta.
-Un «no sé», «—» o un mensaje vacío NO cuenta como respuesta: la pregunta sigue disponible para el botón «Contarme más» (justo después de un «no sé» el chat no insiste, como antes).
-Consecuencia (decidida así): una primera respuesta vaga pero con contenido («varias cosas», «hola») ya no provoca el «Cuéntame una cosa que disfrutes hacer»; se pasa al siguiente tema del banco o a «Esto entendí», donde están las fichas.
+**Qué cuenta como respuesta** (`tieneContenidoDeIntereses`, `backend/dominio/banco.js`): al menos una palabra con contenido. Un saludo («hola», «buenas»), un «ok», «no sé», «nada» o «varias cosas» solos NO cuentan, ni tampoco «no sé qué estudiar» o «no sé qué me gusta»
+(la lista de palabras sin contenido está en el archivo; ⚠️ propuesta de Claude, pendiente de revisión). «hola, me gusta dibujar», «música» o «varias cosas y música» sí cuentan. Toda etiqueta del catálogo y todo texto de tarjeta cuentan (lo vigila una prueba), así que «al menos una etiqueta anclada» siempre se cumple.
+Si no cuenta, la pregunta de intereses NO se omite (otra variante del banco, como seguimiento; tope de 2 seguimientos) y sigue disponible para el botón «Contarme más». Justo después de un «no sé» el chat no insiste, como antes.
+Consecuencia: una primera respuesta con una palabra con contenido («dibujar», «música») ya no provoca el «Cuéntame una cosa que disfrutes hacer»; se pasa al siguiente tema del banco o a «Esto entendí», donde están las tarjetas.
 
 ## Intereses en texto libre que el catálogo no cubre
 En «Antes de elegir, averigua» (`avisosAntesDeElegir`, `backend/dominio/explicaciones.js`) se añade UNA línea fija con las palabras que la persona escribió, tal cual:

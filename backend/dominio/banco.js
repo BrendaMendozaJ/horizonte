@@ -68,14 +68,37 @@ export function temaCubierto(tema, perfil) {
   }
 }
 
+// Palabras que NO dicen nada sobre intereses: saludos, "no sé", "nada", "varias cosas" y el relleno de una frase (sin tildes ni mayúsculas).
+// Una respuesta cuenta como respuesta de intereses si le queda al menos una palabra que NO esté aquí. ⚠️ Lista PROPUESTA por Claude, pendiente de revisión por una persona del equipo.
+const SIN_CONTENIDO = new Set([
+  // saludos y asentimientos
+  'hola', 'holi', 'holaa', 'hey', 'buenas', 'buenos', 'dias', 'tardes', 'noches', 'saludos', 'ok', 'okay', 'oki', 'vale', 'listo', 'gracias', 'si', 'bueno', 'bien', 'pues',
+  // "no sé", "nada", "varias cosas"
+  'no', 'nada', 'ninguno', 'ninguna', 'nose', 'se', 'sabe', 'saber', 'idea', 'ni', 'varias', 'varios', 'muchas', 'muchos', 'cosas', 'cosa', 'todo', 'todas', 'todos', 'algo', 'sea', 'poco', 'mucho', 'mas', 'menos', 'tal', 'vez', 'quiza', 'quizas',
+  // relleno de la frase
+  'de', 'la', 'el', 'lo', 'los', 'las', 'un', 'una', 'y', 'o', 'e', 'a', 'en', 'que', 'me', 'mi', 'mis', 'yo', 'te', 'tu', 'es', 'son', 'soy', 'estoy', 'por', 'ahora', 'aun', 'todavia', 'ya', 'pero', 'tambien', 'mmm', 'eh', 'em',
+  'gusta', 'gustan', 'gustaria', 'quiero', 'pienso', 'creo',
+  // hablar de elegir, no de intereses
+  'estudiar', 'carrera', 'carreras', 'elegir', 'decidir',
+]);
+
+/**
+ * ¿Este texto dice algo sobre intereses? Sí si tiene al menos una palabra con contenido (o una etiqueta del catálogo: todas están fuera de la lista);
+ * no si es vacío ("—", "no sé"), un saludo ("hola", "buenas"), un "ok", un "nada" o un "varias cosas" solos. Los números solos tampoco cuentan.
+ */
+export function tieneContenidoDeIntereses(texto) {
+  if (typeof texto !== 'string' || esRespuestaVacia(texto)) return false;
+  return (normalizarTexto(texto).match(/[a-z0-9]+/g) ?? []).some((p) => !SIN_CONTENIDO.has(p) && !/^\d+$/.test(p));
+}
+
 /**
  * ¿La persona ya respondió una pregunta de intereses (con contenido)? El saludo SIEMPRE es una pregunta de intereses, así que su primera
  * respuesta con contenido ya cuenta; también cualquier respuesta con contenido justo después de otra pregunta de intereses.
- * "no sé", "—" o un mensaje vacío NO cuentan: ahí la pregunta sigue disponible (por ejemplo, para el botón "Contarme más").
+ * Un saludo, un "ok", "no sé", "nada" o "varias cosas" solos NO cuentan: la pregunta sigue disponible.
  */
 export function interesesYaRespondidos(mensajes) {
   const todos = Array.isArray(mensajes) ? mensajes : [];
-  const conContenido = (m) => m?.rol === 'estudiante' && typeof m.texto === 'string' && !esRespuestaVacia(m.texto);
+  const conContenido = (m) => m?.rol === 'estudiante' && tieneContenidoDeIntereses(m.texto);
   const primero = todos.find((m) => m?.rol === 'estudiante');
   if (primero && conContenido(primero)) return true;
   return todos.some((m, i) => m?.rol === 'asistente' && m.tema === 'intereses' && conContenido(todos.slice(i + 1).find((x) => x?.rol === 'estudiante')));
