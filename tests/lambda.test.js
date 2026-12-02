@@ -1,6 +1,7 @@
 // Adaptador de Lambda (despliegue): mismo contrato que el servidor local, con la voz apagada y el plazo de 25 s.
 import { describe, expect, it } from 'vitest';
-import { crearManejador, PLAZO_LAMBDA_MS } from '../backend/lambda.js';
+import { crearManejador, crearMedidor, PLAZO_LAMBDA_MS } from '../backend/lambda.js';
+import { crearCuotaMemoria, claveDe, personaDe } from '../backend/api/cuota.js';
 import { crearApi } from '../backend/api/manejadores.js';
 import { crearModelo } from '../backend/modelo/index.js';
 import { crearModeloSimulado } from '../backend/modelo/simulado.js';
@@ -84,5 +85,40 @@ describe('backend/lambda.js', () => {
       Date.now = realNow;
     }
     expect(llamadas.length).toBe(3);
+  });
+
+  it('límite de tokens por persona y por hora: al pasarlo responde 429 y no llama a la IA', async () => {
+    let reloj = Date.UTC(2026, 11, 2, 15, 0, 0);
+    const cuota = crearCuotaMemoria({ limite: 1000, ahora: () => reloj });
+    const medidor = crearMedidor();
+    let llamadas = 0;
+    const api = { chat: async () => { llamadas++; medidor.anotar({ evento: 'modelo', tokensEntrada: 700, tokensSalida: 100 }); return { status: 200, cuerpo: { tipo: 'pregunta' } }; } };
+    const manejar = crearManejador({ crear: async () => api, log: () => {}, cuota: async () => cuota, medidor });
+    const de = (ip) => ({ ...evento('POST', '/api/chat', { mensajes: [] }), headers: { 'content-type': 'application/json', 'x-forwarded-for': `${ip}, 130.176.0.1` } });
+    expect((await manejar(de('1.1.1.1'))).statusCode).toBe(200); // 800 tokens
+    expect((await manejar(de('1.1.1.1'))).statusCode).toBe(200); // 1600: ya pasó el límite
+    const r = await manejar(de('1.1.1.1'));
+    expect(r.statusCode).toBe(429);
+    expect(JSON.parse(r.body).mensaje).toMatch(/límite/);
+    expect(llamadas).toBe(2);
+    expect((await manejar(de('2.2.2.2'))).statusCode).toBe(200); // otra persona no se ve afectada
+    reloj += 3600000; // en la hora siguiente vuelve a poder
+    expect((await manejar(de('1.1.1.1'))).statusCode).toBe(200);
+  });
+
+  it('las rutas sin IA (catálogo, salud) no cuentan para el límite', async () => {
+    const cuota = { agotada: async () => true, sumar: async () => {} };
+    const { manejar } = { manejar: crearManejador({ crear: async () => crearApi({ catalogo, ejemplos, modelo: crearModeloSimulado({ catalogo }) }), log: () => {}, cuota: async () => cuota }) };
+    expect((await manejar(evento('GET', '/api/catalogo'))).statusCode).toBe(200);
+    expect((await manejar(evento('POST', '/api/chat', { mensajes: [], perfil: perfilVacio() }))).statusCode).toBe(429);
+  });
+
+  it('la persona es la penúltima IP de X-Forwarded-For (lo que agrega el navegador al inicio no cuenta) y la clave no guarda la IP', () => {
+    expect(personaDe({ headers: { 'x-forwarded-for': '9.9.9.9, 1.1.1.1, 130.176.0.1' } })).toBe('1.1.1.1');
+    expect(personaDe({ headers: {}, requestContext: { http: { sourceIp: '5.5.5.5' } } })).toBe('5.5.5.5');
+    const k = claveDe('1.1.1.1', 0, 'sal');
+    expect(k).not.toMatch(/1\.1\.1\.1/);
+    expect(k).toHaveLength(32);
+    expect(claveDe('1.1.1.1', 0, 'otra')).not.toBe(k);
   });
 });

@@ -9,6 +9,7 @@ import { esRespuestaVacia } from '../dominio/respuestaVacia.js';
 import { fusionarSinBorrar } from '../dominio/fusion.js';
 import { hayTextoNoMostrableEnPerfil } from '../dominio/textoVisible.js';
 import { hayRiesgoEnMensajes, hayRiesgoEnPerfil } from '../dominio/riesgo.js';
+import { TEXTO_FUERA_DE_TEMA, esFueraDeTema } from '../dominio/fueraDeTema.js';
 import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../dominio/privacidad.js';
 import { hechosDeCarrera } from '../dominio/catalogo.js';
 import { CORTE_UNIVERSIDADES, FUENTE_UNIVERSIDADES, cargarUniversidades } from '../dominio/universidades.js';
@@ -106,6 +107,14 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
           status: 200,
           cuerpo: { tipo: 'privacidad', texto: avisoDatosPersonales(tipos, 'servidor'), descartar, perfil: { ...perfil.valor, confirmado: false }, modo: modelo.modo },
         };
+      }
+
+      // Guardrail de tema: si el ÚLTIMO mensaje del estudiante pide otra tarea (código, deberes, textos) o intenta cambiar las reglas,
+      // no se llama al modelo. Ese mensaje sale del historial (igual que con los datos personales) y se registra solo el evento.
+      const ultimoIndice = mensajes.valor.length - 1;
+      if (ultimoIndice >= 0 && mensajes.valor[ultimoIndice].rol === 'estudiante' && esFueraDeTema(mensajes.valor[ultimoIndice].texto)) {
+        log({ evento: 'fuera_de_tema', donde: 'chat' });
+        return { status: 200, cuerpo: { tipo: 'fuera_de_tema', texto: TEXTO_FUERA_DE_TEMA, descartar: [ultimoIndice], perfil: { ...perfil.valor, confirmado: false }, modo: modelo.modo } };
       }
 
       // Sin mensajes es el saludo inicial: texto FIJO del código. No se llama al modelo (ahorra una llamada por conversación)

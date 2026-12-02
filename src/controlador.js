@@ -43,7 +43,8 @@ export function crearControlador({ dispatch, leer, api = API }) {
         dispatch({ tipo: 'riesgo' });
         return;
       }
-      if (r.tipo === 'privacidad') {
+      if (r.tipo === 'privacidad' || r.tipo === 'fuera_de_tema') {
+        // Datos personales o un pedido ajeno a la orientación: ese mensaje sale del historial y se avisa.
         // El historial que se envió son los últimos mensajes: se traducen sus posiciones a las del estado completo.
         const desplazamiento = leer().mensajes.length - mensajes.length;
         dispatch({ tipo: 'privacidad', texto: r.texto, descartar: r.descartar.map((i) => i + desplazamiento) });
