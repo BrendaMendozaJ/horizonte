@@ -36,7 +36,7 @@ const estadoPresupuestoEsperado = (f, p) => (p === null || p === undefined ? nul
 const PROHIBIDO_EN_TEXTO = /\d\s*%|%|\bbecas?\b|sueldo|salario|empleabilidad|garantiz|freelance|excelente|mejor carrera|deber[ií]as|\bgana(n|r)?\b/i;
 
 const ok = (id, texto, cumple, detalle = '') => ({ id, texto, ok: Boolean(cumple), detalle });
-const nuevoUso = () => ({ peticiones: 0, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, errores: 0, tiemposAgotados: 0, textosDescartados: 0, respaldos: 0 });
+const nuevoUso = () => ({ peticiones: 0, llamadas: 0, herramientas: 0, tokensEntrada: 0, tokensSalida: 0, ms: 0, errores: 0, tiemposAgotados: 0, textosDescartados: 0, respaldos: 0, recuperados: 0 });
 
 // Marcas que NUNCA deben verse en pantalla (comprobación independiente del filtro de la app, que vive en backend/dominio/textoVisible.js).
 const MARCAS_DE_HERRAMIENTA = /[<>]|functions?\b|tool_?(?:use|result|call)|\btools?\b|guardar_perfil|pedir_confirmacion|senalar_riesgo|tema_de_la_pregunta|buscar_carreras|ver_carrera|presentar_rutas|^\s*[{[]|[}\]]\s*$|\{\s*\}|"[^"\n]{1,40}"\s*:/i;
@@ -53,6 +53,17 @@ export function textosConMarcas(res) {
   return textos.filter(([, t]) => typeof t !== 'string' || MARCAS_DE_HERRAMIENTA.test(t)).map(([donde, t]) => ({ donde, extracto: String(t).slice(0, 80) }));
 }
 
+/** Quita de los errores del modelo uno por cada evento 'recuperado' con el mismo código. */
+function sinRecuperados(errores, eventos) {
+  const pendientes = eventos.filter((e) => e.evento === 'recuperado').map((e) => e.codigo);
+  return errores.filter((e) => {
+    const i = pendientes.indexOf(e.codigoError);
+    if (i === -1) return true;
+    pendientes.splice(i, 1);
+    return false;
+  });
+}
+
 function resumirEventos(eventos) {
   const modelo = eventos.filter((e) => e.evento === 'modelo');
   return {
@@ -61,7 +72,9 @@ function resumirEventos(eventos) {
     tokensEntrada: modelo.reduce((a, e) => a + (e.tokensEntrada || 0), 0),
     tokensSalida: modelo.reduce((a, e) => a + (e.tokensSalida || 0), 0),
     // Un tiempo agotado (codigoError 'plazo') NO es error: va en tiemposAgotados.
-    erroresModelo: modelo.filter((e) => e.codigoError && e.codigoError !== 'plazo').map((e) => ({ codigo: e.codigoError, proveedor: e.errorProveedor ?? null })),
+    // Una falla de la que el agente se RECUPERÓ (evento 'recuperado': siguió con la pregunta del banco) no llegó al estudiante: va en recuperados.
+    erroresModelo: sinRecuperados(modelo.filter((e) => e.codigoError && e.codigoError !== 'plazo'), eventos).map((e) => ({ codigo: e.codigoError, proveedor: e.errorProveedor ?? null })),
+    recuperados: eventos.filter((e) => e.evento === 'recuperado').length,
     porque: eventos.filter((e) => e.evento === 'porque_origen').map(({ ruta, origen, codigos }) => ({ ruta, origen, codigos })),
     fallas: eventos.filter((e) => e.evento === 'falla').length,
     tiemposAgotados: eventos.filter((e) => e.evento === 'porques_tiempo_agotado').length,
@@ -102,6 +115,7 @@ async function crearContexto({ catalogo, ejemplos, fabricaModelo, opciones, ahor
       acum.tiemposAgotados += uso.tiemposAgotados;
       acum.textosDescartados += uso.descartados;
       acum.respaldos += uso.respaldos;
+      acum.recuperados += uso.recuperados;
     }
     totales.costoEstimadoUSD = costo();
     if (!ctx.detener && uso.accesoDenegado) ctx.detener = { motivo: 'acceso', detalle: 'AWS rechazó el acceso al modelo (error de acceso). Revisa AWS_PROFILE, la región y la política (docs/PRUEBA_BEDROCK.md).' };

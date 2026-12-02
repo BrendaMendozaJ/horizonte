@@ -65,12 +65,26 @@ describe('API + agente', () => {
     expect(lineas.join('\n')).not.toMatch(/PAPAYA77|arn:/);
   });
 
-  it('si el agente se pasa del límite o devuelve basura, también es un 502 honesto', async () => {
-    const { api } = apiCon(Array.from({ length: 6 }, () => usar('guardar_perfil', { fortalezas: ['a' + Math.random()] })));
+  it('si el agente se pasa del límite SIN guardar nada, o devuelve basura, también es un 502 honesto', async () => {
+    const { api } = apiCon(Array.from({ length: 6 }, () => usar('guardar_perfil', { campo_raro: 'x' })));
     const r = await api.chat({ mensajes: [{ rol: 'estudiante', texto: 'hola' }], perfil: perfilVacio() });
     expect(r.status).toBe(502);
     const { api: api2 } = apiCon([{}]); // respuesta mal formada del proveedor
     const r2 = await api2.chat({ mensajes: [{ rol: 'estudiante', texto: 'hola' }], perfil: perfilVacio() });
     expect(r2.status).toBe(502);
+  });
+
+  it('si el agente se pasa del límite DESPUÉS de guardar (caso real, 2 dic): 200 con la próxima pregunta del banco y lo guardado', async () => {
+    const guion = [usar('guardar_perfil', { intereses: ['dibujar'] }), ...Array.from({ length: 9 }, () => usar('guardar_perfil', { campo_raro: 'x' }))];
+    const { api, lineas } = apiCon(guion);
+    const r = await api.chat({ mensajes: [{ rol: 'estudiante', texto: 'me gusta dibujar PAPAYA77' }], perfil: perfilVacio() });
+    expect(r.status).toBe(200);
+    expect(r.cuerpo).toMatchObject({ tipo: 'pregunta', origen: 'fijo' });
+    expect(TEXTOS_DEL_BANCO).toContain(r.cuerpo.texto);
+    expect(r.cuerpo.perfil.intereses).toEqual(['dibujar']);
+    const eventos = lineas.map((l) => JSON.parse(l));
+    expect(eventos).toContainEqual({ evento: 'recuperado', donde: 'chat', codigo: 'limite' });
+    expect(eventos.some((e) => e.evento === 'falla')).toBe(false);
+    expect(lineas.join(' ')).not.toMatch(/PAPAYA77/); // el registro sigue sin texto del estudiante
   });
 });

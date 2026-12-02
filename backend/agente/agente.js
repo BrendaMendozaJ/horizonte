@@ -2,6 +2,9 @@
 // (conversar y presentarRutas), así la API no sabe cuál de los dos usa.
 import { PLAZO_TOTAL_MS, ejecutarBucle } from './bucle.js';
 import { crearHerramientas } from './herramientas.js';
+
+// Fallas del bucle de conversación que no pierden lo ya guardado: tope de llamadas, salida inusable o plazo. 'modelo' (permisos, red) no.
+export const RECUPERABLES = new Set(['limite', 'salida_invalida', 'plazo']);
 import { contarSeguimientos } from '../dominio/entrevista.js';
 import { TEXTO_CONFIRMAR, contextoConversar, contextoRutas, promptConversar, promptRutas } from './prompt.js';
 
@@ -45,20 +48,31 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
       // El perfil guardado trae texto libre del estudiante: va como DATO en el primer mensaje de usuario, nunca en `system`.
       const preguntasHechas = mensajes.filter((m) => m.rol === 'asistente').length;
       mensajesConverse[0].content[0].text = `${contextoConversar(herramientas.perfilActual(), { preguntasHechas, seguimientos: contarSeguimientos(mensajes).seguimientos })}\n\n${mensajesConverse[0].content[0].text}`;
-      const r = await ejecutarBucle({
-        tarea: 'conversar',
-        converse,
-        system: promptConversar({ catalogo }),
-        mensajes: mensajesConverse,
-        herramientas,
-        maxTokens: MAX_TOKENS_CONVERSAR,
-        temperature: TEMPERATURA,
-        aceptaTexto: true,
-        ignorarTexto: true,
-        registrar,
-        plazoMs,
-        ahora,
-      });
+      const antes = JSON.stringify(herramientas.perfilActual());
+      let r;
+      try {
+        r = await ejecutarBucle({
+          tarea: 'conversar',
+          converse,
+          system: promptConversar({ catalogo }),
+          mensajes: mensajesConverse,
+          herramientas,
+          maxTokens: MAX_TOKENS_CONVERSAR,
+          temperature: TEMPERATURA,
+          aceptaTexto: true,
+          ignorarTexto: true,
+          registrar,
+          plazoMs,
+          ahora,
+        });
+      } catch (e) {
+        // RECUPERACIÓN (eval real, 2 dic): a veces el modelo encadena herramientas sin cerrar el turno y llega al tope de llamadas.
+        // Si en ESTE turno ya guardó algo válido del perfil (lo validó guardar_perfil), no se pierde: la API sigue con la próxima
+        // pregunta del banco fijo, que tampoco escribe el modelo. Si no guardó nada, o falló el proveedor, sigue el error honesto.
+        const nuevo = herramientas.perfilActual();
+        if (e?.codigo && RECUPERABLES.has(e.codigo) && JSON.stringify(nuevo) !== antes) return { accion: 'pregunta', perfil: nuevo, recuperado: e.codigo };
+        throw e;
+      }
       // Señal de riesgo: solo eso. Se descarta lo que el modelo haya escrito o guardado en esta llamada.
       if (r.fin?.tipo === 'riesgo') return { accion: 'riesgo' };
       const nuevo = herramientas.perfilActual();

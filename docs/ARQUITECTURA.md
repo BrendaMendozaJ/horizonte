@@ -98,6 +98,11 @@ Lo que no necesita juicio (datos, filtros, presupuesto, validación) es código.
   (700 al conversar, 2000 al presentar rutas).
 - No depender de tool choice forzado ni de salidas estructuradas: **validar** y reintentar **una** vez
   indicando el error. Si vuelve a fallar, error honesto.
+- **Recuperación al conversar** (2 dic, tras un 502 en la evaluación real: el modelo encadenó 5 herramientas sin cerrar el turno):
+  si se llega al tope de llamadas, al plazo o a una salida inusable **después** de que `guardar_perfil` guardó algo válido en ese turno,
+  no se pierde: la API sigue con la próxima pregunta del banco fijo (que tampoco escribe el modelo) y registra solo
+  `{ evento: 'recuperado', codigo }`. Si no se guardó nada, o falló el proveedor (permisos, red), sigue el error honesto (502).
+  La métrica del agente conserva el `codigoError`; la evaluación lo cuenta en «recuperados», no en «errores».
 - El saludo inicial es **texto fijo del código** (`SALUDO_INICIAL`): `/api/chat` con mensajes vacíos no llama al modelo y la pantalla lo rotula "Pregunta fija de Horizonte (no es de la IA)" (igual que todas las preguntas del banco).
   Cuenta como la primera pregunta.
 - **Máximo 2 preguntas de seguimiento, garantizado por el código** (`dominio/entrevista.js` + `/api/chat`): una pregunta cuenta como seguimiento si el modelo la declara así,
@@ -139,7 +144,7 @@ y los intereses concuerdan con su artículo y número ("te interesan las redes s
 una prueba falla si se agrega una etiqueta sin ponerla ahí). La hoja para casa dice "Por qué aparece" en primera persona ("Me interesan dibujar y el diseño…"), sin notas ni presupuesto.
 
 **Validación del porqué = lista cerrada.** Cada palabra debe estar en la ficha de ESA carrera (nombre, área, tipo, cursos, intereses afines), en lo que el estudiante
-dijo (intereses, fortalezas, cursos, preferencia; **no** la preocupación) o en una lista de palabras neutras (`PALABRAS_NEUTRAS`, ampliable mirando textos reales en R5).
+dijo (intereses, fortalezas, cursos, preferencia; **no** la preocupación) o en una lista de palabras neutras (`PALABRAS_NEUTRAS`, ampliable mirando textos reales en R5). **Ampliada el 2 dic con la evaluación real** (gpt-oss-120b, 10 perfiles x2): el 100 % de los rechazos por palabra fuera de la ficha eran sinónimos de "se relaciona" / "es del área" (pertenece, se vincula, se asocia, se ubica, te atrae, materia, los demás). Con eso la IA pasó de escribir 12 a 18 de los 22 porqués posibles; los 4 que siguen cayendo hablan de trabajo (bien rechazados). No se agregó "obtuviste" (esquivaría el control de notas).
 Las palabras de la ficha o del estudiante también se reconocen por su raíz de 5 letras ("dibujo" ≈ "dibujar"). Debe nombrar algo concreto (un interés que sí coincide, o la
 carrera/área/curso), tener hasta 3 frases y 400 caracteres. Se rechaza siempre: becas, sueldos, empleo, demanda, modalidades, horarios, sedes, "freelance" y similares
 (aunque el estudiante las haya escrito); cifras y porcentajes; datos personales; comparaciones; calificativos de notas; hablar de salidas o trabajo; una nota distinta a la

@@ -87,7 +87,7 @@ function seccionPerfil(p) {
   }
   o.push(`**Textos del modelo descartados** (marcas de herramienta, etiquetas o JSON): ${p.uso.textosDescartados} intento(s) descartado(s) dentro del agente · ${p.uso.respaldos} vez/veces la app usó la pregunta de respaldo o pasó a «Esto entendí» en su lugar. Los textos descartados NO se guardan ni se muestran.`);
   o.push('');
-  o.push(`**Uso:** ${p.uso.peticiones} peticiones · ${p.uso.llamadas} llamadas al modelo · ${p.uso.herramientas} herramientas · ${p.uso.tokensEntrada} tokens de entrada / ${p.uso.tokensSalida} de salida · ${seg(p.uso.ms)} (rutas: ${seg(p.msRutas)}) · errores: ${p.uso.errores} · tiempos agotados: ${p.uso.tiemposAgotados ?? 0}`);
+  o.push(`**Uso:** ${p.uso.peticiones} peticiones · ${p.uso.llamadas} llamadas al modelo · ${p.uso.herramientas} herramientas · ${p.uso.tokensEntrada} tokens de entrada / ${p.uso.tokensSalida} de salida · ${seg(p.uso.ms)} (rutas: ${seg(p.msRutas)}) · errores: ${p.uso.errores} · tiempos agotados: ${p.uso.tiemposAgotados ?? 0} · recuperados: ${p.uso.recuperados ?? 0}`);
   o.push('');
   o.push('**Comprobado automáticamente:**');
   for (const c of p.checks) o.push(`- ${marca(c)} ${c.texto}${c.ok || !c.detalle ? '' : ` — ${c.detalle}`}`);

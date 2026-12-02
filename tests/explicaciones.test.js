@@ -401,3 +401,34 @@ describe('el texto de la preocupación es neutro: sirve con cualquier preocupaci
     expect(avisosAntesDeElegir({ ...p03, preocupacion: null }).some((a) => a.includes('te preocupa'))).toBe(false);
   });
 });
+
+// Evaluación real del 2 dic (gpt-oss-120b, 10 perfiles x2): TODOS los rechazos por palabra fuera de la ficha eran sinónimos de
+// "se relaciona" / "es del área" ("pertenece", "se vincula", "te atrae", "materia", "se ubica", "los demás"). Se agregaron a las neutras.
+describe('validarPorque: sinónimos neutros que usó la IA real (2 dic) ya no caen a plantilla', () => {
+  const con = (pid, id) => {
+    const p = { ...ejemplo(pid), confirmado: true };
+    return { candidata: candidata(id, p), perfil: p };
+  };
+  it.each([
+    ['P05', 'C16', 'Mencionaste que te gusta liderar. La carrera de Administración pertenece al área de Negocios y se relaciona con Comunicación, un curso en el que tienes A.'],
+    ['P06', 'C29', 'Mencionaste que te gusta reparar equipos. Esta carrera pertenece al área de Tecnología y se vincula con Matemática, un curso en el que tienes B.'],
+    ['P01', 'C02', 'Te atrae la tecnología. Ciencia de Datos está en el área de Tecnología y se relaciona con Ciencia y Tecnología, un curso en el que tienes A.'],
+    ['P02', 'C12', 'Te interesa la salud y ayudar a los demás. Enfermería está en el área de Salud y se relaciona con Ciencia y Tecnología, un curso en el que tienes AD.'],
+    ['P08', 'C18', 'Te interesa la sociedad. Esta carrera se ubica en el área de Negocios y se relaciona con Matemática, un curso en el que tienes B.'],
+  ])('%s · %s acepta el texto real', (pid, id, texto) => {
+    expect(validarPorque(texto, con(pid, id))).toEqual({ ok: true, motivos: [] });
+  });
+
+  it('los sinónimos no abren la puerta a lo prohibido: becas, empleo, notas cambiadas y comparaciones se siguen rechazando', () => {
+    const c = con('P05', 'C16');
+    expect(validarPorque('Te gusta liderar. Administración pertenece a Negocios y tiene becas.', c).motivos).toContain('afirma_lo_que_no_sabemos');
+    expect(validarPorque('Te gusta liderar. Administración se vincula con trabajo en empresas.', c).motivos).toContain('habla_de_empleo');
+    expect(validarPorque('Te gusta liderar. Administración se vincula con Comunicación, un curso en el que tienes AD.', c).motivos).toContain('nota_distinta');
+    expect(validarPorque('Te gusta liderar. Administración pertenece al área de Negocios y es la mejor opción.', c).ok).toBe(false);
+    expect(validarPorque('Te gusta liderar. Administración pertenece al área de Salud.', c).motivos).toContain('palabra_fuera_de_la_ficha');
+  });
+
+  it('"obtuviste" NO se agregó: «donde obtuviste AD» esquivaría el control de notas', () => {
+    expect(validarPorque('Te gusta liderar. Administración se vincula con la materia Comunicación, donde obtuviste A.', con('P05', 'C16')).motivos).toContain('palabra_fuera_de_la_ficha');
+  });
+});

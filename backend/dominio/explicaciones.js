@@ -231,7 +231,12 @@ const PALABRAS_NEUTRAS = `que con por para una uno unos unas los las del como pe
   dijiste mencionaste contaste comentaste cuentas cuentan interesa interesan interes intereses gusta gustan encanta encantan relaciona relacionan
   relacionada relacionado relacion ruta rutas carrera carreras programa programas opcion opciones aparece aparecen catalogo nota notas curso cursos idea
   explorar explorarla conecta conectan coincide coinciden coincidencia area areas tipo perfil todavia sabemos poco fortaleza fortalezas dan ejemplo
-  campo gustos habilidad habilidades`.split(/\s+/).filter(Boolean);
+  campo gustos habilidad habilidades
+  pertenece pertenecen vincula vinculan vinculada vinculado vinculadas vinculados asocia asocian asociada asociado ubica ubican
+  atrae atraen materia materias demas`.split(/\s+/).filter(Boolean);
+// Última línea: sinónimos de "se relaciona" / "es del área" / "curso" que gpt-oss-120b usó en la evaluación real del 2 dic (eval completa x2):
+// eran el 100 % de los rechazos por palabra fuera de la ficha y ninguno afirmaba un dato. NO se agregó "obtuviste": «Matemática, donde
+// obtuviste AD» escapa al control de notas (solo se revisa «Curso (NOTA)» y «un curso en el que tienes NOTA»).
 
 // Categorías que el código vigila SIEMPRE, aunque el estudiante haya escrito la misma palabra (reglas 2 y 4 de CLAUDE.md).
 const NO_SABEMOS =
