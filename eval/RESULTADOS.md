@@ -72,3 +72,32 @@ la sección común ("Antes de elegir, averigua") salió una vez y la hoja para c
 - Calidad y variedad del porqué con IA real: falta más de una corrida y la revisión humana.
 - No se ha medido el porcentaje de porqués que llegan como IA frente a plantilla en los 10 perfiles.
 
+## 2 de diciembre de 2026 · gpt-oss-120b · los 10 perfiles y 16 casos adversos (`npm run eval`, con IA real)
+
+Corrida automática, después de los commits `0c6fc90` (sinónimos neutros en los porqués) y `93a7b0f` (el chat se recupera sin 502).
+Esta vez **sí** se llamó a Bedrock desde la evaluación (perfil AWS `horizonte`, us-east-1). Solo perfiles ficticios.
+**Tarifa:** US$ 0,15 / 0,60 por millón de tokens, **NO CONFIRMADA para us-east-1**: el costo es una estimación.
+
+| Medida | Resultado |
+|---|---|
+| Perfiles que terminan con 3 rutas | 10/10 |
+| Comprobaciones automáticas por perfil | 9 perfiles 20/20 · P10 20/21 (ver abajo) |
+| Casos adversos (16) | 50/50 comprobaciones |
+| Errores de la API o del modelo | 0 (y 0 recuperaciones necesarias) |
+| Porqués escritos por la IA / por plantilla | 26 / 4 |
+| Peticiones · llamadas al modelo | 58 · 62 |
+| Tokens de entrada / salida | 120 410 / 15 334 |
+| Tiempo total | 145,5 s (entre 7,5 y 15,5 s por perfil) |
+| Costo estimado | US$ 0,0273 |
+
+**Antes de los arreglos** (misma fecha, corridas anteriores): 12 de 22 porqués con evidencia salían de la IA (los demás caían a plantilla por
+sinónimos neutros como «vincula» o «pertenece»), y P02 terminó una vez en **502** en el primer mensaje: el modelo encadenó 5 herramientas sin
+cerrar el turno. En 31 repeticiones de ese primer mensaje no volvió a pasar; ahora, si pasa después de guardar algo válido, la app sigue con
+la pregunta del banco (ver ARQUITECTURA, «Recuperación al conversar»).
+
+### Fallos conocidos (variación del modelo)
+- **P10, 1 de 6 corridas:** el estudiante ficticio dice «Se me da bien: creatividad» y el modelo lo guardó también como **interés**; la regla de
+  anclaje lo aceptó porque la palabra sí la escribió el estudiante, y salieron rutas «con evidencia» en vez de «para explorar». En las otras 5 no pasó.
+  El estudiante lo puede quitar en «Esto entendí». No se cambió la regla.
+- **P10, 1 de 5 corridas:** el modelo no guardó la preocupación. También se corrige en «Esto entendí».
+- Falta la revisión humana de comprensión de los textos.
