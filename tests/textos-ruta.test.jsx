@@ -360,7 +360,8 @@ describe('sin coincidencias: nunca cero rutas, con un texto fijo encima', () => 
 
   it('cada tarjeta lleva la insignia "Para explorar: todavía sabemos poco" y el porqué de "sabemos poco"; ninguna dice "Dijiste que te interesa"', async () => {
     const c = await rutasP10();
-    const h = renderToStaticMarkup(<ListaRutas rutas={c.rutas} antesDeElegir={c.antesDeElegir} sinCoincidencias modo="bedrock" presupuesto={1000} onNinguna={nada} onReiniciar={nada} />);
+    // Solo las tarjetas (sin «Antes de elegir»): ahí la línea de intereses sin cobertura sí dice «Dijiste que te interesan «…»», una sola vez.
+    const h = renderToStaticMarkup(<ListaRutas rutas={c.rutas} antesDeElegir={[]} sinCoincidencias modo="bedrock" presupuesto={1000} onNinguna={nada} onReiniciar={nada} />);
     expect((h.match(/Para explorar: todavía sabemos poco/g) ?? []).length).toBe(3);
     expect(h).not.toMatch(/dijiste que te interesa/i);
     for (const r of c.rutas) expect(r.porque).toMatch(/^Todavía sabemos poco de lo que te interesa\./);

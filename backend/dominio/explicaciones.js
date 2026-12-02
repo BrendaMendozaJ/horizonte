@@ -10,6 +10,7 @@
 import { detectarDatosPersonales } from './privacidad.js';
 import { motivoDeTextoNoMostrable } from './textoVisible.js';
 import { tipoPreferido } from './coincidencias.js';
+import { etiquetasAncladas } from './anclaje.js';
 import { esRespuestaVacia } from './respuestaVacia.js';
 import { CURSOS } from './catalogo.js';
 import { normalizarTexto } from './texto.js';
@@ -158,7 +159,7 @@ export function armarOjo({ candidata }) {
  * "Antes de elegir, averigua": lo que vale para TODAS las rutas, una sola vez. La preferencia y la preocupación se
  * citan como lo que DIJO el estudiante, nunca como un hecho.
  */
-export function avisosAntesDeElegir(perfil) {
+export function avisosAntesDeElegir(perfil, etiquetasDelCatalogo = []) {
   const avisos = [];
   // Si dijo "no sé" / "todavía no sabe" no hay preferencia que mostrar (aunque el perfil llegue así de un cliente viejo).
   if (!esRespuestaVacia(perfil.preferencia)) {
@@ -175,6 +176,15 @@ export function avisosAntesDeElegir(perfil) {
       `Dijiste que te preocupa: «${perfil.preocupacion}». Es válido sentirlo. Horizonte no puede resolverlo por ti, pero la hoja para casa te ayuda a conversarlo con tu familia.`,
     );
   }
+  // Intereses que escribió con sus palabras y el catálogo NO cubre (no coinciden con ninguna etiqueta ni con un sinónimo de la lista fija):
+  // una sola línea fija, con sus palabras tal cual. Lo que sí tiene etiqueta no entra: ya se usa para buscar rutas.
+  const sinCobertura = [];
+  for (const x of perfil.interesesLibres ?? []) {
+    const t = typeof x === 'string' ? x.trim() : '';
+    if (!t || esRespuestaVacia(t) || etiquetasAncladas(t, etiquetasDelCatalogo).length > 0) continue;
+    if (!sinCobertura.some((y) => normalizarTexto(y) === normalizarTexto(t))) sinCobertura.push(t);
+  }
+  if (sinCobertura.length) avisos.push(`Dijiste que te interesan «${sinCobertura.join(', ')}». Horizonte todavía no tiene rutas ligadas a eso en su catálogo: pregunta en cada institución.`);
   avisos.push('El costo y los requisitos del catálogo son referenciales (no son una tarifa oficial): confírmalos en cada institución.');
   avisos.push(
     'Horizonte no sabe si hay becas, ni conoce los horarios, las modalidades (presencial o a distancia) ni las sedes. Tampoco sabe cuánta demanda de trabajo hay: las salidas laborales son posibles caminos, no una promesa.',

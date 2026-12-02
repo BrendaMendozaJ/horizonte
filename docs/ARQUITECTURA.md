@@ -353,3 +353,9 @@ Caso real (P10): dijo «música, videos», el modelo guardó la etiqueta «medio
 - la persona **ya respondió una pregunta de intereses** con contenido (`interesesYaRespondidos`): el saludo siempre es una pregunta de intereses, así que su primera respuesta con contenido ya cuenta.
 Un «no sé», «—» o un mensaje vacío NO cuenta como respuesta: la pregunta sigue disponible para el botón «Contarme más» (justo después de un «no sé» el chat no insiste, como antes).
 Consecuencia (decidida así): una primera respuesta vaga pero con contenido («varias cosas», «hola») ya no provoca el «Cuéntame una cosa que disfrutes hacer»; se pasa al siguiente tema del banco o a «Esto entendí», donde están las fichas.
+
+## Intereses en texto libre que el catálogo no cubre
+En «Antes de elegir, averigua» (`avisosAntesDeElegir`, `backend/dominio/explicaciones.js`) se añade UNA línea fija con las palabras que la persona escribió, tal cual:
+«Dijiste que te interesan «…». Horizonte todavía no tiene rutas ligadas a eso en su catálogo: pregunta en cada institución.»
+No entra lo que sí tiene etiqueta o un sinónimo de la lista fija (ya se usa para buscar rutas) ni lo repetido. Sale una sola vez (no va en las tarjetas) y no se guarda en los registros.
+⚠️ Texto PENDIENTE de revisión por una persona del equipo. Con los 10 perfiles ficticios aparece en P01 («videojuegos») y P10 («música, videos, varias cosas»); las rutas de P01 no cambian.
