@@ -16,6 +16,8 @@ const HOSTS_PERMITIDOS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const RUTAS = {
   'GET /api/salud': (api) => api.salud(),
   'GET /api/inicio': (api) => api.inicio(),
+  'GET /api/catalogo': (api) => api.catalogo(), // «Explorar qué hay»: el catálogo, sin modelo y sin datos del estudiante
+  'GET /api/universidades': (api) => api.universidades(), // «Dónde estudiar»: universidades licenciadas, igual de simple
   'POST /api/chat': (api, cuerpo) => api.chat(cuerpo),
   'POST /api/rutas': (api, cuerpo) => api.rutas(cuerpo),
 };

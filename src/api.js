@@ -28,5 +28,7 @@ async function pedir(ruta, opciones = {}) {
 const enJson = (cuerpo) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) });
 
 export const obtenerInicio = () => pedir('/api/inicio');
+export const obtenerCatalogo = () => pedir('/api/catalogo'); // solo al entrar a «Explorar qué hay»
+export const obtenerUniversidades = () => pedir('/api/universidades'); // solo al entrar a «Dónde estudiar»
 export const enviarChat = (mensajes, perfil) => pedir('/api/chat', enJson({ mensajes, perfil }));
 export const pedirRutas = (perfil) => pedir('/api/rutas', enJson({ perfil }));

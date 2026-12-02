@@ -34,8 +34,12 @@ describe('foco visible y cambio de pantalla', () => {
     expect(marco).toMatch(/scrollTo/);
   });
   it('la cabecera no tiene altura fija que corte el título con letra grande', () => {
-    expect(app).toMatch(/\.cabecera\s*\{[^}]*min-height:\s*150px/);
-    expect(app).not.toMatch(/\.cabecera\s*\{[^}]*[^-]height:\s*150px/);
+    // La propiedad que cuida la accesibilidad: la banda solo tiene un MÍNIMO (crece con letra grande o títulos largos), nunca una altura fija.
+    // El mínimo es de ~130 px (la banda con el paisaje a la derecha).
+    const regla = app.match(/\.cabecera\s*\{([^}]*)\}/)[1];
+    expect(Number(regla.match(/min-height:\s*(\d+)px/)[1])).toBeGreaterThanOrEqual(130);
+    expect(regla).not.toMatch(/(^|[^-])height:/);
+    expect(app).not.toMatch(/\.cabecera-texto\s*\{[^}]*[^-]height:/); // ni el bloque del título
   });
   it('los pasos dicen con texto cuáles están hechos y cuáles faltan', () => {
     const h = renderToStaticMarkup(<Marco modo="simulado" titulo="x" paso={1}>.</Marco>);

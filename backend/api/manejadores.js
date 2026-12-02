@@ -10,6 +10,8 @@ import { fusionarSinBorrar } from '../dominio/fusion.js';
 import { hayTextoNoMostrableEnPerfil } from '../dominio/textoVisible.js';
 import { hayRiesgoEnMensajes, hayRiesgoEnPerfil } from '../dominio/riesgo.js';
 import { avisoDatosPersonales, detectarDatosPersonales, tiposEnPerfil } from '../dominio/privacidad.js';
+import { hechosDeCarrera } from '../dominio/catalogo.js';
+import { CORTE_UNIVERSIDADES, FUENTE_UNIVERSIDADES, cargarUniversidades } from '../dominio/universidades.js';
 import { avisosAntesDeElegir } from '../dominio/explicaciones.js';
 import { armarRutas, diferenciasConCatalogo } from '../dominio/rutas.js';
 import { validarMensajes, validarPerfil, validarPresentarRutas } from '../dominio/validacion.js';
@@ -25,7 +27,8 @@ const error = (status, mensaje) => ({ status, cuerpo: { tipo: 'error', mensaje }
 const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const hayEvidenciaMinima = (perfil) => perfil.intereses.length + perfil.interesesLibres.length > 0;
 
-export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log = () => {} }) {
+export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log = () => {}, universidades }) {
+  let listaDeUniversidades; // se lee del CSV la primera vez que se pide (en las pruebas se puede pasar la lista)
   /** Registra solo el tipo de falla. Nunca el texto del estudiante ni el mensaje del proveedor. */
   const registrarFalla = (donde, e) => log({ evento: 'falla', donde, codigo: String(e?.name ?? 'Error').slice(0, 40) });
 
@@ -49,6 +52,25 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         status: 200,
         cuerpo: { modo: modelo.modo, etiquetas: catalogo.etiquetas, ejemplos, glosario: publicables, glosarioPendiente: glosario.length - publicables.length },
       };
+    },
+
+    /**
+     * La vista «Explorar qué hay»: el catálogo tal cual, sin modelo y sin datos del estudiante (no recibe nada).
+     * Solo lo que la tarjeta de ruta necesita (los mismos hechos del catálogo que ya salen en las rutas), en orden alfabético.
+     */
+    async catalogo() {
+      const alfabetico = (a, b) => a.localeCompare(b, 'es');
+      const carreras = [...catalogo.carreras].sort((a, b) => alfabetico(a.nombre, b.nombre) || alfabetico(a.id, b.id));
+      const cuenta = new Map();
+      for (const c of carreras) cuenta.set(c.area, (cuenta.get(c.area) ?? 0) + 1);
+      const areas = [...cuenta].sort(([a], [b]) => alfabetico(a, b)).map(([nombre, cantidad]) => ({ nombre, cantidad }));
+      return { status: 200, cuerpo: { tipo: 'catalogo', areas, rutas: carreras.map((c) => ({ id: c.id, catalogo: hechosDeCarrera(c) })) } };
+    },
+
+    /** «Dónde estudiar»: la lista de universidades licenciadas, igual que el catálogo: sin parámetros, sin modelo y sin datos del estudiante. */
+    async universidades() {
+      listaDeUniversidades ??= universidades ?? cargarUniversidades();
+      return { status: 200, cuerpo: { fuente: FUENTE_UNIVERSIDADES, corte: CORTE_UNIVERSIDADES, total: listaDeUniversidades.length, universidades: listaDeUniversidades.map((u) => ({ ...u })) } };
     },
 
     async chat(cuerpo) {

@@ -10,11 +10,31 @@
 
 /* Cabecera corta con paisaje (las demás pantallas) */
 .cabecera { position: relative; min-height: var(--cabecera-alto); overflow: hidden; background: var(--cielo-corto); color: var(--sobre-cielo); }
-.cabecera .paisaje { height: 90px; }
 .cabecera-texto { position: relative; max-width: var(--ancho-lectura); margin: 0 auto; padding: var(--espacio-3); }
 .cabecera h1 { margin: var(--espacio-1) 0 0; font-family: var(--fuente-acento); font-style: italic; font-size: 1.6rem; line-height: 1.15; font-weight: 500; }
 .cabecera h1 em { font-style: italic; font-weight: 500; color: var(--dorado); }
-.cabecera h1:focus-visible { outline-color: var(--dorado); }
+/* El título de cada pantalla recibe el foco por programa (tabindex="-1") para los lectores de pantalla: no es un control, así que no lleva recuadro.
+   Solo a encabezados con tabindex="-1": botones, enlaces y campos conservan su anillo de foco. */
+h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
+/* Paisaje de la cabecera: a la derecha, decorativo. Los colores y el cielo salen de variables; el sol se mueve con el paso (solo transform). */
+.paisaje-cabecera { position: absolute; right: 0; bottom: 0; width: min(62%, 520px); height: 75%; overflow: visible; pointer-events: none; }
+.paisaje-cabecera .sol-brillo { stop-color: var(--horizonte); }
+.paisaje-cabecera .colina-1 { fill: var(--colina-1); }
+.paisaje-cabecera .colina-2 { fill: var(--colina-2); }
+.paisaje-cabecera .colina-3 { fill: var(--colina-3); }
+.paisaje-cabecera .camino { stroke: var(--horizonte); }
+/* Cuéntame: noche azul, sol bajo detrás de la colina */
+.cabecera .sol, .cabecera[data-paso="0"] .sol { transform: translateY(30px); }
+/* Rutas: el sol sube un poco y el cielo se calienta */
+.cabecera[data-paso="1"] { background: var(--cielo-paso-1); }
+.cabecera[data-paso="1"] .sol { transform: translateY(14px); }
+/* Cómo llego: amanecer dorado */
+.cabecera[data-paso="2"] { background: var(--cielo-paso-2); }
+.cabecera[data-paso="2"] .sol { transform: translateY(-8px); }
+/* En casa: día claro (el texto pasa a oscuro para seguir leyéndose) */
+.cabecera[data-paso="3"] { background: var(--cielo-paso-3); color: var(--noche); }
+.cabecera[data-paso="3"] .sol { transform: translateY(-28px); }
+.cabecera[data-paso="3"] h1 em, .cabecera[data-paso="3"] .cabecera-texto strong { color: var(--azul-medio); }
 
 .cuerpo { width: 100%; max-width: var(--ancho-lectura); margin: 0 auto; padding: var(--espacio-3) var(--espacio-3) var(--espacio-5); }
 .suave { color: var(--texto-suave); font-size: var(--texto-sm); margin: var(--espacio-1) 0 0; }
@@ -50,11 +70,13 @@ textarea { resize: vertical; }
 .agregar { margin-top: var(--espacio-3); }
 
 /* Portada: noche arriba, horizonte dorado abajo, colinas con un camino que se abre en tres */
-.cielo-contenido .marca { margin: 0; font-size: var(--texto-lg); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dorado); }
+.cielo-contenido .marca { margin: 0; font-family: var(--fuente-marca); font-weight: 800; font-size: 3rem; line-height: 1.1; letter-spacing: 0; color: var(--crema-fondo); }
+.cielo-contenido .marca strong { font-weight: inherit; }
 .cielo-contenido .entradilla { max-width: 34rem; margin: 0 auto; font-size: var(--texto-lg); }
 .boton.grande { min-height: var(--toque-grande); font-size: var(--texto-lg); }
 .cabecera-texto strong { color: var(--dorado); letter-spacing: 0.08em; text-transform: uppercase; font-size: var(--texto-sm); }
 .panel { background: var(--superficie); color: var(--texto); border-radius: var(--radio); padding: var(--espacio-4); margin-top: var(--espacio-4); text-align: left; box-shadow: var(--sombra-2); }
+.panel > .boton + .boton { margin-top: var(--espacio-2); }
 .panel .boton + .ejemplo, .ejemplo { margin-top: var(--espacio-4); display: grid; gap: var(--espacio-2); }
 .ejemplo label { margin: 0; }
 .cielo-contenido .panel p { margin-top: 0; }
@@ -70,7 +92,8 @@ textarea { resize: vertical; }
 .chispa.c2 { right: 4%; top: 10%; width: 11%; height: 11%; }
 .chispa.c3 { left: 14%; bottom: 18%; width: 10%; height: 10%; }
 .chispa.c4 { right: 8%; bottom: 26%; width: 13%; height: 13%; }
-.niebla { position: absolute; border-radius: 50%; background: var(--niebla); filter: blur(9px); }
+.niebla { display: none; }
+.pose-pensando .niebla { display: block; position: absolute; border-radius: 50%; background: var(--niebla); filter: blur(9px); }
 .niebla.n1 { width: 62%; height: 20%; left: -14%; bottom: 6%; }
 .niebla.n2 { width: 50%; height: 17%; right: -12%; bottom: 18%; }
 .niebla.n3 { width: 44%; height: 14%; left: 30%; bottom: -3%; }
@@ -133,6 +156,8 @@ textarea { resize: vertical; }
   .avatar.late { animation: latido 2.4s ease-in-out infinite alternate; }
   .camino-punteado { animation: camino 1.4s linear infinite; }
   .cinta { animation: brilla 1.8s linear infinite; }
+  .dep { transition: fill 0.18s, stroke 0.18s, opacity 0.18s; }
+  .boton-callao { transition: background-color 0.18s, color 0.18s; }
 }
 /* Por si algún navegador aplica una animación de otra regla: con "reducir movimiento" se apaga todo lo de Lucero */
 @media (prefers-reduced-motion: reduce) {
@@ -144,6 +169,7 @@ textarea { resize: vertical; }
 .nosabe, .aviso.nosabe { background: var(--img); color: var(--sobre-cielo); border-radius: var(--radio); padding: var(--espacio-3) var(--espacio-3) var(--espacio-3) var(--espacio-2); margin: var(--espacio-2) 0 var(--espacio-3); font-size: var(--texto-md); display: flex; align-items: center; gap: var(--espacio-1); }
 .nosabe p, .aviso.nosabe p { margin: 0; font-size: var(--texto-md); color: inherit; }
 .nosabe .rotulo, .aviso.nosabe .rotulo { color: var(--dorado); margin-bottom: var(--espacio-1); }
+.nosabe .boton.enlace, .aviso.nosabe .boton.enlace { color: var(--dorado); padding-left: 0; }
 /* Rutas: Lucero celebra sobre el fondo de su imagen */
 .celebra { background: var(--img); color: var(--sobre-cielo); border-radius: var(--radio); overflow: hidden; display: flex; align-items: center; gap: var(--espacio-3); padding: var(--espacio-3) var(--espacio-4); margin: var(--espacio-3) 0; }
 .celebra p { margin: 0; }
@@ -166,12 +192,17 @@ textarea { resize: vertical; }
 .mensaje.estudiante { background: var(--superficie-2); justify-self: end; }
 .rotulo { display: block; font-size: var(--texto-rotulo); font-weight: 700; color: var(--acento-texto); text-transform: uppercase; letter-spacing: 0.06em; }
 .mensaje .rotulo { margin-top: var(--espacio-1); }
+.mensaje .rotulo-ia { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--texto-suave); }
 .pensando { color: var(--texto-suave); margin: 0; }
 .sugerencias { list-style: none; padding: 0; margin: var(--espacio-3) 0; display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .formulario { display: grid; gap: var(--espacio-2); margin-top: var(--espacio-3); }
 /* Voz (Sol): "Escuchar" en los mensajes de Horizonte y "Responder con tu voz" (el mismo tamaño táctil que los demás botones) */
 .boton.voz-leer { min-height: var(--toque); margin-top: var(--espacio-2); padding: 0 var(--espacio-3); background: var(--superficie); color: var(--acento-texto); border-color: var(--borde); font-size: var(--texto-sm); box-shadow: none; }
 .voz-microfono { display: grid; gap: var(--espacio-2); margin: var(--espacio-2) 0; }
+.voz-fila { display: flex; gap: var(--espacio-2); }
+.voz-fila .boton.ancho { flex: 1; width: auto; min-width: 0; }
+.boton-info { flex: none; width: var(--toque-boton); padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.voz-microfono [hidden] { display: none; }
 .boton.grabando { border-color: var(--acento); background: var(--superficie-2); }
 
 /* Esto entendí */
@@ -217,6 +248,174 @@ textarea { resize: vertical; }
 .ojo { background: var(--crema); color: var(--sobre-crema); }
 .frase-final { margin-top: var(--espacio-4); font-weight: 600; text-align: center; }
 
+/* Explorar qué hay: áreas del catálogo (1 columna en el celular, 2 desde 600 px, 3 en escritorio) */
+.explorar-vista .aviso { margin-bottom: var(--espacio-3); }
+.explorar-vista > .boton.secundario { margin-bottom: var(--espacio-3); }
+.areas { display: grid; grid-template-columns: 1fr; gap: var(--espacio-2); margin-bottom: var(--espacio-3); }
+.tarjeta.area { display: flex; align-items: center; gap: var(--espacio-3); min-height: 72px; border-left: 6px solid var(--acento-area, var(--area-0)); }
+.tarjeta.area:hover { border-color: var(--acento-area, var(--area-0)); box-shadow: var(--sombra-1); }
+.tarjeta.area[aria-pressed="true"] { border-left-color: var(--acento-area, var(--area-0)); }
+.acento-0 { --acento-area: var(--area-0); } .acento-1 { --acento-area: var(--area-1); } .acento-2 { --acento-area: var(--area-2); } .acento-3 { --acento-area: var(--area-3); }
+.acento-4 { --acento-area: var(--area-4); } .acento-5 { --acento-area: var(--area-5); } .acento-6 { --acento-area: var(--area-6); } .acento-7 { --acento-area: var(--area-7); } .acento-8 { --acento-area: var(--area-8); }
+/* Más específico que la marca ✓ de las tarjetas (`.tarjeta > [aria-hidden]`), que también es un hijo aria-hidden del botón */
+.tarjeta.area > .area-icono { flex: none; width: 40px; min-width: 40px; height: 40px; margin: 0; display: grid; place-items: center; border-radius: var(--radio-chico); background: var(--acento-area, var(--area-0)); color: var(--blanco); line-height: 1; }
+.area-texto { display: flex; flex-direction: column; align-items: flex-start; gap: var(--espacio-1); min-width: 0; }
+.area-nombre { font-weight: 700; }
+.area-cantidad { display: inline-block; padding: 1px 10px; border-radius: var(--radio-pildora); background: var(--superficie-2); color: var(--texto-suave); font-size: var(--texto-xs); font-weight: 700; }
+/* Filtro por tipo: control segmentado (en el celular, una columna; desde 600 px, en fila) */
+.segmentado { display: flex; flex-direction: column; margin-bottom: var(--espacio-3); border: var(--linea-fuerte) solid var(--borde); border-radius: var(--radio-chico); background: var(--superficie); overflow: hidden; }
+.segmento { min-height: var(--toque-boton); min-width: var(--toque); padding: 0 var(--espacio-3); border: 0; border-top: var(--linea) solid var(--borde-suave); background: none; color: var(--texto); font: 600 var(--texto-md) var(--fuente-texto); text-align: left; cursor: pointer; }
+.segmento:first-child { border-top: 0; }
+.segmento:hover { background: var(--superficie-2); }
+.segmento[aria-pressed="true"] { background: var(--ambar); box-shadow: inset 0 0 0 var(--linea-fuerte) var(--dorado); font-weight: 700; }
+.segmento > [aria-hidden="true"] { display: inline-block; min-width: 1.4em; margin-right: var(--espacio-1); border-radius: var(--radio-pildora); background: var(--noche); color: var(--ambar); text-align: center; font-weight: 700; line-height: 1.4; }
+/* Estado vacío amable: Lucero pensando sobre su fondo, junto al texto */
+.vacio-explorar { margin: var(--espacio-2) 0 var(--espacio-3); }
+/* Dónde mirar: enlaces a sitios de otras instituciones */
+.donde-mirar { margin: var(--espacio-4) 0 var(--espacio-3); padding: var(--espacio-3); border: var(--linea) solid var(--borde-suave); border-radius: var(--radio); background: var(--superficie); }
+.donde-mirar .titulo-seccion { font-size: var(--texto-lg); }
+.enlaces-externos { list-style: none; margin: var(--espacio-2) 0 0; padding: 0; display: grid; gap: var(--espacio-2); }
+.enlaces-externos a { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: var(--toque-boton); padding: var(--espacio-2) var(--espacio-3); border: var(--linea-fuerte) solid var(--borde); border-radius: var(--radio-chico); color: var(--acento-texto); text-decoration: none; }
+.enlaces-externos a:hover { background: var(--superficie-2); }
+.enlace-texto { font-weight: 700; text-decoration: underline; }
+.enlace-texto::after { content: " ↗"; }
+.enlace-fuera { font-size: var(--texto-xs); font-weight: 600; color: var(--texto-suave); }
+/* «Dónde estudiar»: mapa del Perú (arriba en el celular, a la izquierda en escritorio) y panel con la lista */
+.vistas { margin-bottom: var(--espacio-3); }
+.donde-columnas { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); }
+.mapa-peru { position: relative; padding: var(--espacio-3) var(--espacio-3) var(--espacio-2); border-radius: var(--radio); overflow: hidden; background: var(--mapa-fondo); }
+.mapa-lienzo { position: relative; max-width: 480px; margin: 0 auto; }
+.mapa-lienzo svg { display: block; width: 100%; height: auto; }
+.mapa-peru :focus-visible { outline-color: var(--dorado); }
+.dep { stroke: var(--mapa-borde); stroke-width: 1.1; stroke-linejoin: round; cursor: pointer; }
+.dep.nivel-0 { fill: var(--mapa-n0); } .dep.nivel-1 { fill: var(--mapa-n1); } .dep.nivel-2 { fill: var(--mapa-n2); } .dep.nivel-3 { fill: var(--mapa-n3); } .dep.nivel-4 { fill: var(--mapa-n4); }
+/* Señalada (ratón o foco): brillo y borde claro, sin perder el color de la cantidad. Lima tiene dos formas: se resaltan las dos */
+.dep:hover, .dep.hov { stroke: var(--blanco); stroke-width: 2; filter: var(--mapa-brillo); }
+.dep:focus-visible { stroke: var(--blanco); stroke-width: 3; }
+.dep.sel { fill: var(--coral-mapa); stroke: var(--blanco); stroke-width: 2.4; filter: var(--mapa-brillo-fuerte); }
+.boton-callao { position: absolute; left: 0; transform: translateY(-50%); min-width: 72px; min-height: var(--toque); padding: 0 var(--espacio-2); border: var(--linea-fuerte) solid var(--dorado); border-radius: var(--radio-pildora); background: var(--mapa-borde); color: var(--blanco); font: 700 var(--texto-xs) var(--fuente-texto); cursor: pointer; }
+.boton-callao.sel { background: var(--dorado); color: var(--texto); }
+.mapa-mar { position: absolute; left: var(--espacio-3); bottom: var(--espacio-5); max-width: 8em; font-size: var(--texto-xs); font-weight: 600; line-height: 1.6; letter-spacing: 0.2em; text-transform: uppercase; color: var(--mapa-mar); pointer-events: none; }
+.mapa-norte { position: absolute; right: var(--espacio-3); top: var(--espacio-3); font-size: var(--texto-xs); font-weight: 700; color: var(--mapa-claro); pointer-events: none; }
+.mapa-etiqueta { min-height: 1.5em; margin: var(--espacio-1) 0 0; text-align: center; font-size: var(--texto-sm); font-weight: 600; color: var(--blanco); }
+.mapa-leyenda { list-style: none; margin: var(--espacio-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espacio-2) var(--espacio-3); font-size: var(--texto-xs); font-weight: 600; }
+.mapa-leyenda li { display: inline-flex; align-items: center; gap: var(--espacio-1); }
+.muestra { width: 18px; height: 14px; border: var(--linea) solid var(--borde); border-radius: 4px; }
+.muestra.nivel-0 { background: var(--mapa-n0); } .muestra.nivel-1 { background: var(--mapa-n1); } .muestra.nivel-2 { background: var(--mapa-n2); } .muestra.nivel-3 { background: var(--mapa-n3); } .muestra.nivel-4 { background: var(--mapa-n4); }
+.donde-panel { min-width: 0; }
+.donde-lista { margin-top: var(--espacio-3); }
+.donde-panel .campo { margin-top: 0; }
+.boton-sin-region { margin-top: var(--espacio-2); }
+.boton-sin-region[aria-pressed="true"] { background: var(--ambar); border-color: var(--noche); }
+.universidades { list-style: none; margin: var(--espacio-2) 0 0; padding: 0; display: grid; gap: var(--espacio-2); }
+.universidad { padding: var(--espacio-3); border: var(--linea) solid var(--borde-suave); border-radius: var(--radio-chico); background: var(--superficie); overflow-wrap: anywhere; }
+.universidad h3 { margin: 0; font-size: var(--texto-lg); line-height: 1.3; }
+.universidad p { margin: var(--espacio-1) 0 0; }
+.enlace-tuni { display: flex; flex-direction: column; justify-content: center; min-height: var(--toque); margin-top: var(--espacio-2); color: var(--acento-texto); text-decoration: none; }
+@media (min-width: 900px) {
+  .donde-columnas { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .donde-mapa { position: sticky; top: var(--espacio-3); }
+  .mapa-lienzo svg { max-height: 74vh; }
+}
+@media (min-width: 600px) {
+  .areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .segmentado { display: inline-flex; flex-direction: row; border-radius: var(--radio-pildora); }
+  .segmentado.vistas { display: flex; width: fit-content; } /* en su propia línea, no pegado a «Volver» */
+  .segmento { border-top: 0; border-left: var(--linea) solid var(--borde-suave); text-align: center; }
+  .segmento:first-child { border-left: 0; }
+  .enlaces-externos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 600px) and (max-width: 899px) { .explorar-vista .rutas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ===== Escritorio (900 px o más) =====
+   En menos de 900 px la barra lateral y el panel derecho no existen (display: none) y todo queda como en el celular. */
+.lado, .der, .barra-panel { display: none; }
+@media screen and (min-width: 900px) {
+  /* Pantallas con marco: barra lateral fija de 250 px + cabecera y contenido (+ panel derecho de 300 px en el chat) */
+  .pantalla.marco { display: grid; grid-template-columns: var(--lado-ancho) minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-items: start; }
+  .pantalla.con-lateral { grid-template-columns: var(--lado-ancho) minmax(0, 1fr) var(--panel-ancho); }
+  .marco > .banda-prueba { grid-column: 2; grid-row: 1; }
+  .lado { display: flex; flex-direction: column; gap: var(--espacio-3); grid-column: 1; grid-row: 1 / 4; position: sticky; top: 0; height: 100vh; padding: 22px var(--espacio-3); background: linear-gradient(180deg, var(--img) 0, var(--lado-fin) 100%); color: var(--sobre-cielo); overflow-y: auto; }
+  .lado .lucero { align-self: center; flex: none; }
+  .lado .marca-lado { margin: 0; text-align: center; font-family: var(--fuente-marca); font-weight: 800; font-size: 1.75rem; line-height: 1.1; letter-spacing: 0; color: var(--crema-fondo); }
+  .lado .marca-lado strong { font-weight: inherit; }
+  .lado .pasos { display: flex; flex-direction: column; gap: var(--espacio-1); margin: 0; font-size: var(--texto-md); }
+  .lado .pasos li { display: flex; align-items: center; gap: 10px; min-height: var(--toque-boton); padding: 0 12px; border-top: 0; border-radius: var(--radio-chico); font-weight: 600; color: var(--lado-texto); }
+  .lado .pasos li::before { content: ""; width: 14px; height: 14px; flex: none; border: var(--linea-fuerte) solid var(--lado-punto); border-radius: 50%; }
+  .lado .pasos li.hecho { color: var(--sobre-cielo); }
+  .lado .pasos li[aria-current] { background: var(--lado-activo); color: var(--sobre-cielo); }
+  .lado .pasos li[aria-current]::before { background: var(--dorado); border-color: var(--dorado); box-shadow: 0 0 10px var(--lado-brillo); }
+  /* Foco sobre la barra oscura: dorado (el azul medio casi no se ve ahí) */
+  .lado :focus-visible { outline-color: var(--dorado); }
+  .lado .pasos li.lugar { padding: 0; }
+  .lado .pasos li.lugar::before { margin-left: 12px; border-style: dashed; border-color: var(--dorado); }
+  .paso-lugar { flex: 1; min-width: 0; min-height: var(--toque-boton); padding: 0 12px 0 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; border: 0; border-radius: var(--radio-chico); background: none; color: var(--sobre-cielo); font: 600 var(--texto-md) var(--fuente-texto); text-align: left; cursor: pointer; }
+  .paso-lugar:hover { background: var(--lado-aviso); }
+  .tu-lugar { font-size: var(--texto-xs); font-weight: 600; color: var(--dorado); }
+  /* «Explorar»: grupo aparte debajo de los pasos, separado por una línea fina */
+  .lado-explorar { padding-top: var(--espacio-2); border-top: var(--linea) solid var(--lado-linea); }
+  .lado-item { width: 100%; display: flex; align-items: center; gap: 10px; min-height: var(--toque-boton); padding: 0 12px; border: 0; border-radius: var(--radio-chico); background: none; color: var(--lado-texto); font: 600 var(--texto-md) var(--fuente-texto); text-align: left; cursor: pointer; }
+  .lado-item:hover:not([aria-current]):not(:disabled) { background: var(--lado-aviso); color: var(--sobre-cielo); }
+  .lado-item:disabled { opacity: 0.55; cursor: not-allowed; }
+  .lado-item[aria-current] { background: var(--lado-activo); color: var(--sobre-cielo); cursor: default; }
+  .lado-item[aria-current] svg { color: var(--dorado); }
+  .lado .aviso { margin: auto 0 0; padding: var(--espacio-3); background: var(--lado-aviso); color: var(--lado-aviso-texto); font-size: var(--texto-sm); }
+  .lado .aviso p { margin: 0 0 var(--espacio-2); }
+  .lado .aviso p:last-child { margin: 0; }
+  /* El aviso ya está en la barra: no se repite dentro del contenido; ni la marca ni los pasos del celular */
+  .marco .cuerpo .aviso[aria-label="Antes de empezar"], .marco .cuerpo > .pasos, .marco .cabecera-texto strong { display: none; }
+  .pantalla:has(.espera) .lado .lucero, .celebra .lucero { display: none; }
+  .celebra { padding: var(--espacio-3) var(--espacio-4); }
+
+  .marco .cabecera { grid-column: 2; grid-row: 2; margin: 26px 34px 0; border-radius: var(--radio); }
+  .marco .cabecera-texto { max-width: none; margin: 0; padding: var(--espacio-4) var(--espacio-4) var(--espacio-4); }
+  .marco .cabecera h1 { font-size: 2rem; }
+  .marco .cuerpo { grid-column: 2; grid-row: 3; max-width: none; margin: 0; padding: var(--espacio-4) 34px var(--espacio-5); }
+  .marco .cuerpo > section { max-width: var(--ancho-lectura); }
+  .marco .cuerpo > section.explorar-vista { max-width: none; }
+  .areas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .marco .cuerpo > section[aria-label="Conversación"], .marco .cuerpo > section[aria-label="Tus rutas"] { max-width: none; }
+  .marco .cuerpo > section[aria-label="Conversación"] .mensaje { max-width: 40rem; }
+
+  /* Panel derecho del chat: «Esto entendí» como resumen, sin sus botones (el chat sigue siendo el camino) */
+  .der { display: block; grid-column: 3; grid-row: 1 / 4; position: sticky; top: 0; height: 100vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--borde-suave) transparent; padding: 22px var(--espacio-3); background: var(--panel-fondo); border-left: var(--linea) solid var(--panel-borde); }
+  .der[hidden] { display: none; }
+  .der::-webkit-scrollbar { width: 8px; }
+  .der::-webkit-scrollbar-thumb { background: var(--borde-suave); border-radius: var(--radio-pildora); }
+  .der .acciones { display: none; }
+  .der .titulo-seccion { font-size: var(--texto-lg); }
+  /* «Está bien no saber todavía»: compacto, con Lucero a la izquierda del texto */
+  .der .nosabe { flex-direction: row; align-items: center; text-align: left; gap: var(--espacio-1); padding: var(--espacio-2) var(--espacio-3) var(--espacio-2) var(--espacio-1); }
+  .der .nosabe .lucero { width: 80px; height: 80px; }
+  .der .nosabe p { font-size: var(--texto-sm); }
+  /* Las 12 tarjetas, compactas (siguen siendo botones con aria-pressed y el estado mixto «–»); de 900 a 1199 px, una columna */
+  .der .tarjetas { grid-template-columns: 1fr; gap: var(--espacio-1); }
+  .der .tarjeta { min-height: var(--toque); padding: var(--espacio-0) 10px; font-size: var(--texto-sm); line-height: 1.25; }
+  /* Botón «Ocultar panel / Mostrar panel» (solo en pantallas anchas) y, con el panel oculto, la columna central ocupa el ancho libre */
+  .barra-panel { display: flex; justify-content: flex-end; margin-bottom: var(--espacio-3); }
+  .pantalla.con-lateral.sin-panel { grid-template-columns: var(--lado-ancho) minmax(0, 1fr); }
+
+  /* Rutas: grilla de 3 columnas */
+  .rutas { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .tarjeta-ruta { min-width: 0; overflow-wrap: anywhere; }
+
+  /* Portada: dos columnas. A la izquierda el cielo con Lucero; a la derecha el aviso y «Empezar» */
+  .pantalla > .cielo { display: grid; grid-template-columns: var(--portada-izq) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-content: stretch; min-height: 760px; background: var(--cielo-escritorio); }
+  .cielo-contenido { display: contents; text-align: left; }
+  .cielo-contenido > .marca { grid-column: 1; grid-row: 1; padding: 56px 56px 0; }
+  .cielo h1 { grid-column: 1; grid-row: 2; margin: var(--espacio-3) 0 0; padding: 0 56px; max-width: 34rem; font-size: clamp(2.5rem, 4vw, 3.5rem); }
+  .cielo-contenido > .entradilla { grid-column: 1; grid-row: 3; margin: var(--espacio-3) 0 0; padding: 0 56px; max-width: 34rem; }
+  .cielo-contenido > .lucero { grid-column: 1; grid-row: 4; align-self: center; justify-self: center; width: 300px; height: 300px; margin: var(--espacio-4) 0 clamp(110px, 10vw, 170px); }
+  .cielo-contenido > .panel { grid-column: 2; grid-row: 1 / -1; margin: 0; border-radius: 0; box-shadow: none; background: var(--fondo); display: flex; flex-direction: column; justify-content: center; gap: var(--espacio-3); padding: 70px 56px; }
+  .cielo-contenido > .panel .boton.principal, .cielo-contenido > .panel > .boton.secundario { max-width: 360px; }
+  .cielo .paisaje { width: var(--portada-izq); height: clamp(200px, 21.3vw, 340px); } /* 21,3 vw = la proporción del dibujo (360 × 150) a ese ancho: sin recortes */
+}
+
+/* Desde 1200 px el panel de la derecha se ensancha (320 a 420 px) y las tarjetas pasan a 2 columnas */
+@media screen and (min-width: 1200px) {
+  .pantalla.con-lateral { grid-template-columns: var(--lado-ancho) minmax(0, 1fr) var(--panel-ancho-grande); }
+  .der .tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (min-width: 720px) {
   .cuerpo { padding-top: var(--espacio-4); }
@@ -239,7 +438,7 @@ textarea { resize: vertical; }
 
 /* La hoja para casa se imprime clara, sin paisaje ni botones (los colores vienen de las variables de impresión). */
 @media print {
-  .noprint, .cabecera, .pasos, .banda-prueba, .paisaje, .mascota, .avatar { display: none; }
+  .noprint, .cabecera, .pasos, .banda-prueba, .paisaje, .mascota, .avatar, .lado, .der { display: none; }
   body { background: var(--fondo); font-size: 12pt; }
   .pantalla { min-height: 0; display: block; }
   .cuerpo { max-width: none; padding: 0; }

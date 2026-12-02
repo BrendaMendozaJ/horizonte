@@ -1,4 +1,5 @@
 // Piezas pequeñas que se repiten.
+import { AVISO_PREGUNTAS_FIJAS } from '../textos.js';
 
 /** Aviso de privacidad y de límites. El mismo en la portada y en el chat. */
 export function AvisoPrivacidad({ simulado }) {
@@ -9,6 +10,8 @@ export function AvisoPrivacidad({ simulado }) {
         {simulado ? 'Ahora estás en modo de prueba: no hay IA, solo un guion fijo.' : 'Es una IA y puede equivocarse.'}
       </p>
       <p>No escribas tu nombre, DNI, colegio, teléfono ni dirección.</p>
+      {/* Con IA real: la distinción «pregunta fija / escrito con IA» va aquí, en una línea, y no en cada burbuja del chat. */}
+      {!simulado && <p>{AVISO_PREGUNTAS_FIJAS}</p>}
     </aside>
   );
 }

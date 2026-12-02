@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { proponerEtiquetas } from '../../backend/dominio/propuestas.js';
 import { perfilSinDatos } from '../../backend/dominio/sinDatos.js';
-import { BOTON_IDEAS, BOTON_RUTAS, TEXTO_CONFIRMAR_VACIO, TEXTO_ESPERA_RUTAS } from '../textos.js';
+import { BOTON_IDEAS, BOTON_RUTAS, ENLACE_EXPLORAR, TEXTO_CONFIRMAR_VACIO, TEXTO_ESPERA_RUTAS } from '../textos.js';
 import { TARJETAS } from '../tarjetas.js';
 import Actividades, { alternarEtiqueta, alternarTarjeta } from './Actividades.jsx';
 import Mascota from './Mascota.jsx';
@@ -20,7 +20,7 @@ function Grupo({ titulo, ayuda, children }) {
 }
 
 /** "Esto entendí": la puerta. El estudiante revisa y corrige; sin confirmar no hay rutas. */
-export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso, onCambiar, onConfirmar, onCorregir, onReintentar }) {
+export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso, onCambiar, onConfirmar, onCorregir, onReintentar, onExplorar }) {
   const [verTodas, setVerTodas] = useState(false);
   const quitar = (campo, valor) => onCambiar({ ...perfil, [campo]: perfil[campo].filter((x) => x !== valor) });
   const quitarNota = (curso) => {
@@ -47,7 +47,14 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
         {sinIntereses && (
           <div className="nosabe">
             <Mascota pose="pensando" tamano={112} />
-            <p>{TEXTO_CONFIRMAR_VACIO}</p>
+            <div>
+              <p>{TEXTO_CONFIRMAR_VACIO}</p>
+              {onExplorar && (
+                <button type="button" className="boton enlace" onClick={onExplorar} disabled={ocupado}>
+                  {ENLACE_EXPLORAR}
+                </button>
+              )}
+            </div>
           </div>
         )}
         <ul className="etiquetas">

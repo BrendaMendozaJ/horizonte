@@ -225,7 +225,7 @@ describe('movimiento', () => {
     const recorrer = (dir) => readdirSync(dir, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? recorrer(`${dir}/${e.name}`) : archivos.push(`${dir}/${e.name}`)));
     recorrer('src');
     expect(archivos.filter((f) => /\.gif$/i.test(f))).toEqual([]);
-    const permitidos = new Set(['react', 'react-dom/client', 'react-dom/server', '@fontsource/figtree/400.css', '@fontsource/figtree/600.css', '@fontsource/figtree/700.css', '@fontsource/fraunces/500-italic.css']);
+    const permitidos = new Set(['react', 'react-dom/client', 'react-dom/server', '@fontsource/figtree/400.css', '@fontsource/figtree/600.css', '@fontsource/figtree/700.css', '@fontsource/fraunces/500-italic.css', '@fontsource/baloo-2/latin-800.css']);
     for (const f of archivos.filter((x) => /\.(jsx?|mjs)$/.test(x))) {
       for (const m of readFileSync(f, 'utf8').matchAll(/^import[^'"]*['"]([^'"./][^'"]*)['"]/gm)) expect(permitidos.has(m[1]), `${f} importa ${m[1]}`).toBe(true);
     }

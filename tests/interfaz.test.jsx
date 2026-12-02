@@ -41,7 +41,7 @@ describe('tarjeta de ruta (recibo de evidencia)', () => {
   it('el texto del modo de prueba es una plantilla del código: dice "Reglas de Horizonte" y nunca "Interpretación de la IA"', () => {
     expect(p03[0].origen.porque).toBe('plantilla');
     const html = renderToStaticMarkup(<TarjetaRuta ruta={p03[0]} modo="simulado" presupuesto={600} />);
-    expect(html).toContain('Reglas de Horizonte (no es de la IA)');
+    expect(html).toContain('<span class="rotulo">Reglas de Horizonte</span>'); // en la tarjeta, la etiqueta es corta
     expect(html).not.toContain('Interpretación de la IA');
   });
 
@@ -51,7 +51,7 @@ describe('tarjeta de ruta (recibo de evidencia)', () => {
     const plantilla = { ...p03[0], origen: { porque: 'plantilla' } };
     const h = renderToStaticMarkup(<TarjetaRuta ruta={plantilla} modo="bedrock" presupuesto={600} />);
     expect(h).not.toContain('Interpretación de la IA');
-    expect(h).toContain('Reglas de Horizonte (no es de la IA)');
+    expect(h).toContain('<span class="rotulo">Reglas de Horizonte</span>');
   });
 
   it('en modo de prueba, un texto "ia" se rotula como texto de prueba, nunca como IA', () => {

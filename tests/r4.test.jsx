@@ -27,9 +27,11 @@ describe('recibo de evidencia en la lista de rutas', () => {
   it('explica de dónde sale cada bloque y rotula cada origen', () => {
     const h = html();
     expect(h).toMatch(/Cada bloque dice de dónde sale/);
-    expect(h).toContain('Tú dijiste · de tu perfil');
-    expect(h).toContain('Requisitos · del catálogo');
-    expect(h).toContain('Salidas laborales · del catálogo');
+    // Etiquetas de procedencia cortas: siguen distinguiendo lo que viene del perfil, del catálogo o de las reglas/IA
+    expect(h).toContain('Tú dijiste · perfil');
+    expect(h).toContain('Tus notas · perfil y catálogo');
+    expect(h).toContain('Requisitos · catálogo');
+    expect(h).toContain('Salidas laborales · catálogo');
     expect(h).toContain('Costo referencial');
   });
   it('cada tarjeta tiene su botón "Cómo llego" con el nombre de la ruta, y hay un botón para la hoja de casa', () => {

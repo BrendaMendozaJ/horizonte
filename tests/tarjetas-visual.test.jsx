@@ -123,7 +123,7 @@ describe('tarjetas de ruta: tipo, duración y "Para explorar" bien diferenciados
     expect((h.match(/<article/g) ?? []).length).toBeGreaterThanOrEqual(3);
     expect(h).toContain('Cómo llego');
     expect(h).toContain('Es una guía para conversar, no una decisión.');
-    expect(h).toContain('Salidas laborales · del catálogo');
+    expect(h).toContain('Salidas laborales · catálogo');
   });
 });
 

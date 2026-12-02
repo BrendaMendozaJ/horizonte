@@ -15,7 +15,32 @@ Horizonte usa **el catálogo que entrega el reto**: el CSV de 40 carreras y prog
 - El código copia estos datos tal cual a lo que ve el estudiante; el modelo de IA nunca los escribe.
 - Los perfiles de estudiantes (`data/perfiles.csv`) son **ficticios**.
 
-Ninguna fuente de la sección 2 está integrada hoy en la app ni en el catálogo.
+Ninguna fuente de la sección 2 está integrada hoy en la app ni en el catálogo (la lista de la Sunedu de la sección 1.1 sí, solo para «Dónde estudiar»; no cambia el catálogo de carreras).
+
+### 1.1 Lista oficial de universidades licenciadas (Sunedu) — integrada el 2 de diciembre de 2026
+
+- **Qué es:** la tabla de universidades con licencia institucional que publica la Sunedu. Es la fuente de la vista «Dónde estudiar» (`data/universidades.csv`).
+- **URL:** https://www.sunedu.gob.pe/lista-de-universidades-licenciadas/
+- **Fecha de acceso:** 02/12/2026. **Fecha que dice la página:** «A la fecha (25/08/2026)».
+- **Copia usada:** `data/fuentes/sunedu-licenciadas.html`, guardada por el equipo. Claude extrajo la tabla de ese archivo con `node scripts/extraer-universidades.mjs`; **no abrió la dirección web**.
+- **Qué se copió:** nombre, departamento, provincia, tipo de gestión y fecha de licenciamiento, tal como vienen en la página.
+- **Cuántas:** la tabla de universidades tiene **105 filas**. El texto de la página dice «**107** universidades cuentan con licencia institucional vigente». La página trae además una segunda tabla con **2 escuelas de posgrado**, que no se incluyen: 105 + 2 = 107. La página no explica el total; que la diferencia sean esas 2 escuelas es una inferencia de la suma.
+- **Filas que no cuadran (no se corrigieron):** dos traen en «departamento/provincia» algo que no es uno de los 25 departamentos:
+  - Universidad José Carlos Mariátegui de Moquegua: «Mariscal Nieto/Moquegua».
+  - Universidad Privada de Trujillo: «Laredo/Trujillo».
+  La app las muestra aparte, como «Sin región clara en la página», con el texto original. **Pendiente:** que una persona del equipo decida cómo tratarlas.
+- **Limitaciones:**
+  - **No dice qué carreras ofrece cada universidad** (para eso se enlaza a TUNI.pe).
+  - **No incluye institutos técnicos** ni escuelas de posgrado.
+  - **La página no ofrece descarga** de los datos: se copió de la página guardada, y puede cambiar sin aviso.
+  - Es una foto a la fecha de la página: licencias nuevas, vencidas o cambios de sede posteriores no aparecen.
+  - La licencia y los términos de reutilización están **SIN VERIFICAR**.
+
+### 1.2 Geometría del mapa del Perú (Natural Earth) — integrada el 2 de diciembre de 2026
+
+- **Qué es:** las formas de los departamentos que dibuja el mapa de «Dónde estudiar»: `data/fuentes/peru-departamentos.json` (26 formas para 25 departamentos; Lima viene en dos).
+- **Fuente:** Natural Earth, de dominio público (según indicó el equipo). Sitio: https://www.naturalearthdata.com/ — **Claude no lo abrió ni comprobó la licencia**. El archivo (ya simplificado y proyectado a un dibujo de 520 × 762) y el prototipo `data/fuentes/mapa-prototipo.html` los entregó el equipo.
+- **Limitaciones:** es un dibujo simplificado para orientarse, **no cartografía oficial**: los límites son aproximados y no sirven para uso legal ni para medir distancias. El Callao es tan pequeño que tiene un botón aparte. La capa de la versión y la fecha de descarga de Natural Earth están **SIN VERIFICAR**.
 
 ## 2. Fuentes oficiales identificadas para una fase siguiente
 

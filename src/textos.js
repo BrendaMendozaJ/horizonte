@@ -2,14 +2,13 @@
 export const ROTULO_PRUEBA = 'Texto de prueba (sin IA)';
 export const esSimulado = (modo) => modo === 'simulado';
 
-export const ROTULO_SALUDO = 'Pregunta fija de Horizonte (no es de la IA)'; // el saludo y todas las preguntas del banco fijo
 export const ROTULO_REGLAS = 'Reglas de Horizonte (no es de la IA)';
 /**
  * Rótulo de un texto de la ruta según quién lo escribió. `origen` lo pone el servidor: 'ia' si el texto del modelo pasó
  * la validación, 'plantilla' si el código lo cambió por una frase fija. `textoIA` es el rótulo cuando sí lo escribió la IA.
  */
-export const rotuloTexto = (origen, modo, textoIA = 'Interpretación de la IA') =>
-  origen === 'plantilla' ? ROTULO_REGLAS : esSimulado(modo) ? ROTULO_PRUEBA : textoIA;
+export const rotuloTexto = (origen, modo, textoIA = 'Interpretación de la IA', textoReglas = ROTULO_REGLAS) =>
+  origen === 'plantilla' ? textoReglas : esSimulado(modo) ? ROTULO_PRUEBA : textoIA;
 
 // Texto FIJO ante señales de riesgo (angustia fuerte, ideas de morir o hacerse daño, violencia). No lo escribe la IA ni el servidor:
 // el servidor solo manda la señal { tipo: 'riesgo' } y la pantalla muestra esto. Lo entregó el equipo tal cual.
@@ -62,3 +61,69 @@ export const AVISO_VOZ = 'Tu voz se convierte en texto con un servicio externo (
 
 // Etiqueta de las rutas que coinciden con lo que la persona dijo (tienen al menos un interés en común). Texto nuevo: pendiente de revisión por una persona del equipo.
 export const ETIQUETA_ENCAJA = 'Encaja con lo que dijiste';
+
+// Botón que oculta o muestra el panel «Esto entendí» a la derecha del chat (solo en pantallas anchas). Texto nuevo: pendiente de revisión del equipo.
+export const BOTON_OCULTAR_PANEL = 'Ocultar panel';
+export const BOTON_MOSTRAR_PANEL = 'Mostrar panel';
+
+// «Explorar qué hay»: mirar el catálogo sin responder nada. TODOS estos textos son nuevos: pendientes de revisión por una persona del equipo.
+export const BOTON_EXPLORAR_PORTADA = 'Prefiero mirar primero qué hay';
+export const ENLACE_EXPLORAR = 'Mirar qué hay en el catálogo';
+export const TITULO_EXPLORAR = 'Explorar qué hay';
+export const TEXTO_EXPLORAR_AVISO = 'Estás mirando el catálogo de Horizonte. No sé nada de ti en esta vista. No hay un orden de mejor a peor.';
+export const ETIQUETA_EXPLORAR_MIRANDO = 'Para explorar: la elegiste mirando, no por tus respuestas';
+export const TEXTO_EXPLORAR_CARGANDO = 'Cargando el catálogo…';
+export const TEXTO_EXPLORAR_ELIGE = 'Elige un área para ver sus rutas.';
+export const TEXTO_EXPLORAR_VACIO = 'Por ahora, en el catálogo no hay rutas de ese tipo en esta área. Prueba con otro tipo o con «Todas».';
+export const ROTULO_EXPLORAR_AREAS = 'Áreas del catálogo';
+export const ROTULO_EXPLORAR_TIPO = 'Tipo de estudio';
+export const FILTRO_TODAS = 'Todas';
+export const BOTON_VOLVER_EXPLORAR = 'Volver';
+export const cantidadDeRutas = (n) => (n === 1 ? '1 ruta' : `${n} rutas`);
+export const tituloRutasDeArea = (area) => `Rutas del área ${area}`;
+
+// Menos texto en pantalla (Tarea D). TODOS pendientes de revisión por una persona del equipo.
+// La distinción «pregunta fija / escrito con IA» ya no va en cada burbuja: va en UNA línea del recuadro «Horizonte te orienta…».
+export const AVISO_PREGUNTAS_FIJAS = 'Las preguntas son fijas; la IA solo ayuda a entenderte y a explicar.';
+export const ROTULO_ESCRITO_CON_IA = 'Escrito con IA';
+export const ROTULO_REGLAS_CORTO = 'Reglas de Horizonte'; // en las tarjetas de ruta (la IA se rotula aparte: «Interpretación de la IA»)
+export const ETIQUETA_INFO_VOZ = 'Información sobre el uso de tu voz';
+
+// Barra lateral (solo escritorio): «Explorar» y «tu lugar».
+export const ETIQUETA_LADO_EXPLORAR = 'Explorar';
+export const TEXTO_TU_LUGAR = 'tu lugar';
+
+// Explorar qué hay: «Dónde mirar» (sitios de otras instituciones; no son de Horizonte).
+export const ROTULO_DONDE_MIRAR = 'Dónde mirar';
+export const TEXTO_DONDE_MIRAR = 'Para ver programas y universidades licenciadas de verdad, mira estos sitios de otras instituciones. Horizonte no los controla.';
+export const TEXTO_SE_ABRE_FUERA = 'Se abre fuera de Horizonte';
+export const ENLACES_DONDE_MIRAR = [
+  { id: 'tuni', texto: 'TUNI.pe: programas y universidades licenciadas (Sunedu)', url: 'https://www.tuni.pe/' },
+  { id: 'sunedu', texto: 'Consulta de universidades licenciadas (gob.pe/sunedu)', url: 'https://www.gob.pe/institucion/sunedu/pages/11262-consultar-si-una-universidad-esta-licenciada-por-la-sunedu' },
+];
+
+
+// «Dónde estudiar» (universidades licenciadas por la Sunedu). TODOS pendientes de revisión por una persona del equipo.
+export const ROTULO_VISTAS = 'Vistas de Explorar';
+export const VISTA_AREAS = 'Por áreas';
+export const VISTA_ESTUDIAR = 'Dónde estudiar';
+// Aviso fijo, con el texto que pidió el equipo.
+export const AVISO_UNIVERSIDADES = 'Lista oficial de universidades licenciadas por la Sunedu al 25/08/2026. Puede haber cambiado: verifica en TUNI.pe antes de decidir. No incluye institutos técnicos.';
+export const ETIQUETA_REGION = '¿Dónde quieres mirar?';
+export const OPCION_ELEGIR_REGION = 'Elige una región';
+export const TEXTO_ELIGE_REGION = 'Toca una región en el mapa o elígela en el menú.';
+export const ROTULO_MAPA = 'Mapa del Perú por departamentos';
+export const TEXTO_LEYENDA_MAPA = 'Color según cuántas universidades hay. El número está en el menú y en la lista.';
+export const NIVELES_DEL_MAPA = ['Ninguna', '1 o 2', '3 o 4', '5 a 9', '10 o más'];
+export const ROTULO_OCEANO = 'Océano Pacífico';
+export const ROTULO_NORTE = '↑ N';
+export const ROTULO_SIN_REGION = 'Sin región clara en la página';
+export const TEXTO_SIN_REGION = 'En la página de la Sunedu estas universidades traen un departamento que no es uno de los 25. Las mostramos tal como vienen, sin corregirlas.';
+export const TEXTO_REGION_VACIA = 'En esta lista no aparece ninguna universidad licenciada en esta región. Puedes mirar otra región o buscar en TUNI.pe.';
+export const TEXTO_CARGANDO_UNIVERSIDADES = 'Cargando la lista de universidades…';
+export const ENLACE_CARRERAS_TUNI = 'Ver qué carreras ofrece en TUNI.pe';
+export const ROTULO_PROVINCIA = 'Provincia';
+export const ROTULO_LICENCIADA = 'Licenciada desde';
+export const cantidadDeUniversidades = (n) => (n === 1 ? '1 universidad' : `${n} universidades`);
+export const tituloUniversidadesDe = (region) => `Universidades en ${region}`;
+export const segunLaPagina = (departamento, provincia) => `La página dice: «${departamento}/${provincia}»`;

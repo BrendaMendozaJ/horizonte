@@ -1,4 +1,4 @@
-import { esSimulado, rotuloTexto, ROTULO_REGLAS, TEXTO_SIN_COINCIDENCIAS, TEXTO_SIN_DATOS, TEXTO_PENSION_CERO, ETIQUETA_ENCAJA } from '../textos.js';
+import { esSimulado, rotuloTexto, ROTULO_REGLAS, ROTULO_REGLAS_CORTO, TEXTO_SIN_COINCIDENCIAS, TEXTO_SIN_DATOS, TEXTO_PENSION_CERO, ETIQUETA_ENCAJA, ETIQUETA_EXPLORAR_MIRANDO, ENLACE_EXPLORAR } from '../textos.js';
 import Mascota from './Mascota.jsx';
 
 const ESTADO_PRESUPUESTO = {
@@ -25,15 +25,20 @@ const Lista = ({ items }) => (
 );
 
 /** Recibo de evidencia: cada bloque dice de dónde sale (catálogo, tú, o IA). Los hechos vienen del código. */
-export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
+/**
+ * `variante="catalogo"`: la ruta se está MIRANDO en el catálogo, sin respuestas de la persona. No muestra «Tú dijiste», «Tus notas» ni el porqué,
+ * ni el botón «Cómo llego»; el costo (con su aviso de pensión 0) y las salidas laborales (con su aviso) quedan exactamente igual.
+ */
+export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego, variante }) {
   const c = ruta.catalogo;
   const idTitulo = `ruta-${ruta.id}`;
-  const ev = ruta.evidencia;
-  const explorar = ev.nivel === 'para explorar'; // el dato que ya trae cada ruta: sin intereses en común = para explorar
+  const ev = ruta.evidencia ?? {};
+  const delCatalogo = variante === 'catalogo';
+  const explorar = delCatalogo || ev.nivel === 'para explorar'; // el dato que ya trae cada ruta: sin intereses en común = para explorar
   return (
     <article className={explorar ? 'tarjeta-ruta explorar' : 'tarjeta-ruta encaja'} aria-labelledby={idTitulo}>
       {/* La etiqueta va primero y dice con texto de qué tipo es (el borde sólido o punteado solo lo refuerza) */}
-      {explorar ? <p className="etq etq-explorar">Para explorar: todavía sabemos poco</p> : <p className="etq etq-encaja">{ETIQUETA_ENCAJA}</p>}
+      {explorar ? <p className="etq etq-explorar">{delCatalogo ? ETIQUETA_EXPLORAR_MIRANDO : 'Para explorar: todavía sabemos poco'}</p> : <p className="etq etq-encaja">{ETIQUETA_ENCAJA}</p>}
       <h2 id={idTitulo}>{c.nombre}</h2>
       <p className="datos-ruta">
         <span className="dato dato-tipo">{c.tipo}</span>
@@ -42,29 +47,33 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
       </p>
       {ruta.cumplePreferencia === false && <p className="insignia aviso-insignia">No es el tipo de estudio que preferías</p>}
 
-      <Bloque rotulo="Tú dijiste · de tu perfil">
-        {ev.interesesCoinciden.length > 0 ? (
-          <p>Intereses que mencionaste: {ev.interesesCoinciden.join(', ')}.</p>
-        ) : (
-          <p>Todavía no dijiste algo que coincida directamente con esta ruta.</p>
-        )}
-      </Bloque>
+      {!delCatalogo && (
+        <Bloque rotulo="Tú dijiste · perfil">
+          {ev.interesesCoinciden.length > 0 ? (
+            <p>Intereses que mencionaste: {ev.interesesCoinciden.join(', ')}.</p>
+          ) : (
+            <p>Todavía no dijiste algo que coincida directamente con esta ruta.</p>
+          )}
+        </Bloque>
+      )}
 
-      <Bloque rotulo="Tus notas relacionadas · de tu perfil y del catálogo">
-        <ul className="lista">
-          {ev.cursosRelacionados.map((x) => (
-            <li key={x.curso}>
-              {x.curso}: {x.nota ?? 'sin nota'}
-            </li>
-          ))}
-        </ul>
-      </Bloque>
+      {!delCatalogo && (
+        <Bloque rotulo="Tus notas · perfil y catálogo">
+          <ul className="lista">
+            {ev.cursosRelacionados.map((x) => (
+              <li key={x.curso}>
+                {x.curso}: {x.nota ?? 'sin nota'}
+              </li>
+            ))}
+          </ul>
+        </Bloque>
+      )}
 
-      <Bloque rotulo="Requisitos · del catálogo">
+      <Bloque rotulo="Requisitos · catálogo">
         <Lista items={c.requisitos} />
       </Bloque>
 
-      <Bloque rotulo="Salidas laborales · del catálogo">
+      <Bloque rotulo="Salidas laborales · catálogo">
         <Lista items={c.salidas} />
         <p className="suave">Son posibles salidas. No dicen cuánta demanda de trabajo hay.</p>
       </Bloque>
@@ -77,13 +86,15 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
         {c.costoMin === 0 && <p className="suave">{TEXTO_PENSION_CERO}</p>}
       </Bloque>
 
-      <Bloque rotulo={rotuloTexto(ruta.origen?.porque, modo)} clase="ia">
-        <p>{ruta.porque}</p>
-      </Bloque>
+      {!delCatalogo && (
+        <Bloque rotulo={rotuloTexto(ruta.origen?.porque, modo, 'Interpretación de la IA', ROTULO_REGLAS_CORTO)} clase="ia">
+          <p>{ruta.porque}</p>
+        </Bloque>
+      )}
 
       {/* El "Ojo" lo arma el código con el catálogo y tu perfil: la IA no lo escribe. Solo trae lo propio de esta ruta. */}
-      {ruta.ojo.length > 0 && (
-        <Bloque rotulo={`Ojo · ${ROTULO_REGLAS}`} clase="ojo">
+      {ruta.ojo?.length > 0 && (
+        <Bloque rotulo={`Ojo · ${ROTULO_REGLAS_CORTO}`} clase="ojo">
           <ul className="lista">
             {ruta.ojo.map((aviso) => (
               <li key={aviso}>{aviso}</li>
@@ -92,7 +103,7 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
         </Bloque>
       )}
 
-      {onComoLlego && (
+      {onComoLlego && !delCatalogo && (
         <button type="button" className="boton principal ancho separado" aria-label={`Cómo llego a ${c.nombre}`} onClick={() => onComoLlego(ruta.id)}>
           Cómo llego
         </button>
@@ -101,7 +112,7 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
   );
 }
 
-export default function ListaRutas({ rutas, antesDeElegir = [], sinCoincidencias = false, sinDatos = false, onContarMas, modo, presupuesto, onNinguna, onReiniciar, onComoLlego, onHoja }) {
+export default function ListaRutas({ rutas, antesDeElegir = [], sinCoincidencias = false, sinDatos = false, onContarMas, modo, presupuesto, onNinguna, onReiniciar, onComoLlego, onHoja, onExplorar }) {
   return (
     <section aria-label="Tus rutas">
       {sinCoincidencias && (
@@ -110,6 +121,11 @@ export default function ListaRutas({ rutas, antesDeElegir = [], sinCoincidencias
           <div>
             <p className="rotulo">{ROTULO_REGLAS}</p>
             <p>{sinDatos ? TEXTO_SIN_DATOS : TEXTO_SIN_COINCIDENCIAS}</p>
+            {onExplorar && (
+              <button type="button" className="boton enlace" onClick={onExplorar}>
+                {ENLACE_EXPLORAR}
+              </button>
+            )}
           </div>
         </aside>
       )}

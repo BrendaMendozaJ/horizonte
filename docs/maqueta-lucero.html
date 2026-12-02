@@ -82,7 +82,7 @@ h1{font:600 22px/1.2 var(--sans);margin:0 0 4px}
 .hero h2{font:italic 500 30px/1.15 var(--serif);margin:6px 0 0;max-width:270px}
 .hero h2 b{color:var(--oro);font-weight:500}
 .hero .lucero{position:absolute;right:-6px;top:78px}
-.colinas{position:absolute;left:0;right:0;bottom:0;width:100%;height:120px}
+.colinas{position:absolute;left:0;right:0;bottom:0;width:100%;height:150px}
 .cuerpo{padding:18px 20px 28px}
 .aviso{background:#E4EBF2;border-radius:14px;padding:12px 14px;font-size:14px}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:28px;background:var(--coral);color:#2b1308;font:700 17px var(--sans);margin-top:14px;box-shadow:0 5px 0 #b9532f}
@@ -120,6 +120,53 @@ h1{font:600 22px/1.2 var(--sans);margin:0 0 4px}
 .copiar{min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--noche);color:#fff;font:700 14px var(--sans);cursor:pointer}
 .ok{display:none;margin-left:10px;color:#1c6b3a;font-weight:600;font-size:14px}
 
+
+/* ===== Escritorio ===== */
+.vistas{display:flex;gap:8px;margin-bottom:10px}
+.pcwrap{width:100%;overflow:hidden}
+.escritorio{width:1180px;height:700px;display:none;grid-template-columns:250px minmax(0,1fr) 300px;background:var(--crema);border-radius:16px;overflow:hidden;box-shadow:0 18px 50px rgba(15,42,61,.3);transform-origin:top left}
+.escritorio.on{display:grid}
+.escritorio.dos{grid-template-columns:250px minmax(0,1fr)}
+.escritorio.portada-pc{grid-template-columns:1.05fr 1fr}
+.lado{background:linear-gradient(180deg,#0f3043 0%,#0B2231 100%);color:#fff;padding:22px 18px;display:flex;flex-direction:column;gap:10px;align-items:stretch;overflow:hidden}
+.lado .lucero{align-self:center;margin:2px 0 0}
+.lado .marca{text-align:center;margin-top:-4px}
+.pasos-v{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pasos-v li{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border-radius:12px;font-weight:600;font-size:15px;color:#b7c8d6}
+.pasos-v li i{width:14px;height:14px;border-radius:50%;border:2px solid #5d7f96;flex:none}
+.pasos-v li.on{background:rgba(242,184,75,.15);color:#fff}
+.pasos-v li.on i{background:var(--oro);border-color:var(--oro);box-shadow:0 0 10px rgba(242,184,75,.7)}
+.pasos-v small{display:block;font-weight:400;font-size:12px;color:#8fa6b8}
+.aviso2{margin-top:auto;font-size:12.5px;line-height:1.4;background:rgba(255,255,255,.08);border-radius:12px;padding:12px;color:#dbe6ee}
+.centro{padding:26px 34px 24px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.centro h2{font:italic 500 34px/1.1 var(--serif);margin:0 0 2px;color:var(--noche)}
+.centro .sub2{margin:0 0 6px;color:#5a6670;font-size:14px}
+.der{background:#F4EEDF;border-left:1px solid #e3d9c3;padding:22px 20px;overflow:hidden}
+.der h3{font:700 16px var(--sans);margin:0 0 4px}
+.der .lead{font-size:13px;color:#5a6670;margin:0 0 14px}
+.grupo{margin-bottom:16px}
+.grupo .et{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--azul);margin-bottom:6px}
+.chip{display:inline-block;padding:6px 12px;border-radius:16px;background:var(--oro);color:#3b2a05;font-weight:600;font-size:14px}
+.sinsaber{display:block;padding:10px 12px;border-radius:12px;border:2px dashed #9db4c4;background:linear-gradient(180deg,#EEF3F7,#F7F3EA);font-size:14px;color:#51606c}
+.compo{margin-top:auto;display:flex;gap:12px;padding-top:12px;align-items:flex-end}
+.compo textarea{flex:1;min-height:76px;border:2px solid #cfc7b6;border-radius:14px;padding:10px 12px;font:15px var(--sans);resize:none;background:#fff}
+.compo .acc{display:flex;flex-direction:column;gap:8px;width:190px}
+.btn-s{min-height:44px;border-radius:22px;border:2px solid var(--azul);background:#fff;font:700 14px var(--sans);color:var(--noche)}
+.btn-p{min-height:48px;border-radius:24px;border:0;background:var(--coral);color:#2b1308;font:700 16px var(--sans);box-shadow:0 4px 0 #b9532f}
+.chat-pc{overflow:hidden;flex:1;min-height:0}
+.hero-pc{position:relative;background:linear-gradient(180deg,#0f3043 0%,#0f3043 60%,#1B4A68 82%,#E8A94B 100%);color:#fff;padding:44px 40px 0;overflow:hidden}
+.hero-pc h2{font:italic 500 46px/1.12 var(--serif);margin:8px 0 0;max-width:380px}
+.hero-pc h2 b{color:var(--oro);font-weight:500}
+.hero-pc .lucero{position:absolute;right:40px;top:170px}
+.hero-pc .colinas{height:250px}
+.der-portada{padding:70px 56px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.der-portada h3{font:italic 500 28px var(--serif);margin:0;color:var(--noche)}
+.pc-rutas{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:10px}
+.pc-rutas .ruta{margin:0;display:flex;flex-direction:column;gap:6px}.dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:4px 0;font-size:13px}.dl dt{font-weight:700;color:var(--azul)}.dl dd{margin:0;color:#4a5560}
+.banda-pc{background:linear-gradient(180deg,var(--img),#16405A);color:#fff;border-radius:18px;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;min-height:150px}
+.banda-pc h2{color:#fff}
+.banda-pc h2 b{color:var(--oro);font-weight:500}
+
 /* menos movimiento */
 .reduce *,.reduce *::before,.reduce *::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){.lucero *,.avatar,.cinta,.espera *{animation:none!important}}
@@ -130,6 +177,7 @@ h1{font:600 22px/1.2 var(--sans);margin:0 0 4px}
   <h1>Lucero dentro de Horizonte</h1>
   <p class="sub">Maqueta de movimiento con tu imagen real, una sola pose y animación solo con CSS. Los textos de las rutas son de ejemplo, no son datos del catálogo.</p>
 
+  <div class="vistas" role="group" aria-label="Vista"><button class="tab" data-vista="cel" aria-pressed="true">📱 Celular</button><button class="tab" data-vista="pc" aria-pressed="false">🖥 Computadora</button></div>
   <div class="barra" role="group" aria-label="Pantallas">
     <button class="tab" data-ir="portada" aria-pressed="true">1 · Portada</button>
     <button class="tab" data-ir="chat" aria-pressed="false">2 · Chat</button>
@@ -139,7 +187,7 @@ h1{font:600 22px/1.2 var(--sans);margin:0 0 4px}
     <label class="redu"><input type="checkbox" id="redu"> Reducir movimiento</label>
   </div>
 
-  <div class="cols">
+  <div class="cols" id="vista-cel">
     <div class="phone" aria-label="Pantalla de celular de 360 píxeles">
 
       <!-- 1 PORTADA -->
@@ -152,10 +200,18 @@ h1{font:600 22px/1.2 var(--sans);margin:0 0 4px}
             <div class="mover"><img src="lucero.webp" alt=""></div>
             <span class="chispa c1"></span><span class="chispa c2"></span><span class="chispa c3"></span><span class="chispa c4"></span>
           </div>
-          <svg class="colinas" viewBox="0 0 360 120" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 70 C60 40 120 90 190 62 S320 30 360 58 V120 H0Z" fill="#12344B"/>
-            <path d="M0 92 C70 70 130 108 200 88 S320 66 360 86 V120 H0Z" fill="#0F2A3D"/>
-            <path d="M0 108 C80 96 150 116 230 104 S330 96 360 106 V120 H0Z" fill="#0A1E2D"/>
+          <svg class="colinas" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <defs><radialGradient id="solm" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F2B84B" stop-opacity=".95"/><stop offset="1" stop-color="#F2B84B" stop-opacity="0"/></radialGradient></defs>
+            <circle cx="96" cy="74" r="46" fill="url(#solm)"/>
+            <path d="M0 78 C50 58 110 84 170 70 S300 52 360 74 V150 H0Z" fill="#1A4663"/>
+            <path d="M0 98 C60 80 130 106 200 92 S320 78 360 94 V150 H0Z" fill="#12344B"/>
+            <path d="M0 122 C90 108 160 130 240 118 S330 110 360 120 V150 H0Z" fill="#0A1E2D"/>
+            <g fill="none" stroke="#F2B84B" stroke-linecap="round" stroke-width="3" stroke-dasharray="0.1 9">
+              <path d="M180 150 C172 132 196 122 184 106" opacity=".95"/>
+              <path d="M184 106 C170 96 150 94 126 88" opacity=".85"/>
+              <path d="M184 106 C186 94 190 86 192 76" opacity=".7"/>
+              <path d="M184 106 C198 98 224 94 252 86" opacity=".55"/>
+            </g>
           </svg>
         </div>
         <div class="cuerpo">
@@ -250,6 +306,54 @@ h1{font:600 22px/1.2 var(--sans);margin:0 0 4px}
       <button class="copiar" type="button" id="copiar">Copiar especificación para Claude Code</button><span class="ok" id="ok">Copiada</span>
     </aside>
   </div>
+
+  <div class="pcwrap" id="vista-pc" style="display:none"><div id="pcescala">
+    <div class="escritorio portada-pc on" id="d-portada">
+      <div class="hero-pc"><div class="marca">HORIZONTE</div><h2>Descubre qué podrías <b>estudiar</b></h2><div class="lucero pose-saludo" style="--s:300px;"><div class="aura"></div><div class="mover"><img src="lucero.webp" alt=""></div><span class="chispa c1"></span><span class="chispa c2"></span><span class="chispa c4"></span></div><svg class="colinas" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <defs><radialGradient id="solp" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F2B84B" stop-opacity=".95"/><stop offset="1" stop-color="#F2B84B" stop-opacity="0"/></radialGradient></defs>
+            <circle cx="96" cy="74" r="46" fill="url(#solp)"/>
+            <path d="M0 78 C50 58 110 84 170 70 S300 52 360 74 V150 H0Z" fill="#1A4663"/>
+            <path d="M0 98 C60 80 130 106 200 92 S320 78 360 94 V150 H0Z" fill="#12344B"/>
+            <path d="M0 122 C90 108 160 130 240 118 S330 110 360 120 V150 H0Z" fill="#0A1E2D"/>
+            <g fill="none" stroke="#F2B84B" stroke-linecap="round" stroke-width="3" stroke-dasharray="0.1 9">
+              <path d="M180 150 C172 132 196 122 184 106" opacity=".95"/>
+              <path d="M184 106 C170 96 150 94 126 88" opacity=".85"/>
+              <path d="M184 106 C186 94 190 86 192 76" opacity=".7"/>
+              <path d="M184 106 C198 98 224 94 252 86" opacity=".55"/>
+            </g>
+          </svg></div>
+      <div class="der-portada"><h3>Una guía para pensar tu futuro, sin prisa</h3>
+        <div class="aviso"><b>Horizonte te orienta, no decide por ti.</b> Es una IA y puede equivocarse.<br>No escribas tu nombre, DNI, colegio, teléfono ni dirección.</div>
+        <button class="btn" type="button" style="max-width:360px">Empezar</button></div>
+    </div>
+    <div class="escritorio on" id="d-chat" style="display:none">
+      <aside class="lado"><div class="marca">HORIZONTE</div><div class="lucero pose-saludo" style="--s:150px;"><div class="aura"></div><div class="mover"><img src="lucero.webp" alt=""></div><span class="chispa c1"></span><span class="chispa c2"></span><span class="chispa c4"></span></div>
+      <ol class="pasos-v"><li class="on"><i></i><span>Cuéntame<small>conversamos</small></span></li><li class=""><i></i><span>Rutas<small>3 ideas</small></span></li><li class=""><i></i><span>Cómo llego<small>requisitos</small></span></li><li class=""><i></i><span>En casa<small>hoja para conversar</small></span></li></ol>
+      <div class="aviso2"><b>Horizonte te orienta, no decide por ti.</b> Es una IA y puede equivocarse. No escribas tu nombre, DNI, colegio, teléfono ni dirección.</div></aside>
+      <main class="centro"><h2>Cuéntame de ti</h2><p class="sub2">Puedes escribir o hablar. Nada se envía sin que lo revises.</p>
+        <div class="chat-pc">
+          <div class="msg"><div class="avatar"></div><div class="burbuja" style="max-width:520px">¡Hola! Soy Horizonte. Te voy a hacer unas preguntas para conocerte. Para empezar: ¿qué actividades disfrutas o harías aunque nadie te las pida?<br><button class="escuchar" type="button">🔊 Escuchar</button><span class="rotulo">Pregunta fija de Horizonte (no es de la IA)</span></div></div>
+          <div class="yo"><span>medio ambiente</span></div>
+          <div class="msg"><div class="avatar late"></div><div class="burbuja" style="max-width:520px">¿En qué cursos del colegio te va mejor? Si quieres, cuéntame tu nota (AD, A, B o C).<span class="rotulo">Pregunta fija de Horizonte (no es de la IA)</span></div></div>
+        </div>
+        <div class="compo"><textarea placeholder="Escribe con tus palabras"></textarea><div class="acc"><button class="btn-s" type="button">🎤 Responder con tu voz</button><button class="btn-p" type="button">Enviar</button></div></div>
+      </main>
+      <aside class="der"><h3>Lo que sé de ti</h3><p class="lead">Se completa mientras conversamos. Lo que no sé, queda en niebla.</p>
+        <div class="grupo"><div class="et">Lo que te interesa</div><span class="chip">medio ambiente</span></div>
+        <div class="grupo"><div class="et">Cursos y notas</div><span class="sinsaber">Todavía no lo sé</span></div>
+        <div class="grupo"><div class="et">Lo que se te da bien</div><span class="sinsaber">Todavía no lo sé</span></div>
+        <div class="grupo"><div class="et">Presupuesto</div><span class="sinsaber">Opcional: lo conversas con tu familia</span></div>
+        <p class="lead" style="margin:0">Sin tu confirmación no te muestro rutas.</p></aside>
+    </div>
+    <div class="escritorio dos" id="d-rutas" style="display:none">
+      <aside class="lado"><div class="marca">HORIZONTE</div><div class="lucero pose-celebrando" style="--s:150px;"><div class="aura"></div><div class="mover"><img src="lucero.webp" alt=""></div><span class="chispa c1"></span><span class="chispa c2"></span><span class="chispa c4"></span></div>
+      <ol class="pasos-v"><li class=""><i></i><span>Cuéntame<small>conversamos</small></span></li><li class="on"><i></i><span>Rutas<small>3 ideas</small></span></li><li class=""><i></i><span>Cómo llego<small>requisitos</small></span></li><li class=""><i></i><span>En casa<small>hoja para conversar</small></span></li></ol>
+      <div class="aviso2"><b>Horizonte te orienta, no decide por ti.</b> Es una IA y puede equivocarse. No escribas tu nombre, DNI, colegio, teléfono ni dirección.</div></aside>
+      <main class="centro"><div class="banda-pc"><div><div class="marca">HORIZONTE</div><h2 style="color:#fff">Tus rutas para <b>explorar</b></h2><p style="margin:6px 0 0;color:#cfe0ec;font-size:14px;max-width:380px">Ejemplo de interfaz: los textos y datos reales salen del catálogo.</p></div></div>
+        <div class="pc-rutas"><div class="ruta encaja"><span class="etq">Encaja con lo que dijiste</span><h3>Ruta de ejemplo 1</h3><dl class="dl"><dt>Requisitos</dt><dd>Del catálogo</dd><dt>Duración</dt><dd>Del catálogo</dd><dt>Dónde</dt><dd>Del catálogo</dd></dl><p><b>Por qué:</b> en lenguaje claro, para ti y tu familia.</p><button class="btn-s" type="button" style="width:100%">Ver cómo llego</button></div><div class="ruta encaja"><span class="etq">Encaja con lo que dijiste</span><h3>Ruta de ejemplo 2</h3><dl class="dl"><dt>Requisitos</dt><dd>Del catálogo</dd><dt>Duración</dt><dd>Del catálogo</dd><dt>Dónde</dt><dd>Del catálogo</dd></dl><p><b>Por qué:</b> en lenguaje claro, para ti y tu familia.</p><button class="btn-s" type="button" style="width:100%">Ver cómo llego</button></div><div class="ruta explorar"><span class="etq">Para explorar</span><h3>Ruta de ejemplo 3</h3><dl class="dl"><dt>Requisitos</dt><dd>Del catálogo</dd><dt>Duración</dt><dd>Del catálogo</dd><dt>Dónde</dt><dd>Del catálogo</dd></dl><p><b>Por qué:</b> en lenguaje claro, para ti y tu familia.</p><button class="btn-s" type="button" style="width:100%">Ver cómo llego</button></div></div>
+      </main>
+    </div>
+  </div></div>
 </div>
 
 <script>
@@ -258,9 +362,25 @@ h1{font:600 22px/1.2 var(--sans);margin:0 0 4px}
   function ir(id){
     document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+id)});
     tabs.forEach(function(t){t.setAttribute('aria-pressed',t.dataset.ir===id?'true':'false')});
+    if(typeof vista!=='undefined'&&vista==='pc'){['portada','chat','rutas'].forEach(function(k){var el=document.getElementById('d-'+k);if(el)el.style.display=(k===(id==='espera'||id==='nose'?'chat':id))?'grid':'none'});}
     if(id==='rutas')replay();
     var sc=document.getElementById('s-'+id); if(sc) sc.scrollTop=0;
   }
+
+  var vista='cel';
+  document.querySelectorAll('[data-vista]').forEach(function(b){b.addEventListener('click',function(){
+    vista=b.dataset.vista;
+    document.querySelectorAll('[data-vista]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    document.getElementById('vista-cel').style.display=vista==='cel'?'':'none';
+    document.getElementById('vista-pc').style.display=vista==='pc'?'':'none';
+    document.querySelectorAll('[data-ir="espera"],[data-ir="nose"]').forEach(function(t){t.style.display=vista==='pc'?'none':''});
+    ir(vista==='pc'?'portada':'portada'); ajustar();
+  })});
+  function ajustar(){
+    var w=document.getElementById('vista-pc'); var e=document.getElementById('pcescala');
+    var k=Math.min(1,w.clientWidth/1180); e.style.transform='scale('+k+')'; e.style.transformOrigin='top left'; w.style.height=(700*k)+'px';
+  }
+  window.addEventListener('resize',ajustar);
   tabs.forEach(function(t){t.addEventListener('click',function(){ir(t.dataset.ir)})});
   function replay(){
     var el=document.getElementById('celebra');

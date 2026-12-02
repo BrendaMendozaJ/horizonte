@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { detectarDatosPersonales } from '../../backend/dominio/privacidad.js';
-import { AVISO_VOZ, ROTULO_PRUEBA, ROTULO_SALUDO, esSimulado } from '../textos.js';
+import { ROTULO_ESCRITO_CON_IA, ROTULO_PRUEBA, esSimulado } from '../textos.js';
 import { detenerLectura, empezarGrabacion, estadoVoz, leerEnVoz, transcribir } from '../voz.js';
 import Avatar from './Avatar.jsx';
+import ControlVoz from './ControlVoz.jsx';
 import { AvisoDato, AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
 
 export const MAX_CARACTERES = 1000;
@@ -14,6 +15,7 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
   const [voz, setVoz] = useState({ leer: false, escuchar: false });
   const [microfono, setMicrofono] = useState('listo'); // listo | grabando | transcribiendo
   const [errorVoz, setErrorVoz] = useState(null);
+  const [infoVozAbierta, setInfoVozAbierta] = useState(false); // el aviso de voz completo, plegado detrás del botón ⓘ
   const [leyendo, setLeyendo] = useState(null); // índice del mensaje cuya voz se está preparando (tarda unos segundos)
   const grabacion = useRef(null);
   useEffect(() => {
@@ -92,8 +94,8 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
                   <span aria-hidden="true">🔊</span> {leyendo === i ? 'Preparando voz…' : 'Escuchar'}
                 </button>
               )}
-              {m.rol === 'asistente' && m.origen === 'fijo' && <span className="rotulo">{ROTULO_SALUDO}</span>}
-              {m.rol === 'asistente' && m.origen !== 'fijo' && esSimulado(modo) && <span className="rotulo">{ROTULO_PRUEBA}</span>}
+              {/* Las preguntas fijas ya no llevan etiqueta (se explica una vez en «Horizonte te orienta…»); solo lo que NO es fijo se rotula. */}
+              {m.rol === 'asistente' && m.origen !== 'fijo' && <span className="rotulo rotulo-ia">{esSimulado(modo) ? ROTULO_PRUEBA : ROTULO_ESCRITO_CON_IA}</span>}
             </div>
           );
           // Los mensajes de Horizonte llevan el avatar de Lucero a la izquierda; los tuyos, no.
@@ -145,20 +147,7 @@ export default function Chat({ modo, mensajes, sugerencias, ocupado, error, avis
           placeholder="Escribe con tus palabras"
           autoComplete="off"
         />
-        {voz.escuchar && (
-          <div className="voz-microfono">
-            <button
-              type="button"
-              className={`boton secundario ancho${microfono === 'grabando' ? ' grabando' : ''}`}
-              onClick={microfonoPulsado}
-              disabled={ocupado || microfono === 'transcribiendo'}
-              aria-pressed={microfono === 'grabando'}
-            >
-              {microfono === 'grabando' ? '⏹ Terminar de hablar' : microfono === 'transcribiendo' ? 'Escribiendo lo que dijiste…' : '🎤 Responder con tu voz'}
-            </button>
-            <p className="suave">{AVISO_VOZ}</p>
-          </div>
-        )}
+        {voz.escuchar && <ControlVoz microfono={microfono} ocupado={ocupado} infoAbierta={infoVozAbierta} onMicrofono={microfonoPulsado} onAlternarInfo={() => setInfoVozAbierta((v) => !v)} />}
         {errorVoz && (
           <p className="suave" role="alert">
             {errorVoz}

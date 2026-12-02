@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import Avatar from '../src/componentes/Avatar.jsx';
 import Chat from '../src/componentes/Chat.jsx';
-import { ROTULO_PRUEBA, ROTULO_SALUDO } from '../src/textos.js';
+import { AVISO_PREGUNTAS_FIJAS, AVISO_VOZ, ROTULO_ESCRITO_CON_IA, ROTULO_PRUEBA } from '../src/textos.js';
 import { APP, appResuelto } from './ayudas-css.js';
 
 const nada = () => {};
@@ -61,17 +61,34 @@ describe('en el chat', () => {
     expect(h).toContain('Hola, ¿qué te gusta hacer?');
     expect(h).toContain('<span class="solo-lector">Tú: </span>');
     expect(h).toContain('<span class="solo-lector">Horizonte: </span>');
-    expect((h.match(new RegExp(`<span class="rotulo">${ROTULO_SALUDO.replace(/[()]/g, '\\$&')}</span>`, 'g')) ?? []).length).toBe(2);
-    expect(chat([{ rol: 'asistente', texto: 'x', origen: 'ia' }], false, 'simulado')).toContain(`<span class="rotulo">${ROTULO_PRUEBA}</span>`);
     expect(h).toContain('aria-label="Mensajes"');
+  });
+  it('las preguntas fijas YA NO llevan etiqueta en la burbuja; solo lo que no es fijo se rotula (discreto)', () => {
+    const h = chat(dialogo);
+    expect(h).not.toContain('Pregunta fija de Horizonte');
+    expect(h).not.toContain('class="rotulo');
+    expect(chat([{ rol: 'asistente', texto: 'x', origen: 'ia' }], false, 'bedrock')).toContain(`<span class="rotulo rotulo-ia">${ROTULO_ESCRITO_CON_IA}</span>`);
+    expect(chat([{ rol: 'asistente', texto: 'x' }], false, 'bedrock')).toContain('Escrito con IA'); // sin origen «fijo»
+    expect(chat([{ rol: 'asistente', texto: 'x', origen: 'ia' }], false, 'simulado')).toContain(`<span class="rotulo rotulo-ia">${ROTULO_PRUEBA}</span>`); // en modo de prueba no es IA
+    expect(chat([{ rol: 'asistente', texto: 'x', origen: 'fijo' }], false, 'bedrock')).not.toContain('rotulo');
+  });
+  it('esa distinción vive en UNA línea del recuadro «Horizonte te orienta…» (con IA real), no en cada burbuja', () => {
+    const h = chat(dialogo, false, 'bedrock');
+    expect((h.match(new RegExp(AVISO_PREGUNTAS_FIJAS.replace(/[;.]/g, '\\$&'), 'g')) ?? []).length).toBe(1);
+    expect(h).toContain(`<p>${AVISO_PREGUNTAS_FIJAS}</p>`);
+    expect(chat(dialogo, false, 'simulado')).not.toContain(AVISO_PREGUNTAS_FIJAS);
+    expect(AVISO_PREGUNTAS_FIJAS).toBe('Las preguntas son fijas; la IA solo ayuda a entenderte y a explicar.');
   });
   it('el botón «Escuchar» y su aviso de voz no se tocaron en el componente', () => {
     const f = readFileSync('src/componentes/Chat.jsx', 'utf8');
     expect(f).toContain('className="boton voz-leer"');
     expect(f).toContain('aria-label="Escuchar este mensaje en voz alta"');
     expect(f).toContain("{leyendo === i ? 'Preparando voz…' : 'Escuchar'}");
-    expect(f).toContain('{AVISO_VOZ}');
-    expect(f).toContain('🎤 Responder con tu voz');
+    // El micrófono y el aviso de voz ahora viven en ControlVoz (el aviso, plegado detrás de ⓘ): ver tests/control-voz.test.jsx
+    expect(f).toContain('<ControlVoz ');
+    const v = readFileSync('src/componentes/ControlVoz.jsx', 'utf8');
+    expect(v).toContain('{AVISO_VOZ}');
+    expect(v).toContain('🎤 Responder con tu voz');
   });
 });
 

@@ -34,11 +34,23 @@
   --foco: var(--azul-medio);
   --cielo: linear-gradient(180deg, var(--img) 0, var(--img) 360px, var(--azul-medio) 560px, var(--horizonte) calc(100% - 150px), var(--ambar) 100%);
   --cielo-corto: linear-gradient(180deg, var(--noche) 0, var(--azul-medio) 100%);   /* cabecera: toda oscura, el texto va aquí */
+  /* El cielo de la cabecera avanza con los pasos. El texto (arriba) siempre queda sobre la parte oscura, salvo en «En casa» (día claro), donde el texto pasa a oscuro. */
+  --calido-1: #8a6430;
+  --calido-2: #9c6b2d;
+  --dia-1: #9fcbe3;
+  --dia-2: #d7ebf3;
+  --cielo-paso-1: linear-gradient(180deg, var(--noche) 0, var(--azul-medio) 55%, var(--calido-1) 72%);
+  --cielo-paso-2: linear-gradient(180deg, var(--noche) 0, var(--azul-medio) 55%, var(--calido-2) 76%, var(--horizonte) 90%);
+  --cielo-paso-3: linear-gradient(180deg, var(--dia-1) 0, var(--dia-2) 70%, var(--ambar) 100%);
+  --colina-1: #1a4663;
+  --colina-2: #12344b;
+  --colina-3: #0a1e2d;
 
   /* Tipografía */
   --fuente-titulo: 'Figtree', system-ui, sans-serif;
   --fuente-texto: 'Figtree', system-ui, sans-serif;
   --fuente-acento: 'Fraunces', Georgia, serif;                /* cursiva, para titulares */
+  --fuente-marca: "Baloo 2", system-ui, sans-serif;            /* SOLO el título de marca «Horizonte» (barra lateral y portada). Para cambiarla, esta línea. */
   --texto-xs: 0.75rem;
   --texto-rotulo: 0.72rem;
   --texto-sm: 0.9rem;
@@ -63,7 +75,7 @@
   --toque-boton: 48px;
   --toque-tarjeta: 56px;
   --toque-grande: 56px;           /* botón principal de la portada */
-  --cabecera-alto: 150px;
+  --cabecera-alto: 130px;
   --ancho-lectura: 720px;
 
   /* Sombras (suaves, sin color de otro equipo) */
@@ -74,7 +86,7 @@
   /* Lucero (la mascota). Su imagen tiene fondo #0f3043: toda zona donde se muestre debe ser de este color para que no se vea un círculo */
   --img: #0f3043;
   --aura-color: rgba(242, 184, 75, 0.4);
-  --niebla: rgba(214, 230, 240, 0.55);
+  --niebla: rgba(200, 220, 236, 0.75);   /* bruma: azul grisáceo claro y translúcido (nunca una mancha oscura) */
   --velo-cinta: rgba(255, 255, 255, 0.15);
   --sombra-puntos: 0 3px 10px rgba(15, 42, 61, 0.25);
   --sombra-avatar: 0 3px 8px rgba(15, 42, 61, 0.3);
@@ -86,7 +98,49 @@
   --espera-fin: #16405a;
   --avatar: 50px;
 
+  /* Escritorio (900 px o más): barra lateral fija, panel derecho y portada en dos columnas */
+  --lado-ancho: 250px;
+  --panel-ancho: 300px;                              /* de 900 a 1199 px */
+  --panel-ancho-grande: clamp(320px, 27vw, 420px);   /* desde 1200 px */
+  --lado-fin: #0b2231;
+  --lado-texto: #b7c8d6;
+  --lado-punto: #5d7f96;
+  --lado-activo: rgba(242, 184, 75, 0.15);
+  --lado-brillo: rgba(242, 184, 75, 0.7);
+  --lado-aviso: rgba(255, 255, 255, 0.08);
+  --lado-linea: rgba(255, 255, 255, 0.18);
+  --lado-aviso-texto: #dbe6ee;
+  --panel-fondo: #f4eedf;
+  --panel-borde: #e3d9c3;
+  --portada-izq: 51.2%;           /* ancho de la columna del cielo; el paisaje mide lo mismo */
+  --cielo-escritorio: linear-gradient(180deg, var(--img) 0, var(--img) 640px, var(--azul-medio) 760px, var(--horizonte) 100%);
+
   /* Rutas: «encaja» (borde dorado sólido) y «para explorar» (borde punteado y fondo suave) */
+  /* Mapa del Perú (data/fuentes/mapa-prototipo.html): mar azul noche, tierra en 5 intensidades de ámbar, elegida en coral */
+  --mapa-fondo: radial-gradient(120% 90% at 20% 50%, #1b4a68 0%, #0f3043 55%, #0b2231 100%);
+  --mapa-borde: var(--img);
+  --coral-mapa: var(--coral);        /* la región elegida (como en el prototipo) */
+  --mapa-n0: #fff1d6;
+  --mapa-n1: #f9dfa6;
+  --mapa-n2: #f2c26b;
+  --mapa-n3: #d99a3d;
+  --mapa-n4: #a9702e;
+  --mapa-mar: #8fb0c7;
+  --mapa-claro: #cfe0ec;
+  --mapa-brillo: drop-shadow(0 0 6px rgba(242, 184, 75, 0.7));
+  --mapa-brillo-fuerte: drop-shadow(0 0 10px rgba(242, 184, 75, 0.9));
+
+  /* Explorar: un acento de color por área (adorno; todos dan 4,9:1 o más con el icono blanco) */
+  --area-0: var(--azul-medio);
+  --area-1: #1f4e6b;
+  --area-2: #8a6a12;
+  --area-3: #3a6f94;
+  --area-4: #2a7a63;
+  --area-5: #5c7a2e;
+  --area-6: #a35a1f;
+  --area-7: #56656f;
+  --area-8: #1b7585;
+
   --linea-encaja: 3px;
   --linea-explorar: 2.5px;
   --borde-explorar: #7c9bb0;

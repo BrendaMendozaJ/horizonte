@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import Marco from '../src/componentes/Marco.jsx';
+import Paisaje from '../src/componentes/Paisaje.jsx';
 import Portada from '../src/componentes/Portada.jsx';
 import { APP, BASE, VARIABLES, appResuelto, baseResuelto } from './ayudas-css.js';
 
@@ -48,7 +49,10 @@ describe('el encabezado de las demás pantallas', () => {
     expect(h).toContain('<strong>Horizonte</strong>');
     expect(h).toContain('Cuéntame de ti');
     expect(h).toContain('aria-label="Pasos"');
-    expect(h).toMatch(/<img[^>]*class="paisaje"[^>]*alt=""/);
+    // El paisaje de la cabecera va en línea (para mover el sol según el paso): decorativo, sin foco y sin clics.
+    expect(h).toMatch(/<svg[^>]*class="paisaje-cabecera"[^>]*aria-hidden="true"[^>]*focusable="false"/);
+    expect(h).toContain('data-paso="0"');
+    expect(appResuelto()).toMatch(/\.paisaje-cabecera \{[^}]*pointer-events:\s*none/);
   });
   it('cabecera y titular usan la fuente de acento cursiva y la palabra destacada va en dorado', () => {
     const css = appResuelto();
@@ -64,21 +68,30 @@ describe('el encabezado de las demás pantallas', () => {
 
 describe('el paisaje (SVG propio)', () => {
   const colores = [...svg.matchAll(/#[0-9a-fA-F]{6}\b/g)].map((m) => m[0].toLowerCase());
-  const paleta = new Set(['#0f2a3d', '#1f4e6b', '#f2b84b', '#fbe3b0', '#fff8ec', '#14202b', '#e8714a', '#173e57']); // la última es un tono intermedio de colina
-  it('usa solo colores de la paleta (y el tono intermedio de la colina) y nada externo', () => {
-    expect(colores.length).toBeGreaterThan(5);
+  const paleta = new Set(['#f2b84b', '#1a4663', '#12344b', '#0a1e2d']); // el dorado y los tres tonos de colina
+  it('usa solo el dorado de la paleta y los tres tonos de colina, y nada externo', () => {
+    expect(colores.length).toBeGreaterThan(4);
     for (const c of colores) expect(paleta.has(c), c).toBe(true);
     expect(svg.replace('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:|<image|href=|<script|@import|url\(["']?[^#]/);
   });
-  it('tiene tres colinas y un camino que sale de abajo y se bifurca en TRES ramas con su punto', () => {
-    expect((svg.match(/<path d="M0 \d+Q[^"]*V340H0Z"/g) ?? []).length).toBe(3);
-    expect((svg.match(/stroke-width="10"/g) ?? []).length).toBe(3); // las tres ramas
-    expect((svg.match(/<circle cx="\d+" cy="\d+" r="11"/g) ?? []).length).toBe(3); // el punto de cada rama
-    expect(svg).toMatch(/stroke-width="30"/); // el tronco
+  it('tiene tres colinas, el sol y UN camino punteado que sale de abajo y se bifurca en TRES ramas', () => {
+    expect((svg.match(/<path d="M0 \d+ C[^"]*V150 H0Z"/g) ?? []).length).toBe(3);
+    expect(svg).toContain('<circle cx="96" cy="74" r="46" fill="url(#sol)"/>');
+    expect(svg).toContain('stroke-dasharray="0.1 9"'); // punteado
+    expect((svg.match(/<path d="M180 150 C/g) ?? []).length).toBe(1); // el tronco, desde abajo
+    expect((svg.match(/<path d="M184 106 C/g) ?? []).length).toBe(3); // las tres ramas salen del mismo punto
   });
   it('se recorta desde abajo y se estira a lo ancho (viewBox y preserveAspectRatio)', () => {
-    expect(svg).toMatch(/viewBox="0 0 1280 340"/);
+    expect(svg).toMatch(/viewBox="0 0 360 150"/);
     expect(svg).toMatch(/preserveAspectRatio="xMidYMax slice"/);
+  });
+  it('el componente Paisaje de la cabecera dibuja lo mismo: tres colinas, el sol y las tres ramas; decorativo', () => {
+    const h = renderToStaticMarkup(<Paisaje />);
+    expect(h).toMatch(/^<svg[^>]*aria-hidden="true"/);
+    expect((h.match(/class="colina colina-\d"/g) ?? []).length).toBe(3);
+    expect(h).toContain('<circle cx="96" cy="74" r="46"');
+    expect((h.match(/<path d="M184 106 C/g) ?? []).length).toBe(3);
+    expect(h).toContain('viewBox="0 0 360 150"');
   });
 });
 

@@ -1,5 +1,6 @@
 // Máquina de estados de la interfaz: una función pura, fácil de probar y de explicar.
 // Pasos: cargando → portada → chat ⇄ confirmar → rutas. Las rutas SOLO se aceptan con el perfil confirmado.
+// «Explorar qué hay» es un paso aparte (mirar el catálogo): se entra desde portada, chat, confirmar o rutas y se vuelve al MISMO paso sin tocar nada.
 
 import { esTemaValido } from '../backend/dominio/entrevista.js';
 
@@ -17,7 +18,8 @@ export const perfilVacio = () => ({
 });
 
 export const estadoInicial = {
-  paso: 'cargando', // cargando | sin_servidor | portada | chat | confirmar | rutas | como_llego | casa | riesgo
+  paso: 'cargando', // cargando | sin_servidor | portada | chat | confirmar | rutas | como_llego | casa | explorar | riesgo
+  explorarDesde: null, // paso al que se vuelve al salir de «Explorar qué hay»
   modo: null, // 'simulado' mientras no haya IA real
   etiquetas: [],
   ejemplos: [],
@@ -41,12 +43,20 @@ const sinConfirmar = (perfil) => ({ ...perfil, confirmado: false });
 /** `origen: 'fijo'` marca un texto escrito por el código (el saludo inicial): la pantalla no lo presenta como de la IA. */
 const mensajeAsistente = (r) => ({ rol: 'asistente', texto: r.texto, ...(r.origen === 'fijo' ? { origen: 'fijo' } : {}), ...(esTemaValido(r.tema) ? { tema: r.tema } : {}) });
 
+const PASOS_DESDE_LOS_QUE_SE_EXPLORA = ['portada', 'chat', 'confirmar', 'rutas'];
+
 // Respuestas del servidor que pueden llegar tarde: si la persona ya empezó de nuevo, se ignoran.
 const RESPUESTAS_TARDIAS = ['chat_ok', 'rutas_ok', 'rutas_pregunta', 'falla', 'privacidad'];
 
 export function reducir(estado, accion) {
   // En la portada (nueva conversación) y en la pantalla de ayuda, lo que llegue tarde se ignora.
   if ((estado.paso === 'portada' || estado.paso === 'riesgo') && RESPUESTAS_TARDIAS.includes(accion.tipo)) return estado;
+  // Explorando, una respuesta que llega tarde se aplica como si la persona siguiera donde estaba, pero NO la saca de la vista:
+  // solo cambia a dónde vuelve (por ejemplo, al chat con el mensaje nuevo ya puesto).
+  if (estado.paso === 'explorar' && RESPUESTAS_TARDIAS.includes(accion.tipo)) {
+    const siguiente = reducir({ ...estado, paso: estado.explorarDesde ?? 'portada' }, accion);
+    return { ...siguiente, paso: 'explorar', explorarDesde: siguiente.paso };
+  }
   switch (accion.tipo) {
     case 'riesgo':
       // Ayuda fija: se borra TODO lo de la conversación (mensajes, perfil, rutas) y solo se puede salir con "Empezar de nuevo".
@@ -143,6 +153,13 @@ export function reducir(estado, accion) {
         desdeConfirmacion: false,
       };
     }
+    case 'explorar':
+      // Solo desde estos pasos y sin una petición en curso. No se borra ni se cambia nada de lo conversado.
+      if (estado.ocupado || !PASOS_DESDE_LOS_QUE_SE_EXPLORA.includes(estado.paso)) return estado;
+      return { ...estado, paso: 'explorar', explorarDesde: estado.paso };
+    case 'salir_explorar':
+      if (estado.paso !== 'explorar') return estado;
+      return { ...estado, paso: estado.explorarDesde ?? 'portada', explorarDesde: null };
     case 'volver_rutas':
       if (estado.paso !== 'como_llego' && estado.paso !== 'casa') return estado;
       return { ...estado, paso: 'rutas', rutaId: null };

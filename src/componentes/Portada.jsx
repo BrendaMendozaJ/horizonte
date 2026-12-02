@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import paisaje from '../assets/horizonte.svg';
-import { esSimulado } from '../textos.js';
+import { BOTON_EXPLORAR_PORTADA, esSimulado } from '../textos.js';
 import { BandaModo } from './Marco.jsx';
 import Mascota from './Mascota.jsx';
 import { AvisoPrivacidad, ErrorHonesto } from './Piezas.jsx';
 
-export default function Portada({ modo, ejemplos, ocupado, error, onEmpezar, onEjemplo, onReintentar }) {
+export default function Portada({ modo, ejemplos, ocupado, error, onEmpezar, onEjemplo, onReintentar, onExplorar }) {
   const [elegido, setElegido] = useState(ejemplos[0]?.id ?? '');
   return (
     <div className="pantalla">
@@ -27,6 +27,11 @@ export default function Portada({ modo, ejemplos, ocupado, error, onEmpezar, onE
             <button type="button" className="boton principal ancho grande" onClick={onEmpezar} disabled={ocupado}>
               Empezar
             </button>
+            {onExplorar && (
+              <button type="button" className="boton secundario ancho" onClick={onExplorar} disabled={ocupado}>
+                {BOTON_EXPLORAR_PORTADA}
+              </button>
+            )}
 
             {ejemplos.length > 0 && (
               <div className="ejemplo">

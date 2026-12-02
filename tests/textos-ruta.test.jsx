@@ -213,7 +213,7 @@ describe('Rutas: cada aviso se ve UNA vez', () => {
     const { cuerpo } = await pantalla();
     const rutas = cuerpo.rutas.map((r, i) => ({ ...r, ojo: i === 0 ? ['Tu nota en Matemática es C. No significa que no puedas explorar esta ruta, pero conviene tenerlo presente.'] : [] }));
     const h = renderToStaticMarkup(<ListaRutas rutas={rutas} antesDeElegir={[]} modo="bedrock" presupuesto={600} onNinguna={nada} onReiniciar={nada} />);
-    expect(h).toContain('Ojo · Reglas de Horizonte (no es de la IA)');
+    expect(h).toContain('Ojo · Reglas de Horizonte</span>'); // etiqueta corta en la tarjeta
     expect(cuenta(h, 'Ojo ·')).toBe(1);
   });
 
@@ -326,16 +326,20 @@ describe('saludo inicial fijo', () => {
     expect(cliente.solicitudes).toHaveLength(0);
   });
 
-  it('la pantalla lo rotula como saludo fijo (no como IA ni como texto de prueba) y el historial que se envía no lleva el origen', () => {
+  it('la burbuja del saludo fijo NO lleva etiqueta (la distinción va en una línea del recuadro «Horizonte te orienta…») y el historial que se envía no lleva el origen', () => {
     let e = reducir({ ...estadoInicial, paso: 'chat', modo: 'bedrock' }, { tipo: 'chat_ok', respuesta: { tipo: 'pregunta', texto: SALUDO_INICIAL, origen: 'fijo', perfil: perfilVacio() } });
     e = reducir(e, { tipo: 'estudiante_dice', texto: 'dibujar' });
     expect(e.mensajes[0]).toEqual({ rol: 'asistente', texto: SALUDO_INICIAL, origen: 'fijo' });
     expect(mensajesParaEnviar(e)).toEqual([{ rol: 'asistente', texto: SALUDO_INICIAL }, { rol: 'estudiante', texto: 'dibujar' }]);
     for (const modo of ['bedrock', 'simulado']) {
       const h = renderToStaticMarkup(<Chat modo={modo} mensajes={e.mensajes} sugerencias={[]} ocupado={false} error={null} aviso={null} desdeConfirmacion={false} onEnviar={nada} onReintentar={nada} onReiniciar={nada} />);
-      expect(h).toContain('Pregunta fija de Horizonte (no es de la IA)');
+      expect(h).not.toContain('Pregunta fija de Horizonte');
+      expect(h).not.toContain('Escrito con IA'); // el único mensaje del asistente es el fijo: no lo escribió la IA
       expect(h).not.toContain('Interpretación de la IA');
-      expect(h).not.toContain('Texto de prueba (sin IA)'); // el único mensaje del asistente es el fijo
+      expect(h).not.toContain('Texto de prueba (sin IA)');
+      // La distinción se dice UNA vez, en el recuadro (con IA real); en modo de prueba el recuadro ya dice que no hay IA.
+      if (modo === 'bedrock') expect(h).toContain('Las preguntas son fijas; la IA solo ayuda a entenderte y a explicar.');
+      else expect(h).not.toContain('Las preguntas son fijas');
     }
   });
 });
