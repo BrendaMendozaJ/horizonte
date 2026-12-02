@@ -328,3 +328,11 @@ Caso real (P10): dijo «música, videos», el modelo guardó la etiqueta «medio
 - Evaluación: alerta `intereses_anclados` (❌ si el perfil final trae una etiqueta que el estudiante no dijo).
 - Límite conocido: si dijo una palabra en otro contexto (p. ej. «creatividad» como fortaleza) y el modelo la guarda como interés, el código la considera anclada (ver `docs/PRUEBAS.md`, «Límites conocidos»).
 - El prompt de la conversación (`backend/agente/prompt.js`, «CÓMO GUARDAR») también lo dice: los intereses son lo que le gusta o disfruta; fortalezas y notas no son intereses; no guardar etiquetas que no dijo.
+
+## «Esto entendí» con el perfil vacío o casi vacío
+- **Sin callejón sin salida:** la pantalla nunca deja a la persona sin salida. El botón principal está siempre activo; con `perfilSinDatos` (sin intereses, sin texto libre, sin notas y sin fortalezas; `backend/dominio/sinDatos.js`) dice **«Ver ideas para explorar»**, y con datos sigue diciendo «Sí, es correcto: ver mis rutas».
+- **Texto fijo** (`TEXTO_CONFIRMAR_VACIO`, `src/textos.js`): «Está bien no saber todavía. Toca lo que te suene interesante, aunque sea poco. Si prefieres no elegir nada, igual puedo mostrarte ideas para explorar.» Se muestra cuando no hay ningún interés.
+- **Fichas tocables** (`src/componentes/Fichas.jsx`) en lugar del menú desplegable: 12 sugeridas (`FICHAS_SUGERIDAS` en `backend/dominio/banco.js`, cubren las 8 áreas y solo una es exclusiva de Tecnología) y «Ver más» para las 49. Cada ficha es un `<button>` con `aria-pressed`
+  (Tab y Enter/Espacio nativos), de al menos 44 × 44 px, con ✓ cuando está elegida (no depende solo del color). Tocar agrega a `intereses`; volver a tocar la quita.
+- Lo que la persona elige en la pantalla viaja en su perfil y cuenta como anclado: la regla de anclaje solo juzga etiquetas nuevas que devuelve el modelo.
+- ⚠️ **PENDIENTES de revisión por una persona del equipo:** `TEXTO_CONFIRMAR_VACIO`, `BOTON_IDEAS` y la selección de las 12 fichas.

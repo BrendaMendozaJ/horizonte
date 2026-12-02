@@ -19,6 +19,11 @@ export const ROTULO_REGLA_FIJA = 'Regla fija de Horizonte (no es de la IA)';
 export const TEXTO_AYUDA_RIESGO =
   'Lo que acabas de contar es importante y no tienes que pasarlo a solas. Horizonte solo orienta sobre estudios y no puede darte la ayuda que necesitas. Habla hoy con una persona adulta de confianza, como alguien de tu familia, tu tutor o un docente. También puedes llamar gratis al 113 y elegir la opción 5, de salud mental del Minsa. Si corres peligro ahora, busca a un adulto que esté cerca y pidan atención de emergencia.';
 
+// "Esto entendí" con el perfil vacío o casi vacío. ⚠️ Textos PENDIENTES de revisión por una persona del equipo.
+export const TEXTO_CONFIRMAR_VACIO = 'Está bien no saber todavía. Toca lo que te suene interesante, aunque sea poco. Si prefieres no elegir nada, igual puedo mostrarte ideas para explorar.';
+export const BOTON_RUTAS = 'Sí, es correcto: ver mis rutas';
+export const BOTON_IDEAS = 'Ver ideas para explorar';
+
 // Texto FIJO sobre las rutas cuando no hubo ninguna coincidencia de interés (el servidor solo manda la señal `sinCoincidencias`).
 // ⚠️ PROPUESTA de Claude, PENDIENTE de revisión por una persona del equipo (NO está marcada como revisada).
 // Texto FIJO mientras se arman las rutas (la IA tiene hasta ~8 s para explicar; si no llega, salen con las reglas de Horizonte). ⚠️ PENDIENTE de revisión por el equipo.

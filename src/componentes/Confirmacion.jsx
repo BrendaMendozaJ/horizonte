@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { TEXTO_ESPERA_RUTAS } from '../textos.js';
+import { FICHAS_SUGERIDAS } from '../../backend/dominio/banco.js';
+import { perfilSinDatos } from '../../backend/dominio/sinDatos.js';
+import { BOTON_IDEAS, BOTON_RUTAS, TEXTO_CONFIRMAR_VACIO, TEXTO_ESPERA_RUTAS } from '../textos.js';
+import Fichas, { alternarInteres } from './Fichas.jsx';
 import { AvisoDato, ErrorHonesto, Etiqueta } from './Piezas.jsx';
 
 const MAX_PRESUPUESTO = 100000;
@@ -16,16 +19,11 @@ function Grupo({ titulo, ayuda, children }) {
 
 /** "Esto entendí": la puerta. El estudiante revisa y corrige; sin confirmar no hay rutas. */
 export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso, onCambiar, onConfirmar, onCorregir, onReintentar }) {
-  const [nuevo, setNuevo] = useState('');
+  const [verTodas, setVerTodas] = useState(false);
   const quitar = (campo, valor) => onCambiar({ ...perfil, [campo]: perfil[campo].filter((x) => x !== valor) });
   const quitarNota = (curso) => {
     const { [curso]: _quitada, ...resto } = perfil.notas;
     onCambiar({ ...perfil, notas: resto });
-  };
-  const agregar = () => {
-    if (!nuevo || perfil.intereses.includes(nuevo)) return;
-    onCambiar({ ...perfil, intereses: [...perfil.intereses, nuevo] });
-    setNuevo('');
   };
   const cambiarPresupuesto = (valor) => {
     const n = Number(valor);
@@ -33,7 +31,6 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
   };
   const cambiarTexto = (campo, valor) => onCambiar({ ...perfil, [campo]: valor === '' ? null : valor });
 
-  const disponibles = etiquetas.filter((e) => !perfil.intereses.includes(e));
   const sinIntereses = perfil.intereses.length + perfil.interesesLibres.length === 0;
   const notas = Object.entries(perfil.notas);
 
@@ -43,7 +40,7 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
       <p>Revisa cada parte. Si algo no es cierto, quítalo o corrígelo. Sin tu confirmación no te muestro rutas.</p>
 
       <Grupo titulo="Lo que te interesa">
-        {sinIntereses && <p className="suave">Todavía no tengo ningún interés tuyo. Agrega uno o vuelve al chat.</p>}
+        {sinIntereses && <p className="suave">{TEXTO_CONFIRMAR_VACIO}</p>}
         <ul className="etiquetas">
           {perfil.intereses.map((x) => (
             <Etiqueta key={x} texto={x} onQuitar={() => quitar('intereses', x)} />
@@ -55,22 +52,7 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
         {perfil.interesesLibres.length > 0 && (
           <p className="suave">Las que tienen borde punteado las escribiste con tus palabras: no se usan para buscar rutas, pero sí salen en tu hoja para casa.</p>
         )}
-        <div className="agregar">
-          <label htmlFor="nuevo-interes">Agregar un interés</label>
-          <div className="fila">
-            <select id="nuevo-interes" value={nuevo} onChange={(e) => setNuevo(e.target.value)}>
-              <option value="">Elige uno…</option>
-              {disponibles.map((e) => (
-                <option key={e} value={e}>
-                  {e}
-                </option>
-              ))}
-            </select>
-            <button type="button" className="boton secundario" onClick={agregar} disabled={!nuevo}>
-              Agregar
-            </button>
-          </div>
-        </div>
+        <Fichas sugeridas={FICHAS_SUGERIDAS} todas={etiquetas} elegidas={perfil.intereses} verTodas={verTodas} onAlternar={(e) => onCambiar(alternarInteres(perfil, e))} onVerMas={() => setVerTodas((v) => !v)} />
       </Grupo>
 
       <Grupo titulo="Cursos y notas">
@@ -115,8 +97,8 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
       )}
 
       <div className="acciones">
-        <button type="button" className="boton principal ancho" onClick={onConfirmar} disabled={ocupado || sinIntereses}>
-          Sí, es correcto: ver mis rutas
+        <button type="button" className="boton principal ancho" onClick={onConfirmar} disabled={ocupado}>
+          {perfilSinDatos(perfil) ? BOTON_IDEAS : BOTON_RUTAS}
         </button>
         <button type="button" className="boton secundario ancho" onClick={onCorregir} disabled={ocupado}>
           Quiero corregir en el chat

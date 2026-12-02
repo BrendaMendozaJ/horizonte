@@ -174,10 +174,12 @@ describe('confirmación "Esto entendí"', () => {
     expect(html).toContain('800');
     expect(html).toMatch(/Sin tu confirmación no te muestro rutas/);
   });
-  it('no deja confirmar si no hay ningún interés', () => {
+  it('sin ningún interés NO es un callejón sin salida: el botón sigue activo y hay fichas para tocar', () => {
     const vacio = { ...ejemplo('P01'), intereses: [], interesesLibres: [] };
     const html = renderToStaticMarkup(<Confirmacion {...props} perfil={vacio} />);
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>[^<]*ver mis rutas/i);
+    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>[^<]*ver mis rutas/i);
+    expect(html).toMatch(/aria-pressed="false"/);
+    expect(html).toContain('Está bien no saber todavía');
   });
 });
 
