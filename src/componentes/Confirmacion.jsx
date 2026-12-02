@@ -4,6 +4,7 @@ import { perfilSinDatos } from '../../backend/dominio/sinDatos.js';
 import { BOTON_IDEAS, BOTON_RUTAS, TEXTO_CONFIRMAR_VACIO, TEXTO_ESPERA_RUTAS } from '../textos.js';
 import { TARJETAS } from '../tarjetas.js';
 import Actividades, { alternarEtiqueta, alternarTarjeta } from './Actividades.jsx';
+import Mascota from './Mascota.jsx';
 import { AvisoDato, ErrorHonesto, Etiqueta } from './Piezas.jsx';
 
 const MAX_PRESUPUESTO = 100000;
@@ -43,7 +44,12 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
       <p>Revisa cada parte. Si algo no es cierto, quítalo o corrígelo. Sin tu confirmación no te muestro rutas.</p>
 
       <Grupo titulo="Lo que te interesa">
-        {sinIntereses && <p className="suave">{TEXTO_CONFIRMAR_VACIO}</p>}
+        {sinIntereses && (
+          <div className="nosabe">
+            <Mascota pose="pensando" tamano={112} />
+            <p>{TEXTO_CONFIRMAR_VACIO}</p>
+          </div>
+        )}
         <ul className="etiquetas">
           {perfil.intereses.map((x) => (
             <Etiqueta key={x} texto={x} onQuitar={() => quitar('intereses', x)} />
@@ -108,9 +114,16 @@ export default function Confirmacion({ etiquetas, perfil, ocupado, error, aviso,
       <AvisoDato aviso={aviso} />
       <ErrorHonesto error={error} onReintentar={onReintentar} />
       {ocupado && (
-        <p className="pensando" role="status">
-          {TEXTO_ESPERA_RUTAS}
-        </p>
+        <div className="espera">
+          <Mascota pose="pensando" tamano={200} />
+          <p className="pensando" role="status">
+            {TEXTO_ESPERA_RUTAS}
+          </p>
+          <svg viewBox="0 0 260 40" aria-hidden="true" focusable="false">
+            <path className="camino-punteado" d="M4 30 C50 6 90 38 130 20 S210 4 256 18" />
+          </svg>
+          <div className="cinta" aria-hidden="true" />
+        </div>
       )}
 
       <div className="acciones">

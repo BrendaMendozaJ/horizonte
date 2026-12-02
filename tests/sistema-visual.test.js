@@ -57,15 +57,15 @@ describe('contraste WCAG AA de los pares principales (texto normal 4,5:1; compon
     expect(contraste(color('--texto'), color('--crema-fondo'))).toBeGreaterThanOrEqual(4.5);
   });
   it('sobre el cielo: el texto claro pasa en la parte oscura (donde está el texto) y el dorado pasa como letra grande', () => {
-    for (const fondo of ['--noche', '--azul-medio']) {
+    for (const fondo of ['--noche', '--img', '--azul-medio']) {
       expect(contraste(color('--sobre-cielo'), color(fondo)), `claro sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
       expect(contraste(color('--dorado'), color(fondo)), `dorado sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
     }
   });
   it('el cielo llega al dorado solo al final: la parte oscura cubre donde va el texto', () => {
     const cielo = VARIABLES['--cielo'];
-    expect(cielo).toMatch(/var\(--noche\) 0/);
-    expect(cielo).toMatch(/var\(--azul-medio\) 420px/);
+    expect(cielo).toMatch(/var\(--img\) 0, var\(--img\) 360px/); // la zona de Lucero es del color de su imagen
+    expect(cielo).toMatch(/var\(--azul-medio\) 560px/);
     expect(cielo.indexOf('--horizonte')).toBeGreaterThan(cielo.indexOf('--azul-medio'));
   });
   it('los bordes de campos y controles tienen 3:1 sobre el fondo y sobre la superficie', () => {

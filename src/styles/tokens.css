@@ -32,7 +32,7 @@
   --dorado: var(--horizonte);     /* sobre el cielo oscuro y como borde de lo elegido */
   --sobre-cielo: var(--blanco);
   --foco: var(--azul-medio);
-  --cielo: linear-gradient(180deg, var(--noche) 0, var(--azul-medio) 420px, var(--horizonte) calc(100% - 150px), var(--ambar) 100%);
+  --cielo: linear-gradient(180deg, var(--img) 0, var(--img) 360px, var(--azul-medio) 560px, var(--horizonte) calc(100% - 150px), var(--ambar) 100%);
   --cielo-corto: linear-gradient(180deg, var(--noche) 0, var(--azul-medio) 100%);   /* cabecera: toda oscura, el texto va aquí */
 
   /* Tipografía */

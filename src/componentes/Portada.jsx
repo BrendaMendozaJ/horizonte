@@ -12,7 +12,7 @@ export default function Portada({ modo, ejemplos, ocupado, error, onEmpezar, onE
       <BandaModo modo={modo} />
       <main className="cielo">
         <div className="cielo-contenido">
-          <Mascota pose="saludo" tamano={96} />
+          <Mascota pose="saludo" tamano={200} />
           <p className="marca">
             <strong>Horizonte</strong>
           </p>

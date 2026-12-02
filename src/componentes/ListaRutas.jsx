@@ -103,16 +103,23 @@ export default function ListaRutas({ rutas, antesDeElegir = [], sinCoincidencias
   return (
     <section aria-label="Tus rutas">
       {sinCoincidencias && (
-        <aside className="aviso" aria-label="Está bien no saber todavía">
-          <p className="rotulo">{ROTULO_REGLAS}</p>
-          <p>{sinDatos ? TEXTO_SIN_DATOS : TEXTO_SIN_COINCIDENCIAS}</p>
+        <aside className="aviso nosabe" aria-label="Está bien no saber todavía">
+          <Mascota pose="pensando" tamano={112} />
+          <div>
+            <p className="rotulo">{ROTULO_REGLAS}</p>
+            <p>{sinDatos ? TEXTO_SIN_DATOS : TEXTO_SIN_COINCIDENCIAS}</p>
+          </div>
         </aside>
       )}
-      <div className="intro-rutas">
-        {/* Celebra que ya hay rutas; si no hubo datos y son solo ideas de variedad, no celebra: saluda */}
-        <Mascota pose={sinCoincidencias ? 'saludo' : 'celebrando'} tamano={72} />
+      {sinCoincidencias ? (
         <p>No hay un orden de mejor a peor. Son ideas para explorar con calma.</p>
-      </div>
+      ) : (
+        // Celebra una sola vez al entrar (el rebote y el confeti no se repiten). Va sobre el fondo de la imagen, como en la maqueta.
+        <div className="celebra">
+          <Mascota pose="celebrando" tamano={150} />
+          <p>No hay un orden de mejor a peor. Son ideas para explorar con calma.</p>
+        </div>
+      )}
       <p className="suave">
         Una ruta es una carrera o un programa que podrías explorar. Cada bloque dice de dónde sale: de lo que tú contaste, del catálogo de Horizonte (una lista fija de carreras y programas con sus datos), de {esSimulado(modo) ? 'un texto de prueba (sin IA)' : 'la IA'} o de las reglas fijas de Horizonte.
       </p>
