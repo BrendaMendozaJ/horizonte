@@ -52,3 +52,7 @@ export const PREGUNTAS_PROFESIONAL = [
   '¿Qué fue lo más difícil al empezar y qué harías distinto?',
   '¿Qué cursos o habilidades me conviene ir fortaleciendo desde ahora?',
 ];
+
+// Pensión mínima 0 en el catálogo. El CSV no dice que sea oferta pública ni gratuita: no se afirma.
+// Texto de Claude, PENDIENTE de revisión por una persona del equipo.
+export const TEXTO_PENSION_CERO = 'Desde S/ 0 al mes en el catálogo. No significa que estudiar sea gratis (hay otros gastos, como admisión, materiales y traslado) ni que el ingreso esté asegurado.';

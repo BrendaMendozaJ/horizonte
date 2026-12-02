@@ -6,7 +6,7 @@ Quien redactó este texto (Claude) **no abrió ninguna de estas fuentes**: lo qu
 
 ## 1. Qué datos usa Horizonte hoy
 
-Horizonte usa **un catálogo propio**, hecho por el equipo, en `data/carreras.csv`:
+Horizonte usa **el catálogo que entrega el reto**: el CSV de 40 carreras y programas técnicos que Manantial (sponsor del track IA & Educación) compartió como material de apoyo. Está en `data/carreras.csv`, **sin modificar**. **No lo hizo el equipo.**
 
 - 40 rutas (carreras universitarias y programas técnicos) y 49 etiquetas de interés.
 - Para cada ruta: nombre, tipo, área, duración en años, **costo mensual referencial** (mínimo y máximo), requisitos, cursos relacionados, intereses afines y **salidas laborales referenciales**.
@@ -86,7 +86,7 @@ Ninguna fuente de la sección 2 está integrada hoy en la app ni en el catálogo
 1. **No mezclar bases con el catálogo antes del congelamiento.** El catálogo es lo que el código copia a las pantallas y lo que las pruebas comparan con el CSV; mezclarlo con otras bases a última hora rompería esas pruebas y metería datos que nadie ha revisado (regla 1: no inventar datos).
 2. **No mostrar sueldos ni rankings.** La herramienta orienta, no decide (regla 2). Los ingresos de Ponte en Carrera son percentiles de años pasados y un ranking haría que un estudiante crea que «la mejor» es una (regla 4: salida laboral no es demanda; no afirmar empleabilidad ni sueldos).
 3. **No hacer scraping.** No tenemos permiso verificado de ninguna fuente (la licencia está **SIN VERIFICAR**) y puede violar sus términos.
-4. **No prometer datos oficiales.** Lo que muestra Horizonte es un catálogo propio y referencial; decir lo contrario sería engañar. Por eso las pantallas dicen «referencial, no es tarifa oficial» y «Horizonte no sabe si hay becas, horarios, modalidades ni sedes».
+4. **No prometer datos oficiales.** Lo que muestra Horizonte es el catálogo referencial del reto (de Manantial), no una fuente oficial; decir lo contrario sería engañar. Por eso las pantallas dicen «referencial, no es tarifa oficial» y «Horizonte no sabe si hay becas, horarios, modalidades ni sedes».
 5. **No afirmar licenciamiento.** Horizonte no sabe qué instituciones tienen licencia: el estudiante debe comprobarlo en la fuente oficial (sección 5).
 
 ## 5. Bloque propuesto para la app: «Cómo verificar»
@@ -107,7 +107,7 @@ Dónde podría ir: en «Antes de elegir, averigua» y en la hoja para casa. **Pe
 
 | Fuente | Qué aporta | ¿Verificada? | Licencia de reutilización | ¿Usada hoy? | Quién debe verificar |
 |---|---|---|---|---|---|
-| `data/carreras.csv` (catálogo propio) | 40 rutas con costos, requisitos y salidas **referenciales** (hechas por el equipo) | Es nuestro; los valores son **referenciales, no oficiales** | Nuestra (MIT, por la entrega) | **Sí** (es la única) | Persona del equipo: ___ |
+| `data/carreras.csv` (catálogo del reto, de Manantial) | 40 rutas con costos, requisitos y salidas **referenciales** | Material de apoyo del sponsor, sin cambios; los valores son **referenciales, no oficiales** | De Manantial: **permiso para publicarlo en el repo MIT SIN CONFIRMAR** (preguntar al sponsor) | **Sí** (es la única) | Persona del equipo: ___ |
 | Ponte en Carrera (Minedu, Pronabec, MTPE, IPAE) | +1 000 carreras; ingresos (percentiles 10 y 90) con Planilla 2020 y egresados 2017 a 2019 | **No** | **SIN VERIFICAR** | **No** | Persona del equipo: ___ |
 | Mi Carrera (MTPE) | Datos de carreras, actualizados a agosto de 2025 | **No** | **SIN VERIFICAR** | **No** | Persona del equipo: ___ |
 | TUNI.pe (SUNEDU) | Programas autorizados de universidades licenciadas; comparador | **No** (solo metadatos de portada) | **SIN VERIFICAR** | **No** | Persona del equipo: ___ |
@@ -125,4 +125,4 @@ Quien redactó este documento **no abrió ninguna fuente ni dirección web**. Po
 - Qué institución publica el informe bienal.
 - Las licencias y condiciones de reutilización de **todas** las fuentes.
 - Que el bloque «Cómo verificar» tenga enlaces válidos: ninguno está puesto.
-- Que el catálogo propio refleje la realidad: sus costos y salidas son referenciales y no se contrastaron con ninguna fuente oficial.
+- Que el catálogo del reto refleje la realidad: sus costos y salidas son referenciales y no se contrastaron con ninguna fuente oficial.

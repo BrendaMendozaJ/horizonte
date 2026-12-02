@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoPresupuesto, ofertaPublicaSinPension } from '../backend/dominio/presupuesto.js';
+import { estadoPresupuesto, pensionMinimaCero } from '../backend/dominio/presupuesto.js';
 import { catalogo } from './ayudas.js';
 
 const c = (id) => catalogo.porId.get(id);
@@ -16,7 +16,7 @@ describe('estado del presupuesto (bordes)', () => {
   it('mínimo = presupuesto (con mínimo < máximo) → algunas opciones', () => {
     expect(estadoPresupuesto(c('C03'), 900)).toBe('algunas opciones');
   });
-  it('mínimo 0 y presupuesto 0 → algunas opciones (la oferta sin pensión existe)', () => {
+  it('mínimo 0 y presupuesto 0 → algunas opciones (la pensión mínima del catálogo es 0)', () => {
     expect(estadoPresupuesto(c('C01'), 0)).toBe('algunas opciones');
   });
   it('mínimo > presupuesto → supera', () => {
@@ -32,8 +32,8 @@ describe('estado del presupuesto (bordes)', () => {
     expect(estadoPresupuesto(fija, 500)).toBe('entra');
     expect(estadoPresupuesto(fija, 499)).toBe('supera');
   });
-  it('detecta cuándo existe oferta sin pensión (mínimo 0)', () => {
-    expect(ofertaPublicaSinPension(c('C01'))).toBe(true);
-    expect(ofertaPublicaSinPension(c('C03'))).toBe(false);
+  it('detecta cuándo la pensión mínima del catálogo es 0', () => {
+    expect(pensionMinimaCero(c('C01'))).toBe(true);
+    expect(pensionMinimaCero(c('C03'))).toBe(false);
   });
 });

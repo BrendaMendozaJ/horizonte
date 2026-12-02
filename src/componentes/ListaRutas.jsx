@@ -1,4 +1,4 @@
-import { esSimulado, rotuloTexto, ROTULO_REGLAS, TEXTO_SIN_COINCIDENCIAS, TEXTO_SIN_DATOS } from '../textos.js';
+import { esSimulado, rotuloTexto, ROTULO_REGLAS, TEXTO_SIN_COINCIDENCIAS, TEXTO_SIN_DATOS, TEXTO_PENSION_CERO } from '../textos.js';
 
 const ESTADO_PRESUPUESTO = {
   entra: (p) => `Con S/ ${p} al mes: el costo referencial máximo entra.`,
@@ -69,7 +69,7 @@ export function TarjetaRuta({ ruta, modo, presupuesto, onComoLlego }) {
           S/ {c.costoMin} a S/ {c.costoMax} al mes
         </p>
         {ruta.presupuesto && presupuesto !== null && <p>{ESTADO_PRESUPUESTO[ruta.presupuesto](presupuesto)}</p>}
-        {c.costoMin === 0 && <p className="suave">Existe oferta pública sin pensión. No asegura ingreso ni que todo sea gratis.</p>}
+        {c.costoMin === 0 && <p className="suave">{TEXTO_PENSION_CERO}</p>}
       </Bloque>
 
       <Bloque rotulo={rotuloTexto(ruta.origen?.porque, modo)} clase="ia">

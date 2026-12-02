@@ -23,7 +23,7 @@ export const BANCO = {
   },
   cursos: { variantes: ['¿En qué cursos del colegio te va mejor? Si quieres, cuéntame tu nota (AD, A, B o C).'], sugerencias: [NO_SE] },
   fortalezas: { variantes: ['¿Qué cosas sientes que se te dan bien, aunque sean pequeñas?'], sugerencias: [NO_SE] },
-  presupuesto: { variantes: ['Más o menos, ¿cuánto podrían pagar al mes por tus estudios? Es opcional: solo sirve para mostrarte costos con más claridad.'], sugerencias: [NO_SE, 'Prefiero no decirlo'] },
+  presupuesto: { variantes: ['¿Tu familia te ha dicho más o menos cuánto podrían pagar al mes por tus estudios? Es opcional: si no lo sabes, lo puedes conversar en casa después. Solo sirve para mostrarte costos con más claridad.'], sugerencias: [NO_SE, 'Prefiero no decirlo'] },
   preferencia: {
     variantes: ['¿Te imaginas una carrera universitaria, un programa técnico, o todavía no lo sabes?'],
     sugerencias: ['Carrera universitaria', 'Programa técnico', 'Todavía no lo sé'],

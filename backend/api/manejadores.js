@@ -202,7 +202,7 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
         });
         // Última barrera: ningún dato de catálogo puede salir distinto al CSV.
         if (rutas.some((r) => diferenciasConCatalogo(r, catalogo).length > 0)) throw new Error('Hechos distintos al catálogo');
-        return { status: 200, cuerpo: { tipo: 'rutas', rutas, antesDeElegir: avisosAntesDeElegir(perfil.valor, catalogo.etiquetas), sinCoincidencias, sinDatos: sinDatos === true, modo: modelo.modo } };
+        return { status: 200, cuerpo: { tipo: 'rutas', rutas, antesDeElegir: avisosAntesDeElegir(perfil.valor, catalogo.etiquetas, rutas.map((r) => r.catalogo?.duracionAnios)), sinCoincidencias, sinDatos: sinDatos === true, modo: modelo.modo } };
       } catch (e) {
         registrarFalla('rutas', e);
         return error(500, MENSAJE_FALLA_INTERNA);

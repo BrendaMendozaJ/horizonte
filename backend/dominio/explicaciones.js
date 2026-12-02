@@ -159,7 +159,22 @@ export function armarOjo({ candidata }) {
  * "Antes de elegir, averigua": lo que vale para TODAS las rutas, una sola vez. La preferencia y la preocupación se
  * citan como lo que DIJO el estudiante, nunca como un hecho.
  */
-export function avisosAntesDeElegir(perfil, etiquetasDelCatalogo = []) {
+// La preferencia habla de durar poco ("carrera corta", "trabajar pronto"): la duración SÍ está en el catálogo.
+const PIDE_DURACION = /\b(cort[ao]s?|pronto|rápid[ao]|rapid[ao]|poco tiempo|menos años)\b/i;
+const anios = (n) => (n === 1 ? '1 año' : `${String(n).replace('.', ',')} años`);
+
+/** Si la preferencia pide algo corto, remite a la duración de cada tarjeta (dato del CSV). No cambia qué rutas salen. */
+function avisoDuracion(preferencia, duraciones) {
+  const ds = duraciones.filter((d) => Number.isFinite(d));
+  if (ds.length === 0) return `Dijiste que preferías «${preferencia}». La duración de cada ruta está en su tarjeta.`;
+  const min = Math.min(...ds);
+  const max = Math.max(...ds);
+  const rango = min === max ? `todas duran ${anios(min)}` : `duran entre ${anios(min).replace(/ años?$/, '')} y ${anios(max)}`;
+  return `Dijiste que preferías «${preferencia}». La duración de cada ruta está en su tarjeta: las que ves ${rango}.`;
+}
+
+/** @param {number[]} [duraciones] años de las rutas mostradas, del catálogo (para el aviso de "carrera corta"). */
+export function avisosAntesDeElegir(perfil, etiquetasDelCatalogo = [], duraciones = []) {
   const avisos = [];
   // Si dijo "no sé" / "todavía no sabe" no hay preferencia que mostrar (aunque el perfil llegue así de un cliente viejo).
   if (!esRespuestaVacia(perfil.preferencia)) {
@@ -167,7 +182,9 @@ export function avisosAntesDeElegir(perfil, etiquetasDelCatalogo = []) {
     avisos.push(
       tipo
         ? `Dijiste que preferías ${tipo === 'Programa técnico' ? 'un programa técnico' : 'una universidad'}. Si una ruta es de otro tipo, te lo avisamos en su tarjeta.`
-        : `Dijiste que preferías «${perfil.preferencia}». Horizonte no tiene datos para saber qué rutas cumplen eso: pregúntalo en cada institución.`,
+        : PIDE_DURACION.test(perfil.preferencia)
+          ? avisoDuracion(perfil.preferencia, duraciones)
+          : `Dijiste que preferías «${perfil.preferencia}». Horizonte no tiene datos para saber qué rutas cumplen eso: pregúntalo en cada institución.`,
     );
   }
   if (!esRespuestaVacia(perfil.preocupacion)) {
