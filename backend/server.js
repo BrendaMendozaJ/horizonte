@@ -13,7 +13,7 @@ export const PUERTO_POR_DEFECTO = 8787;
 const MAX_CUERPO_BYTES = 64 * 1024;
 const HOSTS_PERMITIDOS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
-const RUTAS = {
+export const RUTAS = {
   'GET /api/salud': (api) => api.salud(),
   'GET /api/inicio': (api) => api.inicio(),
   'GET /api/catalogo': (api) => api.catalogo(), // «Explorar qué hay»: el catálogo, sin modelo y sin datos del estudiante
