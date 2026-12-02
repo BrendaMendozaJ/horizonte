@@ -33,7 +33,7 @@ describe('código de la interfaz (src/)', () => {
     for (const f of fuentes.filter((x) => x.endsWith('.js') || x.endsWith('.jsx'))) {
       const texto = readFileSync(f, 'utf8');
       for (const url of texto.match(/https?:\/\/(?!www\.w3\.org)[^\s'"`)<>]+/g) ?? []) {
-        expect(f === 'src/textos.js' && ENLACES_PERMITIDOS.includes(url), `${f}: ${url}`).toBe(true);
+        expect(f.replaceAll('\\', '/') ==='src/textos.js' && ENLACES_PERMITIDOS.includes(url), `${f}: ${url}`).toBe(true); // Windows usa «\» en las rutas
       }
       // Ninguna petición sale a otro servidor: solo rutas /api/... del propio sitio
       expect(texto, f).not.toMatch(/\b(?:fetch|axios\.\w+|import)\(\s*['"`]https?:|new\s+(?:WebSocket|EventSource)\(|XMLHttpRequest|sendBeacon/);
