@@ -5,5 +5,6 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font: var(--tex
 .cielo { position: relative; overflow: hidden; min-height: 100vh; background: var(--cielo); color: var(--sobre-cielo); }
 .cielo-contenido { position: relative; max-width: var(--ancho-lectura); margin: 0 auto; padding: var(--espacio-5) var(--espacio-4) clamp(170px, 26.6vw, 340px); text-align: center; }
 .cielo h1 { font-family: var(--fuente-acento); font-style: italic; font-size: var(--texto-titulo); line-height: 1.1; font-weight: 500; }
+.cielo h1 { margin: var(--espacio-3) 0; overflow-wrap: break-word; }
 .cielo h1 em { font-style: italic; font-weight: 500; color: var(--dorado); }
 .paisaje { position: absolute; left: 0; bottom: 0; width: 100%; height: clamp(170px, 26.6vw, 340px); object-fit: cover; object-position: bottom; }

@@ -11,18 +11,18 @@ export default function Portada({ modo, ejemplos, ocupado, error, onEmpezar, onE
       <BandaModo modo={modo} />
       <main className="cielo">
         <div className="cielo-contenido">
-          <p>
+          <p className="marca">
             <strong>Horizonte</strong>
           </p>
           <h1>
-            Tu camino empieza <em>con una pregunta.</em>
+            Tu camino empieza con una <em>pregunta.</em>
           </h1>
-          <p>Aunque en casa nadie conozca el proceso: explora al menos 3 rutas y entiende por qué aparece cada una.</p>
+          <p className="entradilla">Aunque en casa nadie conozca el proceso: explora al menos 3 rutas y entiende por qué aparece cada una.</p>
 
           <section className="panel" aria-label="Empezar">
             <AvisoPrivacidad simulado={esSimulado(modo)} />
             <ErrorHonesto error={error} onReintentar={onReintentar} />
-            <button type="button" className="boton principal ancho" onClick={onEmpezar} disabled={ocupado}>
+            <button type="button" className="boton principal ancho grande" onClick={onEmpezar} disabled={ocupado}>
               Empezar
             </button>
 
