@@ -15,7 +15,7 @@ const API = { obtenerInicio, enviarChat, pedirRutas };
 /** La pregunta del banco que reabriría "Contarme más" (o null si ya no queda ninguna que valga la pena). Pura: la usa también la pantalla para decidir si muestra el botón. */
 export const preguntaParaContarMas = (estado) => elegirPregunta({ mensajes: estado.mensajes, perfil: estado.perfil, temaSugerido: undefined, puedeSeguimiento: true });
 
-export function crearControlador({ dispatch, leer, api = API }) {
+export function crearControlador({ dispatch, leer, api = API, esperaMinimaMs = 0 }) {
   // Una sola petición de chat o de rutas a la vez, y las respuestas de una conversación ya cerrada se descartan.
   // `generacion` sube cada vez que se empieza de nuevo; `enVuelo` guarda la generación de la petición en curso.
   // (La pantalla ya deshabilita los botones mientras espera; esto es la segunda barrera, en la lógica, porque cada
@@ -26,7 +26,8 @@ export function crearControlador({ dispatch, leer, api = API }) {
 
   async function cargar() {
     try {
-      const d = await api.obtenerInicio();
+      // La pantalla de carga se ve al menos `esperaMinimaMs` (para que se alcancen a ver las estrellas); en las pruebas es 0.
+      const [d] = await Promise.all([api.obtenerInicio(), new Promise((listo) => setTimeout(listo, esperaMinimaMs))]);
       dispatch({ tipo: 'inicio_ok', modo: d.modo, etiquetas: d.etiquetas, ejemplos: d.ejemplos, glosario: d.glosario, glosarioPendiente: d.glosarioPendiente });
     } catch (e) {
       dispatch({ tipo: 'inicio_error', mensaje: e.message });
@@ -74,10 +75,18 @@ export function crearControlador({ dispatch, leer, api = API }) {
     }
   }
 
-  const empezar = () => {
+  /** Abre la conversación. `perfilInicial`: lo que la persona marcó en el recorrido inicial (intereses y qué quiere estudiar; nunca el nombre ni el año). */
+  const empezar = (perfilInicial = perfilVacio()) => {
     if (haySolicitudEnCurso() || enRiesgo()) return Promise.resolve();
-    dispatch({ tipo: 'empezar' });
-    return llamarChat([], perfilVacio());
+    dispatch({ tipo: 'empezar', perfil: perfilInicial });
+    return llamarChat([], perfilInicial);
+  };
+
+  /** Fin del recorrido inicial: carga explicativa y, en paralelo, la primera pregunta del chat. */
+  const terminarBienvenida = ({ nombre, grado, actividades, perfil }) => {
+    if (haySolicitudEnCurso() || enRiesgo() || leer().paso !== 'bienvenida') return Promise.resolve();
+    dispatch({ tipo: 'bienvenida_lista', nombre, grado, actividades });
+    return empezar(perfil);
   };
 
   const enRiesgo = () => leer().paso === 'riesgo';
@@ -144,5 +153,5 @@ export function crearControlador({ dispatch, leer, api = API }) {
     dispatch({ tipo: 'reiniciar' });
   };
 
-  return { cargar, empezar, enviar, confirmar, reintentar, reiniciar, contarMas };
+  return { cargar, empezar, terminarBienvenida, enviar, confirmar, reintentar, reiniciar, contarMas };
 }

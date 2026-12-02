@@ -48,6 +48,12 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
       // El perfil guardado trae texto libre del estudiante: va como DATO en el primer mensaje de usuario, nunca en `system`.
       const preguntasHechas = mensajes.filter((m) => m.rol === 'asistente').length;
       mensajesConverse[0].content[0].text = `${contextoConversar(herramientas.perfilActual(), { preguntasHechas, seguimientos: contarSeguimientos(mensajes).seguimientos })}\n\n${mensajesConverse[0].content[0].text}`;
+      // Si su último mensaje es una pregunta, se le recuerda al modelo responderla en el acuse (en vez de solo pasar a la siguiente pregunta).
+      const ultimoEstudiante = [...mensajes].reverse().find((m) => m.rol === 'estudiante');
+      if (ultimoEstudiante && /[¿?]/.test(ultimoEstudiante.texto)) {
+        const ultimoUsuario = mensajesConverse.at(-1);
+        if (ultimoUsuario?.role === 'user') ultimoUsuario.content.push({ text: '(Nota del sistema: el estudiante hizo una pregunta. Respóndela en el campo "acuse", en 1 o 2 frases, antes de seguir.)' });
+      }
       const antes = JSON.stringify(herramientas.perfilActual());
       let r;
       try {
@@ -76,8 +82,9 @@ export function crearAgente({ converse, catalogo, registrar = () => {}, plazoMs 
       // Señal de riesgo: solo eso. Se descarta lo que el modelo haya escrito o guardado en esta llamada.
       if (r.fin?.tipo === 'riesgo') return { accion: 'riesgo' };
       const nuevo = herramientas.perfilActual();
-      if (r.fin?.tipo === 'confirmar') return { accion: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: nuevo };
-      return { accion: 'pregunta', perfil: nuevo, ...(r.fin?.tema ? { tema: r.fin.tema } : {}) };
+      const acuse = typeof r.fin?.acuse === 'string' ? { acuse: r.fin.acuse } : {};
+      if (r.fin?.tipo === 'confirmar') return { accion: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: nuevo, ...acuse };
+      return { accion: 'pregunta', perfil: nuevo, ...(r.fin?.tema ? { tema: r.fin.tema } : {}), ...acuse };
     },
 
     async presentarRutas({ perfil, candidatas }) {

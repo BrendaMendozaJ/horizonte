@@ -60,7 +60,7 @@ describe('en el chat', () => {
     const h = chat(dialogo);
     expect(h).toContain('Hola, ¿qué te gusta hacer?');
     expect(h).toContain('<span class="solo-lector">Tú: </span>');
-    expect(h).toContain('<span class="solo-lector">Horizonte: </span>');
+    expect(h).toContain('<span class="solo-lector">Lumi: </span>');
     expect(h).toContain('aria-label="Mensajes"');
   });
   it('las preguntas fijas YA NO llevan etiqueta en la burbuja; solo lo que no es fijo se rotula (discreto)', () => {

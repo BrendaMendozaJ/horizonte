@@ -30,11 +30,13 @@ describe('conTransicion', () => {
     const i = css.indexOf('@media (prefers-reduced-motion: no-preference)');
     const fin = css.indexOf('@media (prefers-reduced-motion: reduce)');
     const bloque = css.slice(i, fin);
-    expect(bloque).toContain('.portada .lucero { view-transition-name: lucero; }');
-    expect(bloque).toContain('.cielo.portada, .cabecera { view-transition-name: cielo; }');
+    expect(bloque).toContain('.cielo-contenido > .lucero, .intro-contenido > .lucero { view-transition-name: lucero; }');
+    expect(bloque).toContain('.cielo.portada, .cielo.bienvenida, .cabecera { view-transition-name: cielo; }');
     expect(css.slice(0, i) + css.slice(fin)).not.toMatch(/view-transition-name/);
   });
-  it('la portada usa la transición al tocar «Empezar»', () => {
-    expect(readFileSync('src/App.jsx', 'utf8')).toContain('onEmpezar={() => conTransicion(empezar)}');
+  it('la portada usa la transición al tocar «Empezar», y la carga explicativa al abrir el chat', () => {
+    const app = readFileSync('src/App.jsx', 'utf8');
+    expect(app).toContain("onEmpezar={() => conTransicion(() => dispatch({ tipo: 'bienvenida' }))}");
+    expect(app).toContain("conTransicion(() => dispatch({ tipo: 'intro_fin' }))");
   });
 });

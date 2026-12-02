@@ -171,9 +171,17 @@ textarea { resize: vertical; }
   .boton:active:not(:disabled) { transform: scale(0.97); }
   /* Portada → chat (View Transitions): Lucero viaja al avatar del primer mensaje y el cielo se encoge hasta la cabecera.
      El navegador interpola posición y tamaño (transform); el resto se funde (opacity). */
-  .portada .lucero { view-transition-name: lucero; }
+  .cielo-contenido > .lucero, .intro-contenido > .lucero { view-transition-name: lucero; }
   .mensajes > .fila-asistente:first-child .avatar { view-transition-name: lucero; }
-  .cielo.portada, .cabecera { view-transition-name: cielo; }
+  .cielo.portada, .cielo.bienvenida, .cabecera { view-transition-name: cielo; }
+  /* Recorrido inicial: cada pregunta entra suave; la carga explicativa muestra sus 3 frases una tras otra. */
+  .paso-bienvenida { animation: aparece 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .frases-intro li { animation: aparece 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .frases-intro li:nth-child(2) { animation-delay: 1.4s; }
+  .frases-intro li:nth-child(3) { animation-delay: 2.8s; }
+  .mensaje.acuse, .saludo-lumi { animation: aparece 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .opcion { transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s, border-color 0.16s; }
+  .opcion:active { transform: scale(0.97); }
   ::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
   ::view-transition-new(root) { animation-delay: 0.12s; }
 }
@@ -473,6 +481,37 @@ textarea { resize: vertical; }
 
 @keyframes cae { 0% { opacity: 0; transform: translate3d(0, -12vh, 0) rotate(0deg); } 12% { opacity: 1; } 85% { opacity: 0.9; } 100% { opacity: 0; transform: translate3d(-6vw, 112vh, 0) rotate(160deg); } }
 @keyframes aparece { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* El cielo no se corta: al estirar la página (rebote del navegador) arriba o abajo sigue el mismo azul, no el fondo crema. */
+html:has(.cielo.portada), html:has(.cielo.bienvenida), html:has(.carga) { background: var(--img); overscroll-behavior-y: none; }
+html:has(.cabecera) { background: linear-gradient(180deg, var(--img) 0, var(--img) 50%, var(--fondo) 50%); }
+
+/* Recorrido inicial (antes del chat): una pregunta por pantalla, todo centrado sobre el cielo */
+.bienvenida .cielo-contenido { max-width: 40rem; padding-top: var(--espacio-5); padding-bottom: var(--espacio-5); }
+.bienvenida h1 { margin: var(--espacio-3) 0 var(--espacio-2); font-family: var(--fuente-acento); font-style: italic; font-weight: 500; font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.15; }
+.paso-bienvenida { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-3); }
+.paso-bienvenida .boton.principal { min-width: 220px; }
+.avance-bienvenida { display: flex; justify-content: center; gap: var(--espacio-2); margin: var(--espacio-2) 0 0; padding: 0; list-style: none; }
+.avance-bienvenida li { width: 28px; height: 6px; border-radius: var(--radio-pildora); background: var(--lado-linea); }
+.avance-bienvenida li.hecho { background: var(--dorado); }
+.opciones-bienvenida { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--espacio-2); width: 100%; margin: 0; padding: 0; list-style: none; }
+.opciones-bienvenida.una-columna { grid-template-columns: minmax(0, 1fr); max-width: 24rem; }
+.opcion { width: 100%; min-height: var(--toque); padding: var(--espacio-2) var(--espacio-3); border: var(--linea) solid var(--lado-linea); border-radius: var(--radio); background: var(--lado-aviso); color: var(--sobre-cielo); font: 600 var(--texto-base) var(--fuente-texto); text-align: left; cursor: pointer; }
+.opcion:hover { border-color: var(--dorado); }
+.opcion[aria-pressed="true"] { background: var(--dorado); border-color: var(--dorado); color: var(--noche); }
+.opcion:focus-visible, .campo-cielo:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; }
+.campo-cielo { width: 100%; max-width: 24rem; min-height: var(--toque); padding: var(--espacio-2) var(--espacio-3); border: var(--linea) solid var(--lado-linea); border-radius: var(--radio); background: var(--lado-aviso); color: var(--sobre-cielo); font: var(--texto-lg) var(--fuente-texto); text-align: center; }
+.campo-cielo::placeholder { color: var(--sobre-cielo); opacity: 0.6; }
+.etiqueta-cielo { margin-top: var(--espacio-2); font-weight: 600; }
+.aviso-cielo { margin: var(--espacio-3) auto 0; max-width: 24rem; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio); background: var(--lado-aviso); }
+.atras-bienvenida { margin-top: var(--espacio-4); }
+
+/* Carga explicativa: para qué es el chat, antes de abrirlo */
+.intro-contenido { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--espacio-3); max-width: 30rem; padding: var(--espacio-4); text-align: center; }
+.frases-intro { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; font-size: var(--texto-lg); }
+
+/* Reacción de Lumi a lo que dijiste (antes de la pregunta) */
+.grupo-asistente { display: contents; }
 
 /* La hoja para casa se imprime clara, sin paisaje ni botones (los colores vienen de las variables de impresión). */
 @media print {

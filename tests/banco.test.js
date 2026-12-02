@@ -44,8 +44,9 @@ describe('el banco', () => {
     for (const t of ['cursos', 'fortalezas', 'presupuesto', 'preocupacion']) expect(esRespuestaVacia(BANCO[t].sugerencias[0]), t).toBe(true); // "No lo sé aún" cuenta como vacía
     expect(esRespuestaVacia('Aún no lo sé')).toBe(true);
   });
-  it('el orden de respaldo: intereses, carrera en mente y lo que falta para que el perfil baste', () => {
-    expect(ORDEN_DE_TEMAS.slice(0, 3)).toEqual(['intereses', 'preferencia', 'presupuesto']);
+  it('el orden de respaldo: intereses, carrera en mente y lo más fácil de contestar (cursos); el dinero va después', () => {
+    expect(ORDEN_DE_TEMAS.slice(0, 3)).toEqual(['intereses', 'preferencia', 'cursos']);
+    expect(ORDEN_DE_TEMAS.indexOf('presupuesto')).toBeGreaterThan(ORDEN_DE_TEMAS.indexOf('fortalezas'));
     expect([...ORDEN_DE_TEMAS].sort()).toEqual([...TEMAS_PREGUNTA].sort());
   });
 });
@@ -89,11 +90,11 @@ describe('elegirPregunta', () => {
   });
   it('no pregunta lo que el perfil ya sabe', () => {
     const perfil = p({ intereses: ['dibujar'], notas: { Matemática: 'A' }, preferencia: 'universidad', preocupacion: 'el costo' });
-    expect(elegirPregunta({ mensajes: saludo, perfil, temaSugerido: 'cursos', puedeSeguimiento: false }).tema).toBe('presupuesto');
+    expect(elegirPregunta({ mensajes: saludo, perfil, temaSugerido: 'cursos', puedeSeguimiento: false }).tema).toBe('fortalezas'); // cursos ya está (tiene notas)
   });
   it('si no puede haber seguimientos, se salta lo que sería seguimiento y busca un tema nuevo', () => {
     const r = elegirPregunta({ mensajes: saludo, perfil: p({ intereses: ['dibujar'], preferencia: 'Aún no lo sé' }), temaSugerido: 'intereses', puedeSeguimiento: false });
-    expect(r.tema).toBe('presupuesto');
+    expect(r.tema).toBe('cursos');
     expect(r.esSeguimiento).toBe(false);
   });
   it('después de los intereses, la segunda pregunta es SIEMPRE «carrera en mente», aunque el modelo proponga otro tema', () => {

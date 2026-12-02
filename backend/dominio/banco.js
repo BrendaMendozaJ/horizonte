@@ -36,7 +36,7 @@ export const BANCO = {
 export const TEMAS_PREGUNTA = Object.keys(BANCO);
 
 /** Si el modelo no propone un tema (o no sirve), se prueba en este orden: primero lo que falta para que el perfil baste. */
-export const ORDEN_DE_TEMAS = ['intereses', 'preferencia', 'presupuesto', 'cursos', 'preocupacion', 'fortalezas'];
+export const ORDEN_DE_TEMAS = ['intereses', 'preferencia', 'cursos', 'fortalezas', 'presupuesto', 'preocupacion']; // lo más fácil de contestar primero; el dinero, después
 
 /** Todos los textos del banco (para comprobar que nadie los cambia sin querer y que ninguno repite a otro). */
 export const TEXTOS_DEL_BANCO = Object.values(BANCO).flatMap((t) => t.variantes);

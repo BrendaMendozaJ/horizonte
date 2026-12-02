@@ -45,12 +45,12 @@ const ESPECIFICACIONES = {
   },
   pedir_confirmacion: {
     description: 'Pide mostrar la pantalla "Esto entendí" para que el estudiante revise y confirme. Solo si ya hay al menos un interés.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { acuse: { type: 'string', description: 'Tu reacción breve (1 o 2 frases, sin preguntas ni cifras) a lo ÚLTIMO que dijo el estudiante. Si hizo una pregunta, respóndela con honestidad y sin inventar datos.' } }, additionalProperties: false },
   },
   tema_de_la_pregunta: {
     description:
       'Propone el TEMA de lo que falta saber. Tú no escribes la pregunta: el sistema la saca de un banco fijo y decide si hace falta preguntar. Termina tu turno con esta herramienta (o con pedir_confirmacion).',
-    inputSchema: { type: 'object', properties: { tema: { type: 'string', enum: TEMAS_PREGUNTA } }, required: ['tema'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { tema: { type: 'string', enum: TEMAS_PREGUNTA }, acuse: { type: 'string', description: 'Tu reacción breve (1 o 2 frases, sin preguntas ni cifras) a lo ÚLTIMO que dijo el estudiante. Si hizo una pregunta, respóndela con honestidad y sin inventar datos.' } }, required: ['tema'], additionalProperties: false },
   },
   senalar_riesgo: {
     description:
@@ -140,17 +140,18 @@ export function crearHerramientas({ catalogo, perfil, candidatas = [], fase }) {
     return ok({ guardado: true, perfil: actual, ...(ignorados.length ? { ignorados_por_vacios: ignorados } : {}) });
   };
 
-  const pedirConfirmacion = () => {
+  const acuseDe = (entrada) => (esObjeto(entrada) && typeof entrada.acuse === 'string' ? { acuse: entrada.acuse.slice(0, 600) } : {}); // lo valida la API (dominio/acuse.js)
+  const pedirConfirmacion = (entrada) => {
     if (actual.intereses.length + actual.interesesLibres.length === 0) {
       return mal('Todavía no hay ningún interés guardado. Pregunta qué actividades le gustan y usa guardar_perfil primero.');
     }
-    return ok({ mostrando: 'Esto entendí' }, { fin: { tipo: 'confirmar' } });
+    return ok({ mostrando: 'Esto entendí' }, { fin: { tipo: 'confirmar', ...acuseDe(entrada) } });
   };
 
   // Propone el TEMA de la próxima pregunta y termina el turno: el texto lo pone el código desde el banco fijo (dominio/banco.js).
   const temaDeLaPregunta = (entrada) => {
     if (!esObjeto(entrada) || !TEMAS_PREGUNTA.includes(entrada.tema)) return mal(`El tema debe ser uno de: ${TEMAS_PREGUNTA.join(', ')}.`);
-    return ok({ tema: entrada.tema }, { fin: { tipo: 'pregunta', tema: entrada.tema } });
+    return ok({ tema: entrada.tema }, { fin: { tipo: 'pregunta', tema: entrada.tema, ...acuseDe(entrada) } });
   };
 
   // Solo una señal: no recibe datos y no guarda nada. La ayuda la muestra la pantalla con un texto fijo.

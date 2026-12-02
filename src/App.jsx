@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import Chat from './componentes/Chat.jsx';
 import Confirmacion from './componentes/Confirmacion.jsx';
 import Explorar from './componentes/Explorar.jsx';
@@ -14,16 +14,13 @@ import { crearControlador, preguntaParaContarMas } from './controlador.js';
 import { estadoInicial, reducir } from './flujo.js';
 import { conTransicion } from './transicion.js';
 import { TITULO_EXPLORAR } from './textos.js';
+import { saludoDeLumi } from './nombre.js';
+import Bienvenida from './componentes/Bienvenida.jsx';
+import Estrellas from './componentes/Estrellas.jsx';
+import Intro from './componentes/Intro.jsx';
 
 const sinAccion = () => {};
-// Estrellas de la pantalla de carga: posiciones fijas (sin azar, así no cambian en cada render). Solo CSS las mueve.
-const ESTRELLAS = Array.from({ length: 16 }, (_, i) => ({
-  '--x': `${(i * 37) % 100}%`,
-  '--y': `${(i * 53) % 90}%`,
-  '--s': `${8 + ((i * 7) % 12)}px`,
-  '--t': `${2.4 + ((i * 3) % 5) * 0.35}s`,
-  '--d': `${((i * 0.37) % 2.4).toFixed(2)}s`,
-}));
+const ESPERA_MINIMA_CARGA_MS = 1200; // la primera carga se ve al menos esto: si no, termina antes de que caiga una estrella
 // Paso de la barra lateral donde estaba la persona al empezar a explorar («tu lugar»). Desde la portada no hay paso.
 const LUGAR_EN_LOS_PASOS = { chat: 0, confirmar: 0, rutas: 1 };
 
@@ -34,8 +31,8 @@ export default function App() {
 
   const ultimo = useRef(estado);
   ultimo.current = estado;
-  const { cargar, empezar, enviar, confirmar, reintentar, reiniciar, contarMas } = useMemo(
-    () => crearControlador({ dispatch, leer: () => ultimo.current }),
+  const { cargar, terminarBienvenida, enviar, confirmar, reintentar, reiniciar, contarMas } = useMemo(
+    () => crearControlador({ dispatch, leer: () => ultimo.current, esperaMinimaMs: ESPERA_MINIMA_CARGA_MS }),
     [],
   );
   useEffect(() => {
@@ -43,17 +40,20 @@ export default function App() {
   }, [cargar]);
   const explorar = () => dispatch({ tipo: 'explorar' }); // «Explorar qué hay»: mirar el catálogo sin responder nada (el reductor lo ignora si hay una petición en curso)
   const entradaExplorar = { activo: false, onEntrar: explorar, desactivado: ocupado }; // grupo «Explorar» de la barra lateral (escritorio)
+  const finIntro = useCallback(() => conTransicion(() => dispatch({ tipo: 'intro_fin' })), []); // Lumi «viaja» de la carga al primer mensaje del chat
 
   switch (paso) {
     case 'cargando':
       return (
         <div className="carga" role="status">
-          {ESTRELLAS.map((e, i) => (
-            <span key={i} className="estrella-cae" aria-hidden="true" style={e} />
-          ))}
+          <Estrellas />
           <p className="carga-texto">Siguiendo las estrellas…</p>
         </div>
       );
+    case 'bienvenida':
+      return <Bienvenida modo={modo} onTerminar={terminarBienvenida} onVolver={() => dispatch({ tipo: 'bienvenida_volver' })} onRiesgo={() => dispatch({ tipo: 'riesgo' })} />;
+    case 'intro':
+      return <Intro nombre={estado.nombre} onFin={finIntro} />;
     case 'sin_servidor':
       return (
         <Marco key={paso} modo={modo} titulo="No pude conectar" paso={null}>
@@ -61,7 +61,7 @@ export default function App() {
         </Marco>
       );
     case 'portada':
-      return <Portada modo={modo} ejemplos={estado.ejemplos} ocupado={ocupado} error={error} onEmpezar={() => conTransicion(empezar)} onEjemplo={(e) => dispatch({ tipo: 'usar_ejemplo', perfil: e.perfil })} onReintentar={reintentar} onExplorar={explorar} />;
+      return <Portada modo={modo} ejemplos={estado.ejemplos} ocupado={ocupado} error={error} onEmpezar={() => conTransicion(() => dispatch({ tipo: 'bienvenida' }))} onEjemplo={(e) => dispatch({ tipo: 'usar_ejemplo', perfil: e.perfil })} onReintentar={reintentar} onExplorar={explorar} />;
     case 'chat':
       return (
         <Marco
@@ -75,7 +75,7 @@ export default function App() {
             <Confirmacion modo={modo} etiquetas={estado.etiquetas} perfil={perfil} ocupado={false} error={null} aviso={null} onCambiar={(p) => dispatch({ tipo: 'editar_perfil', perfil: p })} onConfirmar={sinAccion} onCorregir={sinAccion} onReintentar={sinAccion} />
           }
         >
-          <Chat modo={modo} mensajes={estado.mensajes} sugerencias={estado.sugerencias} ocupado={ocupado} error={error} aviso={estado.aviso} desdeConfirmacion={estado.desdeConfirmacion} onEnviar={enviar} onReintentar={reintentar} onReiniciar={reiniciar} nombre={estado.nombre} pidiendoNombre={estado.pidiendoNombre} nombreRespondido={estado.nombreRespondido} onNombre={(n) => dispatch({ tipo: 'nombre', nombre: n })} onRiesgo={() => dispatch({ tipo: 'riesgo' })} />
+          <Chat modo={modo} mensajes={estado.mensajes} sugerencias={estado.sugerencias} ocupado={ocupado} error={error} aviso={estado.aviso} desdeConfirmacion={estado.desdeConfirmacion} onEnviar={enviar} onReintentar={reintentar} onReiniciar={reiniciar} saludo={estado.bienvenida ? saludoDeLumi({ nombre: estado.nombre, grado: estado.grado, actividades: estado.actividades }) : null} />
         </Marco>
       );
     case 'confirmar':

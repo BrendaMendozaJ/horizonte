@@ -6,6 +6,7 @@ import { SALUDO_INICIAL, SUGERENCIAS_BASE, elegirPregunta } from '../dominio/ban
 import { anclarIntereses } from '../dominio/anclaje.js';
 import { MAX_PREGUNTAS, MAX_SEGUIMIENTOS, TEXTO_CONFIRMAR, contarSeguimientos, esPregunta, motivoParaConfirmar } from '../dominio/entrevista.js';
 import { esRespuestaVacia } from '../dominio/respuestaVacia.js';
+import { elegirAcuse } from '../dominio/acuse.js';
 import { fusionarSinBorrar } from '../dominio/fusion.js';
 import { hayTextoNoMostrableEnPerfil } from '../dominio/textoVisible.js';
 import { hayRiesgoEnMensajes, hayRiesgoEnPerfil } from '../dominio/riesgo.js';
@@ -119,6 +120,17 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
 
       // Sin mensajes es el saludo inicial: texto FIJO del código. No se llama al modelo (ahorra una llamada por conversación)
       // y la pantalla no lo presenta como texto de la IA (origen: 'fijo').
+      // Si el recorrido inicial (pantallas de nombre, intereses, año y qué estudiar) ya llenó el perfil, el chat no repite eso:
+      // empieza por lo que falta, también desde el banco fijo. El año y el nombre nunca llegan aquí (se quedan en la pantalla).
+      if (mensajes.valor.length === 0 && (hayEvidenciaMinima(perfil.valor) || perfil.valor.preferencia)) {
+        const primera = elegirPregunta({ mensajes: [], perfil: perfil.valor, temaSugerido: undefined, puedeSeguimiento: true });
+        if (primera) {
+          return {
+            status: 200,
+            cuerpo: { tipo: 'pregunta', texto: primera.texto, sugerencias: primera.sugerencias, perfil: { ...perfil.valor, confirmado: false }, modo: modelo.modo, origen: 'fijo', tema: primera.tema },
+          };
+        }
+      }
       if (mensajes.valor.length === 0) {
         return {
           status: 200,
@@ -161,7 +173,12 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
       if (anclado.descartadas.length) log({ evento: 'interes_no_anclado', cantidad: anclado.descartadas.length, etiquetas: anclado.descartadas }); // solo etiquetas del catálogo, nunca texto del estudiante
       // Red de seguridad: lo que ya estaba guardado NO se borra aunque el modelo devuelva un perfil con campos vacíos.
       const perfilNuevo = fusionarSinBorrar(perfilActual, anclado.perfil);
-      const confirmar = () => ({ status: 200, cuerpo: { tipo: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: perfilNuevo, modo: modelo.modo } });
+      // Lumi reacciona a lo que dijo la persona antes de seguir (el texto lo valida el código; si no pasa, frase fija o nada).
+      const ultimoTexto = [...mensajes.valor].reverse().find((m) => m.rol === 'estudiante')?.texto;
+      const acuse = elegirAcuse({ propuesto: salida.acuse, ultimoDelEstudiante: ultimoTexto });
+      if (acuse) log({ evento: 'acuse', origen: acuse.origen }); // solo el origen, nunca el texto
+      const conAcuse = acuse ? { acuse } : {};
+      const confirmar = () => ({ status: 200, cuerpo: { tipo: 'confirmar', texto: TEXTO_CONFIRMAR, perfil: perfilNuevo, modo: modelo.modo, ...conAcuse } });
       const terminar = (motivo) => {
         log({ evento: 'entrevista_fin', motivo });
         return confirmar();
@@ -179,7 +196,7 @@ export function crearApi({ catalogo, ejemplos, modelo, glosario = GLOSARIO, log 
       const puedeSeguimiento = seguimientos < MAX_SEGUIMIENTOS && !(ultimo && esRespuestaVacia(ultimo.texto));
       const pregunta = elegirPregunta({ mensajes: mensajes.valor, perfil: perfilNuevo, temaSugerido: accion === 'pregunta' ? salida.tema : undefined, puedeSeguimiento });
       if (!pregunta) return terminar(seguimientos >= MAX_SEGUIMIENTOS ? 'tope_seguimiento' : 'sin_mas_preguntas');
-      const respuesta = { tipo: 'pregunta', texto: pregunta.texto, sugerencias: pregunta.sugerencias, perfil: perfilNuevo, tema: pregunta.tema, modo: modelo.modo, origen: 'fijo' };
+      const respuesta = { tipo: 'pregunta', texto: pregunta.texto, sugerencias: pregunta.sugerencias, perfil: perfilNuevo, tema: pregunta.tema, modo: modelo.modo, origen: 'fijo', ...conAcuse };
       return { status: 200, cuerpo: respuesta };
     },
 

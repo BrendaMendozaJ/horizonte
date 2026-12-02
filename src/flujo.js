@@ -18,11 +18,12 @@ export const perfilVacio = () => ({
 });
 
 export const estadoInicial = {
-  paso: 'cargando', // cargando | sin_servidor | portada | chat | confirmar | rutas | como_llego | casa | explorar | riesgo
+  paso: 'cargando', // cargando | sin_servidor | portada | bienvenida | intro | chat | confirmar | rutas | como_llego | casa | explorar | riesgo
   explorarDesde: null, // paso al que se vuelve al salir de «Explorar qué hay»
   nombre: null, // cómo quiere que le digan: SOLO en esta pantalla, nunca se envía (ver src/nombre.js)
-  pidiendoNombre: false, // true: la primera pregunta (local) es el nombre
-  nombreRespondido: false, // true: ya contestó (con nombre o «prefiero no decirlo»)
+  grado: null, // '4' | '5' | 'egresado': SOLO en esta pantalla (para el saludo de Lumi), nunca se envía
+  actividades: [], // textos de las tarjetas que eligió en el recorrido inicial (para el saludo de Lumi)
+  bienvenida: false, // true: pasó por el recorrido inicial (nombre, intereses, año y qué estudiar)
   modo: null, // 'simulado' mientras no haya IA real
   etiquetas: [],
   ejemplos: [],
@@ -44,7 +45,9 @@ export const estadoInicial = {
 
 const sinConfirmar = (perfil) => ({ ...perfil, confirmado: false });
 /** `origen: 'fijo'` marca un texto escrito por el código (el saludo inicial): la pantalla no lo presenta como de la IA. */
-const mensajeAsistente = (r) => ({ rol: 'asistente', texto: r.texto, ...(r.origen === 'fijo' ? { origen: 'fijo' } : {}), ...(esTemaValido(r.tema) ? { tema: r.tema } : {}) });
+// `acuse`: la reacción corta de Lumi a lo que dijo la persona; se muestra antes de la pregunta y NO se reenvía al servidor (ver mensajesParaEnviar).
+const acuseDe = (r) => (r.acuse && typeof r.acuse.texto === 'string' ? { acuse: { texto: r.acuse.texto, origen: r.acuse.origen === 'fijo' ? 'fijo' : 'ia' } } : {});
+const mensajeAsistente = (r) => ({ rol: 'asistente', texto: r.texto, ...(r.origen === 'fijo' ? { origen: 'fijo' } : {}), ...(esTemaValido(r.tema) ? { tema: r.tema } : {}), ...acuseDe(r) });
 
 const PASOS_DESDE_LOS_QUE_SE_EXPLORA = ['portada', 'chat', 'confirmar', 'rutas'];
 
@@ -71,14 +74,39 @@ export function reducir(estado, accion) {
     case 'reintentando_inicio':
       return { ...estado, paso: 'cargando', error: null };
 
-    case 'empezar':
-      // El saludo se pide al servidor como siempre; mientras llega, la pantalla pregunta el nombre (local, nunca se envía).
-      return { ...estado, paso: 'chat', mensajes: [], sugerencias: [], perfil: perfilVacio(), rutas: [], nombre: null, pidiendoNombre: true, nombreRespondido: false, ocupado: true, error: null, desdeConfirmacion: false, aviso: null };
-    case 'nombre':
-      if (!estado.pidiendoNombre) return estado;
-      return { ...estado, nombre: accion.nombre ?? null, pidiendoNombre: false, nombreRespondido: true };
+    case 'bienvenida':
+      // «Empezar» en la portada: primero el recorrido inicial (pantallas centradas, sin chat). Nada viaja al servidor todavía.
+      if (estado.paso !== 'portada') return estado;
+      return { ...estado, paso: 'bienvenida', nombre: null, grado: null, bienvenida: false, error: null };
+    case 'bienvenida_volver':
+      if (estado.paso !== 'bienvenida') return estado;
+      return { ...estado, paso: 'portada' };
+    case 'bienvenida_lista':
+      // Terminó el recorrido: pantalla de carga que explica para qué es el chat (~5 s) mientras se pide la primera pregunta.
+      if (estado.paso !== 'bienvenida') return estado;
+      return { ...estado, paso: 'intro', nombre: accion.nombre ?? null, grado: accion.grado ?? null, actividades: accion.actividades ?? [], bienvenida: true };
+    case 'intro_fin':
+      if (estado.paso !== 'intro') return estado;
+      return { ...estado, paso: 'chat' };
+    case 'empezar': {
+      // Abre la conversación (vacía). Desde la carga explicativa se queda en ella hasta que termine; trae el perfil del recorrido inicial.
+      const enIntro = estado.paso === 'intro';
+      return {
+        ...estado,
+        paso: enIntro ? 'intro' : 'chat',
+        mensajes: [],
+        sugerencias: [],
+        perfil: accion.perfil ? sinConfirmar(accion.perfil) : perfilVacio(),
+        rutas: [],
+        ...(enIntro ? {} : { nombre: null, grado: null, actividades: [], bienvenida: false }),
+        ocupado: true,
+        error: null,
+        desdeConfirmacion: false,
+        aviso: null,
+      };
+    }
     case 'usar_ejemplo':
-      return { ...estado, paso: 'confirmar', mensajes: [], sugerencias: [], perfil: sinConfirmar(accion.perfil), rutas: [], nombre: null, pidiendoNombre: false, nombreRespondido: false, ocupado: false, error: null, desdeConfirmacion: false, aviso: null };
+      return { ...estado, paso: 'confirmar', mensajes: [], sugerencias: [], perfil: sinConfirmar(accion.perfil), rutas: [], nombre: null, grado: null, actividades: [], bienvenida: false, ocupado: false, error: null, desdeConfirmacion: false, aviso: null };
 
     case 'estudiante_dice':
       return { ...estado, mensajes: [...estado.mensajes, { rol: 'estudiante', texto: accion.texto }], sugerencias: [], ocupado: true, error: null, aviso: null };
@@ -88,7 +116,7 @@ export function reducir(estado, accion) {
       const r = accion.respuesta;
       return {
         ...estado,
-        paso: r.tipo === 'confirmar' ? 'confirmar' : 'chat',
+        paso: estado.paso === 'intro' ? 'intro' : r.tipo === 'confirmar' ? 'confirmar' : 'chat',
         mensajes: [...estado.mensajes, mensajeAsistente(r)],
         sugerencias: r.sugerencias ?? [],
         perfil: sinConfirmar(r.perfil),
