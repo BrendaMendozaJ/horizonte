@@ -7,8 +7,8 @@ import { perfilVacio } from '../backend/dominio/validacion.js';
 import { crearModeloSimulado } from '../backend/modelo/simulado.js';
 import { catalogo, ejemplo, ejemplos } from './ayudas.js';
 
-// Un perfil que dijo algo (texto libre que el catálogo no cubre) pero sin notas: las 3 salen "para explorar" sin motivo y con el mismo porqué.
-const soloTexto = { ...perfilVacio(), interesesLibres: ['música'], confirmado: true };
+// Un perfil con UN curso fuerte (Educación para el Trabajo AD) y sin coincidencias de interés: las 3 salen "para explorar" apuntando al mismo curso, con el mismo porqué.
+const soloTexto = { ...perfilVacio(), interesesLibres: ['música'], notas: { 'Educación para el Trabajo': 'AD' }, confirmado: true };
 const api = crearApi({ catalogo, ejemplos, modelo: crearModeloSimulado({ catalogo }), log: () => {} });
 const rutasDe = async (perfil) => (await api.rutas({ perfil })).cuerpo.rutas;
 const años = (n) => (n === 1 ? '1 año' : `${n} años`);
@@ -16,7 +16,7 @@ const años = (n) => (n === 1 ? '1 año' : `${n} años`);
 describe('porqués idénticos en "para explorar"', () => {
   it('sin el arreglo serían idénticos (el caso de partida)', () => {
     const { candidatas } = seleccionarRutas(catalogo, soloTexto);
-    expect(candidatas.every((c) => c.motivoExplorar == null && c.evidencia.nivel === 'para explorar')).toBe(true);
+    expect(candidatas.every((c) => c.motivoExplorar === 'cursos' && c.evidencia.nivel === 'para explorar')).toBe(true);
   });
 
   it('con 3 porqués iguales, cada tarjeta suma el área y la duración de SU ruta, tal como están en el catálogo', async () => {
@@ -29,7 +29,7 @@ describe('porqués idénticos en "para explorar"', () => {
       const c = catalogo.porId.get(r.id);
       expect(r.porque).toContain(`área de ${c.area}`);
       expect(r.porque).toContain(años(c.duracionAnios));
-      expect(r.porque).toMatch(/^Todavía sabemos poco de lo que te interesa\. Aparece como una idea para explorar\./); // el texto base no cambia
+      expect(r.porque).toMatch(/^Todavía sabemos poco de lo que te interesa\. Aparece porque se relaciona con Educación para el Trabajo, un curso en el que tienes AD\./); // el texto base no cambia
       expect(r.origen).toEqual({ porque: 'plantilla' });
     }
   });
@@ -48,7 +48,7 @@ describe('porqués idénticos en "para explorar"', () => {
     const rutas = await rutasDe(soloTexto);
     for (const r of rutas) {
       const c = catalogo.porId.get(r.id);
-      const agregado = r.porque.replace('Todavía sabemos poco de lo que te interesa. Aparece como una idea para explorar.', '').trim();
+      const agregado = r.porque.slice(r.porque.indexOf(' Es del área')).trim();
       expect(agregado).toBe(`Es del área de ${c.area} y dura ${años(c.duracionAnios)}.`);
     }
   });

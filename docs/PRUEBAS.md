@@ -85,6 +85,10 @@ señales `sinDatos` y `sinCoincidencias` · ninguna coincidencia de interés inv
 Requiere revisión humana: que el texto fijo y las fichas se entiendan, que las 3 ideas se sientan distintas y que ninguna tarjeta suene como si supiéramos algo de la persona.
 **Con IA real todavía no se ha corrido** (ver `docs/ESTADO.md`): hoy solo está probado en simulado y con un cliente Converse falso.
 
+### Caso «solo texto libre»
+Dice «Me interesan: música.» y después «no lo sé aún» (`CASO_SOLO_TEXTO`, `scripts/eval/casos.js`). Mismas comprobaciones que «todo vacío» (3 áreas distintas, no el orden por id, sin llamar a la IA en las rutas…), más: la **ALERTA** de que no se inventen etiquetas que no dijo
+(su texto libre «música» sí es suyo) y que «Antes de elegir» diga **una sola vez** «Dijiste que te interesan «música»…». Se guarda en `resultado.soloTexto`. `--vacio` corre los dos casos.
+
 ## Registro (`eval/RESULTADOS.md`)
 Fecha · modelo · perfiles que pasan (x/10) · casos adversos (x/total) · tokens promedio ·
 costo estimado por orientación (con la tarifa y su fecha) · latencia · fallos conocidos.

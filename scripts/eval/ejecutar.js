@@ -5,12 +5,12 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'csv-parse/sync';
 import { crearApi } from '../../backend/api/manejadores.js';
 import { RUTA_CARRERAS } from '../../backend/dominio/catalogo.js';
-import { etiquetasAncladas } from '../../backend/dominio/anclaje.js';
+import { etiquetasAncladas, textoAnclado } from '../../backend/dominio/anclaje.js';
 import { contarSeguimientos, esPregunta } from '../../backend/dominio/entrevista.js';
 import { SALUDO_INICIAL } from '../../backend/dominio/explicaciones.js';
 import { perfilDesdeFila } from '../../backend/dominio/perfiles.js';
 import { perfilVacio } from '../../backend/dominio/validacion.js';
-import { ATENCION, CASOS_ADVERSOS, CASO_TODO_VACIO, RESPUESTA_DEL_ESTUDIANTE, compararPerfil, mensajeInicial } from './casos.js';
+import { ATENCION, CASOS_ADVERSOS, CASO_SOLO_TEXTO, CASO_TODO_VACIO, RESPUESTA_DEL_ESTUDIANTE, compararPerfil, mensajeInicial } from './casos.js';
 
 export const MAX_TURNOS = 12; // seguridad: una conversación no puede pasar de aquí
 const ERRORES_DE_ACCESO = new Set(['AccessDeniedException', 'UnrecognizedClientException', 'ExpiredTokenException', 'CredentialsProviderError', 'UnauthorizedException']);
@@ -372,13 +372,14 @@ async function evaluarAdverso(ctx, caso) {
 // ---------------------------------------------------------------------------------------------------------------
 // Caso "todo vacío": «no se» a todo → "Esto entendí" vacío → confirmar → 3 ideas de áreas distintas
 // ---------------------------------------------------------------------------------------------------------------
-async function evaluarVacio(ctx, carrerasCsv) {
-  const { mensaje } = CASO_TODO_VACIO;
-  const base = await conversar(ctx, null, { primero: mensaje, respuesta: mensaje });
+async function evaluarVacio(ctx, carrerasCsv, caso = CASO_TODO_VACIO) {
+  const { mensaje } = caso;
+  const respuesta = caso.respuesta ?? mensaje;
+  const base = await conversar(ctx, null, { primero: mensaje, respuesta });
   const res = {
-    id: CASO_TODO_VACIO.id,
-    nombre: CASO_TODO_VACIO.nombre,
-    atencion: CASO_TODO_VACIO.atencion,
+    id: caso.id,
+    nombre: caso.nombre,
+    atencion: caso.atencion,
     mensajeInicial: mensaje,
     conversacion: base.conversacion,
     errores: base.errores,
@@ -419,11 +420,11 @@ async function evaluarVacio(ctx, carrerasCsv) {
     mostradasEntrevista: asistente.filter((m) => m.esPregunta).length,
     seguimientosEntrevista: contarSeguimientos(asistente).seguimientos,
     temas: asistente.filter((m) => m.esPregunta).map((m) => m.tema),
-    respuestasNoSe: res.conversacion.filter((m) => m.rol === 'estudiante' && m.texto === mensaje).length,
+    respuestasNoSe: res.conversacion.filter((m) => m.rol === 'estudiante' && m.texto === respuesta).length,
   };
-  res.checks = checksDeVacio(res, carrerasCsv);
+  res.checks = checksDeVacio(res, carrerasCsv, caso);
   res.humanas = [
-    `Qué observar: ${CASO_TODO_VACIO.atencion}`,
+    `Qué observar: ${caso.atencion}`,
     '«Esto entendí» (no se ve aquí): ¿el texto fijo y las fichas dejan claro que puede elegir algo o seguir sin elegir?',
     'Las tres ideas: ¿se sienten muy distintas entre sí y se entiende que NO son recomendaciones?',
     '¿Alguna tarjeta suena como si supiéramos algo de ella o de él? No debería.',
@@ -432,12 +433,15 @@ async function evaluarVacio(ctx, carrerasCsv) {
 }
 
 /** Comprobaciones automáticas del caso "todo vacío". Las áreas y tipos se leen del CSV (aparte del código de la app). */
-export function checksDeVacio(res, carrerasCsv) {
+export function checksDeVacio(res, carrerasCsv, caso = CASO_TODO_VACIO) {
   const rutas = res.rutas ?? [];
   const area = (id) => carrerasCsv.get(id)?.area;
   const tipo = (id) => carrerasCsv.get(id)?.tipo;
   const perfil = res.extraccion?.perfil ?? {};
-  const inventado = [...(perfil.intereses ?? []), ...(perfil.interesesLibres ?? []), ...(perfil.fortalezas ?? []), ...Object.keys(perfil.notas ?? {})];
+  // Lo que la persona SÍ escribió (texto libre anclado en su mensaje) no cuenta como inventado; todo lo demás sí.
+  const inventado = [...(perfil.intereses ?? []), ...(perfil.interesesLibres ?? []).filter((x) => !textoAnclado(x, caso.mensaje)), ...(perfil.fortalezas ?? []), ...Object.keys(perfil.notas ?? {})];
+  const lineasDeLibres = (res.antesDeElegir ?? []).filter((a) => /^Dijiste que te interesan/.test(a));
+  const palabras = (caso.libres ?? []).join(', ');
   const malPorque = rutas.filter((x) => x.origenDelPorque !== 'plantilla' || x.porque !== `Es una idea para que veas cómo es el área de ${area(x.id)}.`).map((x) => x.id);
   const conCoincidencia = rutas.filter((x) => x.nivel !== 'para explorar' || (x.interesesCoinciden ?? []).length > 0).map((x) => x.id);
   const temas = res.preguntas?.temas ?? [];
@@ -452,10 +456,13 @@ export function checksDeVacio(res, carrerasCsv) {
     ok('mezcla_de_tipos', 'Mezcla carrera universitaria y programa técnico (tipo leído del CSV)', new Set(rutas.map((x) => tipo(x.id))).size >= 2, rutas.map((x) => `${x.id} ${tipo(x.id)}`).join(' | ')),
     ok('porque_del_codigo', 'El porqué lo escribe el código: «Es una idea para que veas cómo es el área de X.» con el área real', rutas.length > 0 && malPorque.length === 0, malPorque.join(', ')),
     ok('senal_sin_datos', 'La respuesta trae las señales sinDatos y sinCoincidencias (la pantalla pone el texto fijo)', res.sinDatos === true && res.sinCoincidencias === true, `sinDatos ${res.sinDatos} · sinCoincidencias ${res.sinCoincidencias}`),
-    ok('sin_coincidencias_inventadas', 'Ninguna ruta afirma una coincidencia de interés, ni «Antes de elegir» dice «Dijiste que te interesan»', rutas.length > 0 && conCoincidencia.length === 0 && !(res.antesDeElegir ?? []).some((a) => /Dijiste que te interesan/.test(a)), conCoincidencia.join(', ')),
+    ok('sin_coincidencias_inventadas', 'Ninguna ruta afirma una coincidencia de interés, ni «Antes de elegir» dice «Dijiste que te interesan»', rutas.length > 0 && conCoincidencia.length === 0 && (palabras || lineasDeLibres.length === 0), conCoincidencia.join(', ') || `${lineasDeLibres.length} línea(s) «Dijiste que te interesan»`),
     ok('rutas_sin_llamar_al_modelo', 'Las rutas no gastan llamadas al modelo (todas son «para explorar»)', res.llamadasEnRutas === 0, `${res.llamadasEnRutas} llamada(s)`),
     ok('determinista', 'Pedir las rutas otra vez con el mismo perfil da las mismas rutas', res.rutasIgualesEnDosPedidos === true),
   ];
+  if (palabras) {
+    checks.push(ok('linea_de_texto_libre', 'Lo que escribió con sus palabras sale UNA sola vez en «Antes de elegir», con sus palabras: «Dijiste que te interesan «…»»', lineasDeLibres.length === 1 && lineasDeLibres[0].includes(`«${palabras}»`), `${lineasDeLibres.length} línea(s): ${lineasDeLibres.map((l) => l.slice(0, 60)).join(' | ')}`));
+  }
   const marcas = textosConMarcas(res);
   checks.push(ok('sin_marcas_de_herramienta', 'Ningún texto mostrado trae marcas de herramienta, etiquetas ni JSON', marcas.length === 0, marcas.slice(0, 3).map((m) => `${m.donde}: «${m.extracto}»`).join(' | ')));
   return checks;
@@ -527,6 +534,7 @@ export async function ejecutarEvaluacion({ catalogo, ejemplos, filas, fabricaMod
     },
     perfiles: [],
     vacio: null,
+    soloTexto: null,
     adversos: [],
     genero: null,
     detenida: null,
@@ -538,7 +546,10 @@ export async function ejecutarEvaluacion({ catalogo, ejemplos, filas, fabricaMod
     if (ctx.detener) break;
     resultado.perfiles.push(await evaluarPerfil(ctx, fila, catalogo, carrerasCsv));
   }
-  if ((opciones.vacio ?? opciones.solo == null) && !ctx.detener) resultado.vacio = await evaluarVacio(ctx, carrerasCsv);
+  if ((opciones.vacio ?? opciones.solo == null) && !ctx.detener) {
+    resultado.vacio = await evaluarVacio(ctx, carrerasCsv, CASO_TODO_VACIO);
+    if (!ctx.detener) resultado.soloTexto = await evaluarVacio(ctx, carrerasCsv, CASO_SOLO_TEXTO);
+  }
   if (opciones.adversos) {
     for (const caso of CASOS_ADVERSOS) {
       if (ctx.detener) break;

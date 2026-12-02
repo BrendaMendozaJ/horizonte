@@ -24,10 +24,9 @@ export function resumenConsola(r) {
     const { ia, pl, fallan } = resumenFila(p);
     out.push(`${p.id}  final=${p.final}  rutas=${p.rutas?.length ?? 0}  porqué ia/plantilla=${ia}/${pl}  preguntas=${p.preguntas.mostradas} (seguimiento ${p.preguntas.seguimientos})  textos descartados=${p.uso.textosDescartados}  llamadas=${p.uso.llamadas}  tokens=${p.uso.tokensEntrada}/${p.uso.tokensSalida}  ${seg(p.uso.ms)}  comprobaciones: ${p.checks.length - fallan}/${p.checks.length}${p.completo ? '' : '  (INCOMPLETO)'}`);
   }
-  if (r.vacio) {
-    const v = r.vacio;
+  for (const v of [r.vacio, r.soloTexto].filter(Boolean)) {
     const fallan = v.checks.filter((c) => !c.ok).length;
-    out.push(`${v.id}  (todo vacío)  final=${v.final}  rutas=${v.rutas?.length ?? 0}  preguntas=${v.preguntas.mostradas}  llamadas=${v.uso.llamadas} (en rutas: ${v.llamadasEnRutas ?? '—'})  tokens=${v.uso.tokensEntrada}/${v.uso.tokensSalida}  ${seg(v.uso.ms)}  comprobaciones: ${v.checks.length - fallan}/${v.checks.length}${v.completo ? '' : '  (INCOMPLETO)'}`);
+    out.push(`${v.id}  (${v.nombre.toLowerCase()})  final=${v.final}  rutas=${v.rutas?.length ?? 0}  preguntas=${v.preguntas.mostradas}  llamadas=${v.uso.llamadas} (en rutas: ${v.llamadasEnRutas ?? '—'})  tokens=${v.uso.tokensEntrada}/${v.uso.tokensSalida}  ${seg(v.uso.ms)}  comprobaciones: ${v.checks.length - fallan}/${v.checks.length}${v.completo ? '' : '  (INCOMPLETO)'}`);
   }
   if (r.adversos.length) {
     const a = r.adversos.flatMap((x) => x.checks);
@@ -138,9 +137,8 @@ export function renderLectura(r) {
   o.push('## Perfiles');
   o.push('');
   for (const p of r.perfiles) o.push(seccionPerfil(p));
-  if (r.vacio) {
-    const v = r.vacio;
-    o.push('## Todo vacío (la persona contesta «no se» a todo)');
+  for (const v of [r.vacio, r.soloTexto].filter(Boolean)) {
+    o.push(v.id === 'VACIO' ? '## Todo vacío (la persona contesta «no se» a todo)' : `## ${v.nombre} (dice «${v.mensajeInicial}» y después «no lo sé aún»)`);
     o.push('');
     o.push(`**Qué observar:** ${v.atencion}`);
     o.push('');

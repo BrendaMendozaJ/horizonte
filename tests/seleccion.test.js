@@ -328,9 +328,11 @@ describe('siempre 3 rutas distintas, o "sin evidencia" explícita; nunca 1 o 2',
   });
 });
 
-// (El perfil usado dijo algo en texto libre —"música"— que el catálogo no cubre: así hay datos pero ninguna coincidencia. El perfil TOTALMENTE vacío tiene su propio camino: tests/sin-datos-rutas.test.jsx.)
+// (Estos perfiles tienen UN curso fuerte (AD) que ninguna carrera de la prueba relaciona: hay evidencia pero ninguna coincidencia, así que corre el orden de siempre.
+//  Sin ninguna evidencia —perfil vacío o solo texto libre— el camino es otro: tests/sin-datos-rutas.test.jsx y tests/sin-evidencia.test.jsx.)
+const FUERTE_SIN_RELACION = { 'Educación para el Trabajo': 'AD' };
 describe('sin coincidencias: el orden de las rutas "para explorar" (cursos fuertes → misma área → presupuesto → mezclar tipos → id)', () => {
-  const exp = (c, p) => ids(seleccionarRutas(c, perfil({ intereses: [], interesesLibres: ['música'], presupuesto: null, ...p })));
+  const exp = (c, p) => ids(seleccionarRutas(c, perfil({ intereses: [], notas: FUERTE_SIN_RELACION, presupuesto: null, ...p })));
 
   it('primero las carreras con un curso relacionado donde el estudiante tiene AD o A; nunca se inventa un interés', () => {
     const c = mini([
@@ -339,7 +341,7 @@ describe('sin coincidencias: el orden de las rutas "para explorar" (cursos fuert
       ['C', UNI, 0, 400, 'cocinar', 'Z', 'Arte y Cultura'],
       ['D', TEC, 0, 400, 'cocinar', 'W', 'Comunicación'],
     ]);
-    const r = seleccionarRutas(c, perfil({ intereses: [], interesesLibres: ['música'], presupuesto: null, notas: { Inglés: 'AD', 'Arte y Cultura': 'A', Matemática: 'C' } }));
+    const r = seleccionarRutas(c, perfil({ intereses: [], presupuesto: null, notas: { Inglés: 'AD', 'Arte y Cultura': 'A', Matemática: 'C' } }));
     expect(ids(r).slice(0, 2).sort()).toEqual(['B', 'C']); // Inglés AD y Arte y Cultura A van primero
     expect(r.candidatas.every((x) => x.evidencia.interesesCoinciden.length === 0)).toBe(true);
     expect(r.candidatas.filter((x) => x.motivoExplorar === 'cursos').map((x) => x.carrera.id).sort()).toEqual(['B', 'C']);
@@ -362,12 +364,12 @@ describe('sin coincidencias: el orden de las rutas "para explorar" (cursos fuert
       ['C', TEC, 0, 400, 'cocinar', 'X3'],
       ['D', UNI, 0, 200, 'cocinar', 'X4'],
     ]);
-    const r = seleccionarRutas(c, perfil({ intereses: [], interesesLibres: ['música'], presupuesto: 500 }));
+    const r = seleccionarRutas(c, perfil({ intereses: [], notas: FUERTE_SIN_RELACION, presupuesto: 500 }));
     expect(r.candidatas.map((x) => x.presupuesto)).not.toContain('supera');
     expect(ids(r)).not.toContain('A');
     // si no hay otras, la que supera entra al final
     const todas = mini([['A', UNI, 900, 1200, 'cocinar', 'X1'], ['B', UNI, 800, 1000, 'cocinar', 'X2'], ['C', TEC, 700, 900, 'cocinar', 'X3']]);
-    const t = seleccionarRutas(todas, perfil({ intereses: [], interesesLibres: ['música'], presupuesto: 100 }));
+    const t = seleccionarRutas(todas, perfil({ intereses: [], notas: FUERTE_SIN_RELACION, presupuesto: 100 }));
     expect(t.candidatas).toHaveLength(3);
     expect(t.candidatas.every((x) => x.presupuesto === 'supera')).toBe(true);
   });
@@ -392,8 +394,17 @@ describe('sin coincidencias: el orden de las rutas "para explorar" (cursos fuert
     expect(new Set(r.candidatas.map((x) => x.carrera.tipo)).size).toBeGreaterThanOrEqual(1);
   });
 
-  it('sin notas fuertes ni presupuesto: sin motivo, el porqué neutro, y de todos modos 3 rutas', () => {
+  it('sin NINGUNA evidencia (ni etiquetas ni curso fuerte ni fortalezas) ya no se ordena por id: 3 áreas distintas y porqué por área', () => {
     const r = seleccionarRutas(catalogo, perfil({ intereses: [], interesesLibres: ['música'], presupuesto: null, notas: {} }));
+    expect(r.candidatas).toHaveLength(3);
+    expect(r.candidatas.every((x) => x.motivoExplorar === 'variedad')).toBe(true);
+    expect(new Set(r.candidatas.map((x) => x.carrera.area)).size).toBe(3);
+    expect(plantillaPorque({ candidata: r.candidatas[0] })).toBe(`Es una idea para que veas cómo es el área de ${r.candidatas[0].carrera.area}.`);
+  });
+
+  it('con un curso fuerte que ninguna carrera relaciona: sin motivo y el porqué neutro de siempre, 3 rutas', () => {
+    const c = mini([['A', UNI, 0, 400, 'cocinar', 'X1'], ['B', UNI, 0, 400, 'cocinar', 'X2'], ['C', TEC, 0, 400, 'cocinar', 'X3'], ['D', UNI, 0, 400, 'cocinar', 'X4']]);
+    const r = seleccionarRutas(c, perfil({ intereses: [], notas: FUERTE_SIN_RELACION, presupuesto: null }));
     expect(r.candidatas).toHaveLength(3);
     expect(r.candidatas.every((x) => x.motivoExplorar === null)).toBe(true);
     expect(plantillaPorque({ candidata: r.candidatas[0] })).toBe('Todavía sabemos poco de lo que te interesa. Aparece como una idea para explorar.');

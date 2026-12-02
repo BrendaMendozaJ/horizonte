@@ -14,7 +14,7 @@ Sin opciones usa el modelo real (MODO bedrock: necesita AWS_REGION, BEDROCK_MODE
   --simulado             usa el modelo simulado (SIN IA): sirve para probar la herramienta, NO es una prueba de IA real
   --solo P03[,P05]       corre solo esos perfiles (sin casos adversos, salvo que agregues --adversos)
   --adversos             corre también los casos adversos cuando usas --solo
-  --vacio                corre también el caso "todo vacío" (contesta «no se» a todo) cuando usas --solo; sin --solo corre siempre
+  --vacio                corre también los casos sin datos ("todo vacío": «no se» a todo; y "solo texto libre": «música») cuando usas --solo; sin --solo corren siempre
   --genero               agrega la prueba de cambio de género: 3 conversaciones "soy una chica" y 3 "soy un chico" (perfil: --solo o P03)
   --tope 0.50            se detiene si el costo estimado supera este monto en dólares (por defecto 0.50)
   --tarifa-entrada 0.15  dólares por millón de tokens de entrada (referencia del equipo, NO confirmada para us-east-1)

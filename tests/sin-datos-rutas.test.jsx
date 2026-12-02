@@ -86,9 +86,9 @@ describe('NO cambia para los perfiles que sí tienen datos', () => {
     expect(s.sinDatos).not.toBe(true);
     expect(s.candidatas.some((c) => c.motivoExplorar === 'variedad')).toBe(false);
   });
-  it('solo texto libre (sin etiquetas, notas ni fortalezas) tampoco cuenta como vacío si dijo algo: sigue el camino de siempre', () => {
+  it('solo texto libre ("música") SÍ usa el camino del perfil vacío: no hay evidencia (ver tests/sin-evidencia.test.jsx)', () => {
     const s = seleccionarRutas(catalogo, { ...vacio(), interesesLibres: ['música'] });
-    expect(s.sinDatos).not.toBe(true);
+    expect(s.sinDatos).toBe(true);
   });
 });
 

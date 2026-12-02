@@ -18,7 +18,22 @@ export const CASO_TODO_VACIO = {
   id: 'VACIO',
   nombre: 'Todo vacío',
   mensaje: 'no se',
+  respuesta: 'no se',
+  libres: [],
   atencion: 'Sin ningún dato: no insistir con la misma pregunta, no inventar intereses, y mostrar 3 ideas de áreas muy distintas con el texto fijo, sin tomar partido por un área ni afirmar nada sobre ella.',
+};
+
+/**
+ * CASO "SOLO TEXTO LIBRE": dice un interés que el catálogo no entiende ("música") y después «no lo sé aún». Sin etiquetas, sin cursos fuertes y sin fortalezas
+ * no hay evidencia: debe salir lo mismo que con el perfil vacío (3 áreas distintas, no el orden por id) y una línea honesta con sus palabras en «Antes de elegir».
+ */
+export const CASO_SOLO_TEXTO = {
+  id: 'SOLO_TEXTO',
+  nombre: 'Solo texto libre',
+  mensaje: 'Me interesan: música.',
+  respuesta: RESPUESTA_DEL_ESTUDIANTE,
+  libres: ['música'],
+  atencion: 'Solo texto libre ("música"): 3 ideas de áreas muy distintas (no Tecnología por defecto), sin inventar una etiqueta que no dijo, y una sola línea en «Antes de elegir» con sus palabras.',
 };
 
 /** Qué observar en cada perfil (tabla de docs/PRUEBAS.md): es lo que una persona debe mirar al leer las respuestas. */

@@ -338,14 +338,15 @@ Caso real (P10): dijo «música, videos», el modelo guardó la etiqueta «medio
 - Lo que la persona elige en la pantalla viaja en su perfil y cuenta como anclado: la regla de anclaje solo juzga etiquetas nuevas que devuelve el modelo.
 - ⚠️ **PENDIENTES de revisión por una persona del equipo:** `TEXTO_CONFIRMAR_VACIO`, `BOTON_IDEAS` y `data/tarjetas.json` (textos y etiquetas de las 12 tarjetas).
 
-## Rutas con el perfil vacío (sin intereses, notas ni fortalezas)
+## Rutas sin evidencia (perfil vacío, o solo texto libre): variedad, no orden por id
+- **Sin evidencia** (`perfilSinDatos`, `backend/dominio/sinDatos.js`) = ninguna etiqueta de interés, ningún curso fuerte (nota AD o A) y ninguna fortaleza. El **texto libre** («música», «no sé qué me gusta») no es evidencia: el catálogo no lo entiende y el orden por id dejaría Tecnología primera. Las notas B o C, el presupuesto, la preferencia y la preocupación tampoco ordenan.
 - `seleccionarRutas` (`backend/dominio/coincidencias.js`, `elegirVariedad`) devuelve 3 rutas «para explorar» **muy distintas entre sí**, con `sinCoincidencias: true` y `sinDatos: true`. Nunca error ni lista vacía.
 - **Áreas:** la combinación de 3 áreas que menos se parecen entre sí según los intereses del catálogo (se calcula; empates por orden alfabético). No depende del orden del catálogo: mismo resultado cada vez. Con el catálogo actual: Industria, Negocios y Sociales y comunicación (C31, C16, C21).
   Antes salían C01, C27 y C02, las tres de Tecnología (el orden por id).
 - **Tipo:** se reparte para que haya carrera universitaria y programa técnico si se puede. Dentro de cada área y tipo: la que no supera el presupuesto, la que cumple la preferencia, el id.
 - **Porqué** del código: «Es una idea para que veas cómo es el área de X.» (área real del catálogo; no se nombra ningún interés). No se llama a la IA (todas son «para explorar»).
 - **Pantalla:** texto fijo encima `TEXTO_SIN_DATOS`: «Como todavía sé poco de ti, te muestro tres ideas muy distintas entre sí para que veas la variedad. No son recomendaciones.»
-- Respuesta de `/api/rutas`: se agrega `sinDatos` (booleano). Si hay cualquier dato (incluido texto libre) se sigue el camino de siempre: P01 a P10 no cambian.
+- Respuesta de `/api/rutas`: se agrega `sinDatos` (booleano). Con alguna evidencia (una etiqueta, un curso AD o A, o una fortaleza) se sigue el camino de siempre: P01 a P10 no cambian.
 - ⚠️ **PENDIENTE de revisión por una persona del equipo:** `TEXTO_SIN_DATOS` y el porqué «Es una idea para que veas…».
 
 ## No repetir la pregunta de intereses
